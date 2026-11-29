@@ -2,7 +2,7 @@
 //  AboutView.swift
 //  UI
 //
-//  The build, feedback and the privacy policy, pushed from Settings.
+//  The build, feedback, the privacy policy and the legal notice, pushed from Settings.
 //
 
 #if os(iOS) || os(visionOS) || os(macOS)
@@ -44,6 +44,7 @@ struct AboutView: View {
 
             Section {
                 AboutLinkRow(title: .copy("Privacy Policy"), systemImage: "hand.raised", destination: AboutLinks.privacy)
+                AboutLinkRow(title: .copy("Legal Notice (Japan)"), systemImage: "building.columns", destination: AboutLinks.legalNotice)
             }
         }
         #if os(macOS)
@@ -117,6 +118,7 @@ private enum AboutLinks {
     static let writeReview = URL(string: "https://apps.apple.com/app/id6788623037?action=write-review")!
     static let support = URL(string: "https://touyou.dev/intento/support")!
     static let privacy = URL(string: "https://touyou.dev/intento/privacy")!
+    static let legalNotice = URL(string: "https://touyou.dev/legal#intento")!
     static let developer = URL(string: "https://touyou.dev")!
 }
 #endif
