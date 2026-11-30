@@ -92,6 +92,9 @@ public struct TodoRowView: View {
         if let dueDate = todo.dueDateValue {
             let formatted = dueDate.formatted(date: .abbreviated, time: .omitted)
             parts.append(String(localized: .copy("due \(formatted)")))
+            if DueDateLabel.isOverdue(date: dueDate, isCompleted: todo.isCompleted) {
+                parts.append(String(localized: .copy("Overdue")))
+            }
         }
         return parts.formatted(.list(type: .and, width: .narrow))
     }
@@ -103,13 +106,18 @@ private struct DueDateLabel: View {
     let date: Date
     let isCompleted: Bool
 
-    private var isOverdue: Bool {
+    static func isOverdue(date: Date, isCompleted: Bool) -> Bool {
         !isCompleted && date < Date()
+    }
+
+    private var isOverdue: Bool {
+        Self.isOverdue(date: date, isCompleted: isCompleted)
     }
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: "calendar")
+            // A different symbol as well as the red, so overdue doesn't rely on color alone.
+            Image(systemName: isOverdue ? "exclamationmark.circle.fill" : "calendar")
                 .font(.caption2)
             Text(date.formatted(date: .abbreviated, time: .omitted))
                 .font(.caption)
