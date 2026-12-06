@@ -1,10 +1,5 @@
-//
-//  AppShortcutParameterUpdaterTests.swift
-//  TodoAppIntents
-//
-//  Parameterised App Shortcut phrases stop matching when the suggestions go stale, so this
-//  checks that the package-to-app indirection which triggers a refetch stays connected.
-//
+// Parameterised App Shortcut phrases stop matching when the suggestions go stale, so this
+// checks that the package-to-app indirection which triggers a refetch stays connected.
 
 import Domain
 import Foundation

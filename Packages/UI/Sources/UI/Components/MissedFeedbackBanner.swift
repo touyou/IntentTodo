@@ -1,9 +1,4 @@
-//
-//  MissedFeedbackBanner.swift
-//  UI
-//
-//  Banner reporting feedback that Settings blocked, with a route to Settings.
-//
+// Banner reporting feedback that Settings blocked, with a route to Settings.
 
 import SwiftUI
 import TodoAppIntents

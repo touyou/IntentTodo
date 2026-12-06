@@ -1,8 +1,3 @@
-//
-//  UI.swift
-//  IntentTodo
-//
-
 import SwiftUI
 
 @_exported import TodoAppIntents

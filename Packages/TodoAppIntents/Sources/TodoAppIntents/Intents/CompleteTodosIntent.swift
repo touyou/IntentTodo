@@ -1,12 +1,7 @@
-//
-//  CompleteTodosIntent.swift
-//  TodoAppIntents
-//
-//  Bulk-completes a collection of todos. Exercises three WWDC 2026 (#345) APIs:
-//  - EntityCollection: stores identifiers without forcing entity resolution.
-//  - LongRunningIntent: extends background runtime + reports progress.
-//  - CancellableIntent: graceful cancellation via performBackgroundTask(onCancel:).
-//
+// Bulk-completes a collection of todos. Exercises three WWDC 2026 (#345) APIs:
+// - EntityCollection: stores identifiers without forcing entity resolution.
+// - LongRunningIntent: extends background runtime + reports progress.
+// - CancellableIntent: graceful cancellation via performBackgroundTask(onCancel:).
 
 import AppIntents
 import Foundation

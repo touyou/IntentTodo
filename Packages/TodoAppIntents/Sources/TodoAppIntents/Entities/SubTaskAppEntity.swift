@@ -1,8 +1,3 @@
-//
-//  SubTaskAppEntity.swift
-//  IntentTodo
-//
-
 import AppIntents
 import Domain
 

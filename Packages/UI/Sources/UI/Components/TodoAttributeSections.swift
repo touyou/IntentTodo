@@ -1,12 +1,7 @@
+// Form sections for the schema-derived attributes, composed by `TodoFormSections`.
 //
-//  TodoAttributeSections.swift
-//  UI
-//
-//  Form sections for the schema-derived attributes, composed by `TodoFormSections`.
-//
-//  They only collect input; writing happens in the caller's `Button(intent:)`, so the logic
-//  is not duplicated per screen.
-//
+// They only collect input; writing happens in the caller's `Button(intent:)`, so the logic
+// is not duplicated per screen.
 
 import AppIntents
 import Domain

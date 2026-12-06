@@ -1,9 +1,4 @@
-//
-//  MissedFeedbackModelTests.swift
-//  UI
-//
-//  The banner's source of truth: re-reading, and clearing on dismissal.
-//
+// The banner's source of truth: re-reading, and clearing on dismissal.
 
 import Foundation
 import Testing

@@ -1,8 +1,3 @@
-//
-//  WatchAddTodoView.swift
-//  WatchUI
-//
-
 import SwiftUI
 import TodoAppIntents
 

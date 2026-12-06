@@ -1,8 +1,3 @@
-//
-//  TodoLocationTriggerAppEntity.swift
-//  TodoAppIntents
-//
-
 // Exists only to satisfy `locationTrigger` on `.reminders.reminder`. The whole file is
 // closed to watchOS: there is no schema there to require it, and a fallback type would only
 // add an entity nothing references to the watch metadata.

@@ -1,10 +1,5 @@
-//
-//  VisionOSTodoDetailView.swift
-//  UI
-//
-//  visionOS detail pane for a single todo, split out of `VisionOSTodoView.swift`
-//  so neither file outgrows the readable-length budget.
-//
+// visionOS detail pane for a single todo, split out of `VisionOSTodoView.swift`
+// so neither file outgrows the readable-length budget.
 
 #if os(visionOS)
 import AppIntents

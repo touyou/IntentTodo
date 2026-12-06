@@ -1,9 +1,4 @@
-//
-//  QuickAddTodoControl.swift
-//  IntentTodoWidget
-//
-//  Control Center button that opens the app on the add-todo screen.
-//
+// Control Center button that opens the app on the add-todo screen.
 
 #if !os(visionOS)
 import AppIntents

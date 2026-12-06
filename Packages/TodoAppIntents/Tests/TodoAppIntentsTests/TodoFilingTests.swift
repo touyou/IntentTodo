@@ -1,12 +1,7 @@
-//
-//  TodoFilingTests.swift
-//  TodoAppIntentsTests
-//
-//  Covers filing a todo under a list and a section. The rules the service applies to the
-//  values Siri / Shortcuts send (a section carries its own list, moving list drops a
-//  section that no longer belongs) are only visible in the stored relationships, which a
-//  green build says nothing about.
-//
+// Covers filing a todo under a list and a section. The rules the service applies to the
+// values Siri / Shortcuts send (a section carries its own list, moving list drops a
+// section that no longer belongs) are only visible in the stored relationships, which a
+// green build says nothing about.
 
 import Domain
 import Foundation

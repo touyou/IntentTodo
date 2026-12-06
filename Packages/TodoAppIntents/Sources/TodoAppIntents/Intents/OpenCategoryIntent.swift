@@ -1,18 +1,13 @@
+// Adopts the system `OpenIntent` protocol (WWDC 2026 #344) for categories.
 //
-//  OpenCategoryIntent.swift
-//  TodoAppIntents
-//
-//  Adopts the system `OpenIntent` protocol (WWDC 2026 #344) for categories.
-//
-//  Beyond the usual "open this entity" semantics, this is what makes
-//  `CategoryAppEntity` usable in Visual Intelligence results: Xcode 27 beta 2
-//  requires every entity a visual-search `IntentValueQuery` returns to be openable
-//  (associated with an `OpenIntent`). `TodoVisualIntelligenceQuery` returns a
-//  `TodoOrCategory` union, so both `TodoAppEntity` (via `OpenTodoIntent`) and
-//  `CategoryAppEntity` (via this intent) must be openable. Adding it lets Visual
-//  Intelligence build on every platform where the framework now exists (iOS and,
-//  as of beta 2, Mac), instead of scoping the feature to iOS.
-//
+// Beyond the usual "open this entity" semantics, this is what makes
+// `CategoryAppEntity` usable in Visual Intelligence results: Xcode 27 beta 2
+// requires every entity a visual-search `IntentValueQuery` returns to be openable
+// (associated with an `OpenIntent`). `TodoVisualIntelligenceQuery` returns a
+// `TodoOrCategory` union, so both `TodoAppEntity` (via `OpenTodoIntent`) and
+// `CategoryAppEntity` (via this intent) must be openable. Adding it lets Visual
+// Intelligence build on every platform where the framework now exists (iOS and,
+// as of beta 2, Mac), instead of scoping the feature to iOS.
 
 import AppIntents
 

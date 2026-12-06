@@ -1,13 +1,8 @@
+// Local notifications used by Control Center intents to report *failures*.
 //
-//  ControlNotificationHelper.swift
-//  TodoAppIntents
-//
-//  Local notifications used by Control Center intents to report *failures*.
-//
-//  Success needs no notification: the control redraws itself when the system reloads it
-//  after `perform()` returns. Failure has no other channel, because controls present
-//  neither dialogs nor snippets.
-//
+// Success needs no notification: the control redraws itself when the system reloads it
+// after `perform()` returns. Failure has no other channel, because controls present
+// neither dialogs nor snippets.
 
 import AppIntents
 import os.log

@@ -1,9 +1,4 @@
-//
-//  TodoComplication.swift
-//  IntentTodoWatchApp
-//
-//  watchOS complication widget for IntentTodo.
-//
+// watchOS complication widget for IntentTodo.
 
 import SwiftUI
 import WatchUI

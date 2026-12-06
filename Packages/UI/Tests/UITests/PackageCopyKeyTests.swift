@@ -1,9 +1,4 @@
-//
-//  PackageCopyKeyTests.swift
-//  UITests
-//
-//  Guards the one rule that makes package UI copy safe in the source language.
-//
+// Guards the one rule that makes package UI copy safe in the source language.
 
 import Foundation
 import Testing

@@ -1,8 +1,3 @@
-//
-//  IntentTodoWidgetBundle.swift
-//  IntentTodoWidget
-//
-
 import AppIntents
 import SwiftUI
 import TodoAppIntents

@@ -1,11 +1,6 @@
-//
-//  TodoUndoRegistrar.swift
-//  TodoAppIntents
-//
-//  Undo registration for every `UndoableIntent`, in one place: there are three delete
-//  intents (confirming, non-confirming, bulk) and duplicating the registration invites
-//  fixing only one of them.
-//
+// Undo registration for every `UndoableIntent`, in one place: there are three delete
+// intents (confirming, non-confirming, bulk) and duplicating the registration invites
+// fixing only one of them.
 
 import AppIntents
 import Domain

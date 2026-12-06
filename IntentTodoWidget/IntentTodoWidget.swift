@@ -1,9 +1,4 @@
-//
-//  IntentTodoWidget.swift
-//  IntentTodoWidget
-//
-//  Home screen widget for displaying todos.
-//
+// Home screen widget for displaying todos.
 
 import AppIntents
 import Domain

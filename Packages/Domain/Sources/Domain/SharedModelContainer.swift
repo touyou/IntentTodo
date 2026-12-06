@@ -1,16 +1,11 @@
+// Provides a shared ModelContainer configuration for use across
+// the main app and all extensions (Widget, Control, Watch, etc.).
 //
-//  SharedModelContainer.swift
-//  Domain
-//
-//  Provides a shared ModelContainer configuration for use across
-//  the main app and all extensions (Widget, Control, Watch, etc.).
-//
-//  ## App Group Setup Required
-//  To share data between app and extensions, you must:
-//  1. Enable App Groups capability in Xcode for all targets
-//  2. Use the same App Group identifier for all targets
-//  3. The identifier should match `appGroupIdentifier` below
-//
+// ## App Group Setup Required
+// To share data between app and extensions, you must:
+// 1. Enable App Groups capability in Xcode for all targets
+// 2. Use the same App Group identifier for all targets
+// 3. The identifier should match `appGroupIdentifier` below
 
 import Foundation
 import os.log

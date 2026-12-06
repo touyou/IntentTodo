@@ -1,11 +1,6 @@
-//
-//  TodoDeadlineActivityAttributes.swift
-//  Domain
-//
-//  Attributes for the todo deadline Live Activity.
-//  This is defined in Domain so both the main app and
-//  the Live Activity extension can access it.
-//
+// Attributes for the todo deadline Live Activity.
+// This is defined in Domain so both the main app and
+// the Live Activity extension can access it.
 
 import Foundation
 

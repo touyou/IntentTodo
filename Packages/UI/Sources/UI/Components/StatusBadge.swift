@@ -1,10 +1,5 @@
-//
-//  StatusBadge.swift
-//  UI
-//
-//  Chip showing favourite and due-date status. One type for every platform, with a size
-//  variant for the visual differences.
-//
+// Chip showing favourite and due-date status. One type for every platform, with a size
+// variant for the visual differences.
 
 import SwiftUI
 

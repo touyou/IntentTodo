@@ -1,9 +1,4 @@
-//
-//  LockScreenLiveActivityView.swift
-//  LiveActivity
-//
-//  Lock screen view for Live Activity.
-//
+// Lock screen view for Live Activity.
 
 #if os(iOS)
 import ActivityKit

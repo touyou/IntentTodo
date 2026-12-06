@@ -1,9 +1,4 @@
-//
-//  QueryCallLogView.swift
-//  UI
-//
-//  Debug screen for the calls the system made into the app's queries.
-//
+// Debug screen for the calls the system made into the app's queries.
 
 #if os(iOS) || os(visionOS) || os(macOS)
 import SwiftUI

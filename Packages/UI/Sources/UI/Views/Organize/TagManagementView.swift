@@ -1,13 +1,8 @@
+// Where tags are renamed and removed.
 //
-//  TagManagementView.swift
-//  UI
-//
-//  Where tags are renamed and removed.
-//
-//  There is no "create tag": a tag exists because a todo carries it, so the add sheet's tag
-//  field is the only place one can be brought into being. What was missing is everything
-//  afterwards — a tag typed twice with different capitalisation had nowhere to be fixed.
-//
+// There is no "create tag": a tag exists because a todo carries it, so the add sheet's tag
+// field is the only place one can be brought into being. What was missing is everything
+// afterwards — a tag typed twice with different capitalisation had nowhere to be fixed.
 
 #if os(iOS) || os(visionOS) || os(macOS)
 import AppIntents

@@ -1,25 +1,20 @@
+// Registers user-facing intents as App Shortcuts so they appear in Siri,
+// Shortcuts, and Spotlight. Intents marked `isDiscoverable = false` are not registered.
 //
-//  TodoAppShortcuts.swift
-//  IntentTodo
+// Phrases embed a parameter where they can ("Complete \(\.$todo) in ..."), with the values
+// coming from `TodoEntityQuery.suggestedEntities()`. Each shortcut also keeps one
+// parameter-free phrase so Siri can ask which todo was meant.
 //
-//  Registers user-facing intents as App Shortcuts so they appear in Siri,
-//  Shortcuts, and Spotlight. Intents marked `isDiscoverable = false` are not registered.
+// Parameterised phrases do not work until `updateAppShortcutParameters()` has run at least
+// once; that call is wired to app launch and to `TodoService.dataDidChange()`.
 //
-//  Phrases embed a parameter where they can ("Complete \(\.$todo) in ..."), with the values
-//  coming from `TodoEntityQuery.suggestedEntities()`. Each shortcut also keeps one
-//  parameter-free phrase so Siri can ask which todo was meant.
-//
-//  Parameterised phrases do not work until `updateAppShortcutParameters()` has run at least
-//  once; that call is wired to app launch and to `TodoService.dataDidChange()`.
-//
-//  IMPORTANT: `AppShortcutsProvider` must live in the app target, NOT in an SPM
-//  package. When declared inside a Swift Package, the shortcuts are extracted
-//  into that package's `.appintents` metadata but are dropped during the app
-//  target's metadata aggregation (`autoShortcuts: 0` in the shipped
-//  `IntentTodo.app/Metadata.appintents`), so Siri / Shortcuts / Spotlight never
-//  see them. Intents/entities/queries DO aggregate from packages; only
-//  `AppShortcutsProvider` does not. See docs/insights/03-app-intents-core.md.
-//
+// IMPORTANT: `AppShortcutsProvider` must live in the app target, NOT in an SPM
+// package. When declared inside a Swift Package, the shortcuts are extracted
+// into that package's `.appintents` metadata but are dropped during the app
+// target's metadata aggregation (`autoShortcuts: 0` in the shipped
+// `IntentTodo.app/Metadata.appintents`), so Siri / Shortcuts / Spotlight never
+// see them. Intents/entities/queries DO aggregate from packages; only
+// `AppShortcutsProvider` does not.
 
 import AppIntents
 import TodoAppIntents

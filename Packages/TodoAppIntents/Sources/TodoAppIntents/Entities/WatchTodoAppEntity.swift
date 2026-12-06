@@ -1,10 +1,5 @@
-//
-//  WatchTodoAppEntity.swift
-//  IntentTodo
-//
-//  The watchOS counterpart of `TodoAppEntity`. `TodoAppEntity.swift` explains why the two
-//  platforms need different type names rather than one `#if`-guarded type.
-//
+// The watchOS counterpart of `TodoAppEntity`. `TodoAppEntity.swift` explains why the two
+// platforms need different type names rather than one `#if`-guarded type.
 
 import AppIntents
 import CoreTransferable

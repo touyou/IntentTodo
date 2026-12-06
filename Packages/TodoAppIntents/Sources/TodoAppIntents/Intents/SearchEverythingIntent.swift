@@ -1,10 +1,5 @@
-//
-//  SearchEverythingIntent.swift
-//  TodoAppIntents
-//
-//  Returns a heterogeneous list of matches (todos and categories) using the
-//  @UnionValue type `TodoOrCategory` (WWDC 2026 #345).
-//
+// Returns a heterogeneous list of matches (todos and categories) using the
+// @UnionValue type `TodoOrCategory` (WWDC 2026 #345).
 
 import AppIntents
 

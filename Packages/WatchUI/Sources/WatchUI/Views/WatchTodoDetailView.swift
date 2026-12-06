@@ -1,8 +1,3 @@
-//
-//  WatchTodoDetailView.swift
-//  WatchUI
-//
-
 import AppIntents
 import Domain
 import SwiftData

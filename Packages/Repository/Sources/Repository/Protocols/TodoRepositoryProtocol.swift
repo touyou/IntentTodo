@@ -1,8 +1,3 @@
-//
-//  TodoRepositoryProtocol.swift
-//  IntentTodo
-//
-
 import Domain
 import Foundation
 

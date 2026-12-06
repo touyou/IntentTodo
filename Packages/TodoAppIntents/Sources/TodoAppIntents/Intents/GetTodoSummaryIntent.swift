@@ -1,9 +1,3 @@
-//
-//  GetTodoSummaryIntent.swift
-//  TodoAppIntents
-//
-//
-
 import AppIntents
 import Foundation
 

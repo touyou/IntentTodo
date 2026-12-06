@@ -1,8 +1,3 @@
-//
-//  WatchDueDateLabel.swift
-//  WatchUI
-//
-
 import Domain
 import SwiftUI
 

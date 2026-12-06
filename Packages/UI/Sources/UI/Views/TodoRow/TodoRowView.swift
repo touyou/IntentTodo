@@ -1,8 +1,3 @@
-//
-//  TodoRowView.swift
-//  IntentTodo
-//
-
 import Foundation
 import SwiftUI
 import TodoAppIntents

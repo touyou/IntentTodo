@@ -1,10 +1,5 @@
-//
-//  TodoSystemIntegrationTests.swift
-//  IntentTodoUITest
-//
-//  The integrations that reach outside the app. They keep looking fine from inside it, so
-//  without these tests breakage is only noticeable by hand with Siri or another app.
-//
+// The integrations that reach outside the app. They keep looking fine from inside it, so
+// without these tests breakage is only noticeable by hand with Siri or another app.
 
 import AppIntents
 import AppIntentsTesting

@@ -1,8 +1,3 @@
-//
-//  ShowTodosIntent.swift
-//  IntentTodo
-//
-
 import AppIntents
 
 /// Shows todos, optionally filtered.

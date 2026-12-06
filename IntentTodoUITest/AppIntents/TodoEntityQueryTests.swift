@@ -1,10 +1,5 @@
-//
-//  TodoEntityQueryTests.swift
-//  IntentTodoUITest
-//
-//  The entity queries. Breakage here reads as "the Shortcuts list is empty", "the button
-//  does nothing" or "it is not in search" — none of which other tests catch.
-//
+// The entity queries. Breakage here reads as "the Shortcuts list is empty", "the button
+// does nothing" or "it is not in search" — none of which other tests catch.
 
 import AppIntents
 import AppIntentsTesting

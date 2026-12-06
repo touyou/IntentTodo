@@ -1,8 +1,3 @@
-//
-//  TodoItemTests.swift
-//  IntentTodo
-//
-
 import Foundation
 import SwiftData
 import Testing
