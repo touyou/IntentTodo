@@ -138,8 +138,6 @@ private struct KeepAddingSection: View {
         Section {
             Toggle(.copy("Keep Adding"), isOn: $navigationModel.keepsAddingTodos)
                 .accessibilityIdentifier("keepAddingToggle")
-        } footer: {
-            Text(.copy("After adding, the form clears for the next todo."))
         }
     }
 }

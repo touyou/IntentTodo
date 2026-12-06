@@ -79,11 +79,6 @@ private struct SettingsForm: View {
                 .accessibilityIdentifier("manageTagsLink")
             } header: {
                 Text(.copy("Manage"))
-            } footer: {
-                // Says what this screen is *not*, because the two screens share the word
-                // "Lists": here you change what exists, in the todo list you choose what to
-                // look at.
-                Text(.copy("Rename, merge and delete lists and tags. To browse by list, use the folder button in your todo list."))
             }
 
             #if os(iOS) || os(visionOS)
@@ -93,8 +88,6 @@ private struct SettingsForm: View {
                     .accessibilityIdentifier("shortcutsLink")
             } header: {
                 Text(.copy("Siri & Shortcuts"))
-            } footer: {
-                Text(.copy("Browse every action this app adds to Shortcuts, then combine them into your own automations."))
             }
             #endif
 
