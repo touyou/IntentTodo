@@ -1,10 +1,5 @@
-//
-//  ColorHex.swift
-//  UI
-//
-//  Converts `Category.colorHex` into a SwiftUI `Color`. Shared rather than a private
-//  extension because widgets, the watch app and visionOS all reproduce category colours.
-//
+// Converts `Category.colorHex` into a SwiftUI `Color`. Shared rather than a private
+// extension because widgets, the watch app and visionOS all reproduce category colours.
 
 import SwiftUI
 

@@ -1,8 +1,3 @@
-//
-//  TipJar.swift
-//  IntentTodo
-//
-
 #if os(iOS) || os(visionOS) || os(macOS)
 import Foundation
 import Observation

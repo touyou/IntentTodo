@@ -1,12 +1,7 @@
+// Covers creating, editing, merging and deleting lists, and renaming / removing tags.
 //
-//  TodoOrganizeTests.swift
-//  TodoAppIntentsTests
-//
-//  Covers creating, editing, merging and deleting lists, and renaming / removing tags.
-//
-//  These rules only show up in the stored relationships and arrays — a list whose todos
-//  quietly vanished with it, or a rename that folded two tags into one, both build green.
-//
+// These rules only show up in the stored relationships and arrays — a list whose todos
+// quietly vanished with it, or a rename that folded two tags into one, both build green.
 
 import Domain
 import Foundation

@@ -1,8 +1,3 @@
-//
-//  TodoListView.swift
-//  IntentTodo
-//
-
 import AppIntents
 import Domain
 #if os(iOS)

@@ -1,8 +1,3 @@
-//
-//  TodoComplicationProvider.swift
-//  WatchUI
-//
-
 import Domain
 import os.log
 import SwiftData

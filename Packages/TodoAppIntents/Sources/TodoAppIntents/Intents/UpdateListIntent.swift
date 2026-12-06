@@ -1,9 +1,4 @@
-//
-//  UpdateListIntent.swift
-//  TodoAppIntents
-//
-//  Renames or recolours a list. No reminders schema covers this, so it is an app action.
-//
+// Renames or recolours a list. No reminders schema covers this, so it is an app action.
 
 #if !os(watchOS)
 import AppIntents

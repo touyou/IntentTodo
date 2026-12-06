@@ -1,8 +1,3 @@
-//
-//  TodoEntityStore.swift
-//  IntentTodo
-//
-
 import SwiftData
 
 /// Process-wide accessor for the shared SwiftData container, used by

@@ -1,11 +1,6 @@
-//
-//  UIActionDonation.swift
-//  UI
-//
-//  Donations for the few UI actions that do not run an intent. Everything that runs through
-//  `Button(intent:)` is already recorded by the system; these are the gaps, so Siri learns
-//  from them the same way it learns from the rest.
-//
+// Donations for the few UI actions that do not run an intent. Everything that runs through
+// `Button(intent:)` is already recorded by the system; these are the gaps, so Siri learns
+// from them the same way it learns from the rest.
 
 import AppIntents
 import SwiftUI

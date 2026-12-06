@@ -367,16 +367,6 @@
         }
       }
     },
-    "After adding, the form clears for the next todo." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "追加すると入力欄が空になり、次のやることをそのまま入力できます。"
-          }
-        }
-      }
-    },
     "All" : {
       "localizations" : {
         "ja" : {
@@ -463,16 +453,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "添付"
-          }
-        }
-      }
-    },
-    "Browse every action this app adds to Shortcuts, then combine them into your own automations." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "“ショートカット”に追加されるアクションを一覧で確認して、自分だけのオートメーションに組み合わせられます。"
           }
         }
       }
@@ -1593,16 +1573,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "タグ${tag}の名前を${newName}に変更"
-          }
-        }
-      }
-    },
-    "Rename, merge and delete lists and tags. To browse by list, use the folder button in your todo list." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "リストとタグの名称変更、統合、削除ができます。リストごとに見るには、やること一覧のフォルダボタンを使います。"
           }
         }
       }

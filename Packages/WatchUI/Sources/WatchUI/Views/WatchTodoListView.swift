@@ -1,8 +1,3 @@
-//
-//  WatchTodoListView.swift
-//  WatchUI
-//
-
 import Domain
 import SwiftData
 import SwiftUI

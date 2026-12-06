@@ -1,8 +1,3 @@
-//
-//  ScreenshotFixture.swift
-//  Domain
-//
-
 #if DEBUG
 import Foundation
 import os.log

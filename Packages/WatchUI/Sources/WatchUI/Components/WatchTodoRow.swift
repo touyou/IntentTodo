@@ -1,8 +1,3 @@
-//
-//  WatchTodoRow.swift
-//  WatchUI
-//
-
 import AppIntents
 import Domain
 import SwiftUI

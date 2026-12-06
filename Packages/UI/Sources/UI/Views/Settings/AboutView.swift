@@ -1,9 +1,4 @@
-//
-//  AboutView.swift
-//  UI
-//
-//  The build, feedback, the privacy policy and the legal notice, pushed from Settings.
-//
+// The build, feedback, the privacy policy and the legal notice, pushed from Settings.
 
 #if os(iOS) || os(visionOS) || os(macOS)
 import Domain

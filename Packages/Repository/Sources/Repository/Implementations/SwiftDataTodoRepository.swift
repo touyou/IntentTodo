@@ -1,8 +1,3 @@
-//
-//  SwiftDataTodoRepository.swift
-//  IntentTodo
-//
-
 import Domain
 import Foundation
 import SwiftData

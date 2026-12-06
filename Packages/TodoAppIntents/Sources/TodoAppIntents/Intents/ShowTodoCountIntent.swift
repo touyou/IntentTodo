@@ -1,12 +1,7 @@
+// Reports the current incomplete todo count to Siri / Shortcuts / Spotlight,
+// showing the breakdown (overdue / completed / total) via dialog + snippet.
 //
-//  ShowTodoCountIntent.swift
-//  TodoAppIntents
-//
-//  Reports the current incomplete todo count to Siri / Shortcuts / Spotlight,
-//  showing the breakdown (overdue / completed / total) via dialog + snippet.
-//
-//  Not called from Control Center, which presents neither dialogs nor snippets.
-//
+// Not called from Control Center, which presents neither dialogs nor snippets.
 
 import AppIntents
 

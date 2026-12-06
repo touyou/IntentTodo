@@ -1,11 +1,6 @@
-//
-//  TodoFormSections.swift
-//  UI
-//
-//  The editing form itself, shared by the add sheet and the edit sheet. The two screens
-//  differ only in which intent their confirmation button runs, so a field added here shows
-//  up on both and the screens cannot drift apart.
-//
+// The editing form itself, shared by the add sheet and the edit sheet. The two screens
+// differ only in which intent their confirmation button runs, so a field added here shows
+// up on both and the screens cannot drift apart.
 
 import AppIntents
 import Domain

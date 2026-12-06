@@ -1,12 +1,7 @@
-//
-//  TodoSnippetIntent.swift
-//  TodoAppIntents
-//
-//  WWDC 2026 interactive snippet. Presented as an overlay (e.g. after AddTodoIntent
-//  runs from Siri / Shortcuts) so the person can act on the todo without opening the
-//  app. The system re-performs this SnippetIntent after each contained Button(intent:)
-//  runs, so we always fetch the freshest entity state to render correct labels.
-//
+// WWDC 2026 interactive snippet. Presented as an overlay (e.g. after AddTodoIntent
+// runs from Siri / Shortcuts) so the person can act on the todo without opening the
+// app. The system re-performs this SnippetIntent after each contained Button(intent:)
+// runs, so we always fetch the freshest entity state to render correct labels.
 
 import AppIntents
 import Repository

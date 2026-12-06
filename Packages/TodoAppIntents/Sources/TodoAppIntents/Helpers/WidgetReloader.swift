@@ -1,9 +1,4 @@
-//
-//  WidgetReloader.swift
-//  TodoAppIntents
-//
-//  Helper for reloading widgets when data changes.
-//
+// Helper for reloading widgets when data changes.
 
 import Foundation
 #if canImport(WidgetKit)

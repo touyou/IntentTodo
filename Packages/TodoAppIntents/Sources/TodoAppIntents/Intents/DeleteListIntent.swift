@@ -1,8 +1,3 @@
-//
-//  DeleteListIntent.swift
-//  TodoAppIntents
-//
-
 #if !os(watchOS)
 import AppIntents
 import Foundation

@@ -1,10 +1,5 @@
-//
-//  SelectTodoConfigurationIntent.swift
-//  IntentTodoWidget
-//
-//  Configuration intent for `ToggleTodoControl`: lets the person pick which todo
-//  the control acts on when they add it to Control Center / Lock Screen / Action button.
-//
+// Configuration intent for `ToggleTodoControl`: lets the person pick which todo
+// the control acts on when they add it to Control Center / Lock Screen / Action button.
 
 #if !os(visionOS)
 import AppIntents

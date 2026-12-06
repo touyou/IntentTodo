@@ -1,8 +1,3 @@
-//
-//  ToggleFavoriteIntent.swift
-//  IntentTodo
-//
-
 import AppIntents
 
 /// Toggles the favorite status of a todo item.

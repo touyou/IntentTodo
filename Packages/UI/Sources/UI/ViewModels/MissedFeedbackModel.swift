@@ -1,9 +1,4 @@
-//
-//  MissedFeedbackModel.swift
-//  UI
-//
-//  Surfaces undelivered feedback as a banner in the list that points at Settings.
-//
+// Surfaces undelivered feedback as a banner in the list that points at Settings.
 
 import Foundation
 import Observation

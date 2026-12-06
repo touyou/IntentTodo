@@ -1,8 +1,3 @@
-//
-//  DueDateStatus.swift
-//  Domain
-//
-
 import Foundation
 
 /// Shared domain value for a due date's state, so every platform's UI derives its icon,

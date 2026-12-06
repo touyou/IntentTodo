@@ -1,8 +1,3 @@
-//
-//  TodoPlace.swift
-//  TodoAppIntents
-//
-
 import CoreLocation
 import GeoToolbox
 

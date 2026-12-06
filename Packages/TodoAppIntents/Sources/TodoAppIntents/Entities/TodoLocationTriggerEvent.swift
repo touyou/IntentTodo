@@ -1,8 +1,3 @@
-//
-//  TodoLocationTriggerEvent.swift
-//  TodoAppIntents
-//
-
 import AppIntents
 
 /// Whether arriving at or leaving a place should surface the todo.

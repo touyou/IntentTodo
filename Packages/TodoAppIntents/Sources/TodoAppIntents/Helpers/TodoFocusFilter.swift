@@ -1,15 +1,9 @@
+// Per-Focus filtering, written by `TodoFocusFilterIntent` and read by the list UI and the
+// widgets.
 //
-//  TodoFocusFilter.swift
-//  TodoAppIntents
-//
-//  Per-Focus filtering, written by `TodoFocusFilterIntent` and read by the list UI and the
-//  widgets.
-//
-//  One reader lives in another process, so the value travels through the App Group
-//  UserDefaults. Deciding *which* todos survive stays in one pure function here, so the app
-//  and the widget cannot disagree.
-//
-//
+// One reader lives in another process, so the value travels through the App Group
+// UserDefaults. Deciding *which* todos survive stays in one pure function here, so the app
+// and the widget cannot disagree.
 
 import Domain
 import Foundation

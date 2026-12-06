@@ -1,12 +1,7 @@
-//
-//  TodoAppEntity+Shared.swift
-//  IntentTodo
-//
-//  Behaviour shared by both declarations of `TodoAppEntity` (see `TodoAppEntity.swift` for
-//  why there are two). Only the property declarations and initialisers have to be
-//  duplicated per platform — property macros must sit on the members themselves — so
-//  everything else lives here once and reaches both through the typealias.
-//
+// Behaviour shared by both declarations of `TodoAppEntity` (see `TodoAppEntity.swift` for
+// why there are two). Only the property declarations and initialisers have to be
+// duplicated per platform — property macros must sit on the members themselves — so
+// everything else lives here once and reaches both through the typealias.
 
 import AppIntents
 #if canImport(CoreSpotlight)

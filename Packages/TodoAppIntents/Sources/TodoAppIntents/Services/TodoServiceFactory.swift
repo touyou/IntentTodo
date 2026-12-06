@@ -1,9 +1,4 @@
-//
-//  TodoServiceFactory.swift
-//  TodoAppIntents
-//
-//  Confines the SwiftData / Repository dependency to one place.
-//
+// Confines the SwiftData / Repository dependency to one place.
 
 import Repository
 import SwiftData

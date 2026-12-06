@@ -1,9 +1,4 @@
-//
-//  WidgetModelContainer.swift
-//  IntentTodoWidget
-//
-//  Shared ModelContainer for all widgets in this extension.
-//
+// Shared ModelContainer for all widgets in this extension.
 
 import Domain
 import Foundation

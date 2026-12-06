@@ -1,9 +1,4 @@
-//
-//  TodoOrganizeSnapshot.swift
-//  TodoAppIntents
-//
-//  One read of the store, shaped for the screens and menus that organise by list and tag.
-//
+// One read of the store, shaped for the screens and menus that organise by list and tag.
 
 import Foundation
 

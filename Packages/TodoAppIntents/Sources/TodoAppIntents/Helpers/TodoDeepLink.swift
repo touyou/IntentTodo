@@ -1,14 +1,8 @@
+// The app's URL scheme, defined once.
 //
-//  TodoDeepLink.swift
-//  TodoAppIntents
-//
-//  The app's URL scheme, defined once.
-//
-//  The side that builds URLs (widget `Link(destination:)`, `URLRepresentableEntity`) and the
-//  side that reads them (`onOpenURL`) are in different targets, so spelling the strings out
-//  in both places breaks silently when only one is changed.
-//
-//
+// The side that builds URLs (widget `Link(destination:)`, `URLRepresentableEntity`) and the
+// side that reads them (`onOpenURL`) are in different targets, so spelling the strings out
+// in both places breaks silently when only one is changed.
 
 import Foundation
 

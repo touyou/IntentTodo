@@ -1,11 +1,6 @@
-//
-//  SetTodoCompletionIntent.swift
-//  TodoAppIntents
-//
-//  Backs `ToggleTodoControl` in Control Center. `SetValueIntent` is the protocol
-//  Apple requires for a `ControlWidgetToggle` action: the system populates `value`
-//  with the state the toggle moved to, and we make the store match it.
-//
+// Backs `ToggleTodoControl` in Control Center. `SetValueIntent` is the protocol
+// Apple requires for a `ControlWidgetToggle` action: the system populates `value`
+// with the state the toggle moved to, and we make the store match it.
 
 import AppIntents
 

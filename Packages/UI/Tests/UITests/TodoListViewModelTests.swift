@@ -1,8 +1,3 @@
-//
-//  TodoListViewModelTests.swift
-//  IntentTodo
-//
-
 import Foundation
 import Testing
 import TodoAppIntents

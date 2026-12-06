@@ -1,9 +1,4 @@
-//
-//  DiagnosticsAvailability.swift
-//  TodoAppIntents
-//
-//  Decides whether the developer-facing diagnostics are switched on for this build.
-//
+// Decides whether the developer-facing diagnostics are switched on for this build.
 
 import Foundation
 
