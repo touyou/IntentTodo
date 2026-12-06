@@ -1,9 +1,3 @@
-//
-//  IntentTodoLiveActivityBundle.swift
-//  IntentTodoLiveActivity
-//
-//
-
 import SwiftUI
 import WidgetKit
 

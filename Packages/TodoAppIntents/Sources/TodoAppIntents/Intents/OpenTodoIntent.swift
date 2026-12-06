@@ -1,11 +1,6 @@
-//
-//  OpenTodoIntent.swift
-//  TodoAppIntents
-//
-//  Adopts the system `OpenIntent` protocol (WWDC 2026 #344) so the system
-//  understands, semantically, that this action opens one of the app's entities.
-//  Used for "open the app to this todo" surfaces (Spotlight result tap, Siri).
-//
+// Adopts the system `OpenIntent` protocol (WWDC 2026 #344) so the system
+// understands, semantically, that this action opens one of the app's entities.
+// Used for "open the app to this todo" surfaces (Spotlight result tap, Siri).
 
 import AppIntents
 #if os(iOS) || os(visionOS)

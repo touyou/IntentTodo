@@ -1,13 +1,8 @@
+// Conforms to the reminders `createList` schema, so Siri can make a list ("make a Work
+// list in Intento") and the app's own management screen goes through the same action.
 //
-//  CreateListIntent.swift
-//  TodoAppIntents
-//
-//  Conforms to the reminders `createList` schema, so Siri can make a list ("make a Work
-//  list in Intento") and the app's own management screen goes through the same action.
-//
-//  Excluded on watchOS along with the rest of the list-management actions: the schema
-//  domain does not exist there, and the watch has no surface that organises lists.
-//
+// Excluded on watchOS along with the rest of the list-management actions: the schema
+// domain does not exist there, and the watch has no surface that organises lists.
 
 #if !os(watchOS)
 import AppIntents

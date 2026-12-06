@@ -1,14 +1,9 @@
-//
-//  ReorderTodosIntent.swift
-//  TodoAppIntents
-//
-//  The canonical "reorder todos" action. The drag-to-reorder UI (WWDC 2026
-//  reorderable containers) can't be a `Button(intent:)`, so it calls the shared
-//  `TodoService.reorderTodos(orderedIDs:)` directly — the same logic this intent
-//  runs. Keeping the action defined as an intent honors the App-Intents-centric
-//  principle and makes manual reordering available to Shortcuts / AppIntentsTesting
-//  without duplicating logic.
-//
+// The canonical "reorder todos" action. The drag-to-reorder UI (WWDC 2026
+// reorderable containers) can't be a `Button(intent:)`, so it calls the shared
+// `TodoService.reorderTodos(orderedIDs:)` directly — the same logic this intent
+// runs. Keeping the action defined as an intent honors the App-Intents-centric
+// principle and makes manual reordering available to Shortcuts / AppIntentsTesting
+// without duplicating logic.
 
 import AppIntents
 

@@ -1,17 +1,11 @@
+// Covers *writing* the schema-derived attributes. Three things, none of which is simply
+// "does it save":
 //
-//  TodoAttributeWritePathTests.swift
-//  TodoAppIntents
-//
-//  Covers *writing* the schema-derived attributes. Three things, none of which is simply
-//  "does it save":
-//
-//  - normalisation (trimming, empties, duplicates) agrees with the `Set<String>` the entity
-//    boundary exposes
-//  - replace / clear / leave alone stay distinguishable through `FieldUpdate`
-//  - the read side can rebuild `Calendar.RecurrenceRule` and `locationTrigger` from what was
-//    written
-//
-//
+// - normalisation (trimming, empties, duplicates) agrees with the `Set<String>` the entity
+//   boundary exposes
+// - replace / clear / leave alone stay distinguishable through `FieldUpdate`
+// - the read side can rebuild `Calendar.RecurrenceRule` and `locationTrigger` from what was
+//   written
 
 import Domain
 import Foundation

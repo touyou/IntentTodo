@@ -1,8 +1,3 @@
-//
-//  Repository.swift
-//  IntentTodo
-//
-
 @_exported import Domain
 
 // Repository module containing data access layer protocols and implementations.

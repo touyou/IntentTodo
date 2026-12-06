@@ -1,9 +1,4 @@
-//
-//  TodoWidgetRow.swift
-//  WidgetUI
-//
-//  Row component for displaying a todo item in widgets.
-//
+// Row component for displaying a todo item in widgets.
 
 import Domain
 import SwiftUI

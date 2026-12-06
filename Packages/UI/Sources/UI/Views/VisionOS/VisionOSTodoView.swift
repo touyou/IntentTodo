@@ -1,10 +1,5 @@
-//
-//  VisionOSTodoView.swift
-//  IntentTodo
-//
-//  visionOS-specific views for spatial computing.
-//  Optimized for Apple Vision Pro interaction patterns.
-//
+// visionOS-specific views for spatial computing.
+// Optimized for Apple Vision Pro interaction patterns.
 
 #if os(visionOS)
 import AppIntents

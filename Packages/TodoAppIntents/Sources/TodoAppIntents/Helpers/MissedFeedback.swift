@@ -1,9 +1,4 @@
-//
-//  MissedFeedback.swift
-//  TodoAppIntents
-//
-//  Records feedback that could not be delivered, so the app can point at Settings.
-//
+// Records feedback that could not be delivered, so the app can point at Settings.
 
 import Domain
 import Foundation

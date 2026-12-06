@@ -1,8 +1,3 @@
-//
-//  TipJarSection.swift
-//  UI
-//
-
 #if os(iOS) || os(visionOS) || os(macOS)
 import StoreKit
 import SwiftUI

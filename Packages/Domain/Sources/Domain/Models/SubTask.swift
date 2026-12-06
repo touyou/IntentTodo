@@ -1,8 +1,3 @@
-//
-//  SubTask.swift
-//  IntentTodo
-//
-
 import Foundation
 import SwiftData
 

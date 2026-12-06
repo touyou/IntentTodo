@@ -1,9 +1,4 @@
-//
-//  SettingsView.swift
-//  UI
-//
-//  Organising, system integration, the About screen, and the diagnostics.
-//
+// Organising, system integration, the About screen, and the diagnostics.
 
 #if os(iOS) || os(visionOS) || os(macOS)
 import AppIntents

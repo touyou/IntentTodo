@@ -1,12 +1,7 @@
-//
-//  SwiftDataTodoRepositoryTests.swift
-//  IntentTodo
-//
-//  Runs the real implementation against an in-memory store. `MockTodoRepository` satisfies
-//  the same protocol without touching `#Predicate`, `SortDescriptor` or `fetchLimit`, so it
-//  stays green for failures that only the SwiftData implementation has — `#Predicate` with
-//  optional `Date` comparisons has regressed before.
-//
+// Runs the real implementation against an in-memory store. `MockTodoRepository` satisfies
+// the same protocol without touching `#Predicate`, `SortDescriptor` or `fetchLimit`, so it
+// stays green for failures that only the SwiftData implementation has — `#Predicate` with
+// optional `Date` comparisons has regressed before.
 
 import Domain
 import Foundation

@@ -1,10 +1,5 @@
-//
-//  LiveActivityMonitor.swift
-//  LiveActivity
-//
-//  SwiftUI view modifier that starts and ends Live Activities for todos due within the hour.
-//  The start / end calls themselves live in `TodoLiveActivityManager`.
-//
+// SwiftUI view modifier that starts and ends Live Activities for todos due within the hour.
+// The start / end calls themselves live in `TodoLiveActivityManager`.
 
 #if os(iOS)
 import ActivityKit

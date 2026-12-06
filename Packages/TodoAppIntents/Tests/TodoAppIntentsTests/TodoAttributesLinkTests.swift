@@ -1,8 +1,3 @@
-//
-//  TodoAttributesLinkTests.swift
-//  TodoAppIntentsTests
-//
-
 import Foundation
 import Testing
 import TodoAppIntents

@@ -1,8 +1,3 @@
-//
-//  AddTodoView.swift
-//  IntentTodo
-//
-
 import SwiftUI
 import AppIntents
 import Foundation

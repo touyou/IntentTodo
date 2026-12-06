@@ -1,10 +1,5 @@
-//
-//  QueryCallLog.swift
-//  TodoAppIntents
-//
-//  Records the query calls the system makes, so "nothing happened" can be told apart
-//  from "asked and got nothing".
-//
+// Records the query calls the system makes, so "nothing happened" can be told apart
+// from "asked and got nothing".
 
 import Domain
 import Foundation

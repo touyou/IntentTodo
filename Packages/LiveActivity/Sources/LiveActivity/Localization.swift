@@ -1,9 +1,4 @@
-//
-//  Localization.swift
-//  LiveActivity
-//
-//  Binds this package's UI copy to this package's own String Catalog.
-//
+// Binds this package's UI copy to this package's own String Catalog.
 
 import Foundation
 

@@ -1,10 +1,5 @@
-//
-//  ShowTodosSnippetIntent.swift
-//  TodoAppIntents
-//
-//  Interactive snippet for `ShowTodosIntent`, so the list reads the same in Siri,
-//  Shortcuts and Spotlight instead of each surface rendering the returned value its own way.
-//
+// Interactive snippet for `ShowTodosIntent`, so the list reads the same in Siri,
+// Shortcuts and Spotlight instead of each surface rendering the returned value its own way.
 
 import AppIntents
 import Repository

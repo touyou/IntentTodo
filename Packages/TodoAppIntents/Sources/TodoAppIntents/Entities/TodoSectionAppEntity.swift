@@ -1,8 +1,3 @@
-//
-//  TodoSectionAppEntity.swift
-//  TodoAppIntents
-//
-
 import AppIntents
 import Domain
 import Foundation

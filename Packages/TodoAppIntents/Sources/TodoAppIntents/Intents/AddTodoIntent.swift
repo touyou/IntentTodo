@@ -1,8 +1,3 @@
-//
-//  AddTodoIntent.swift
-//  IntentTodo
-//
-
 import AppIntents
 import Domain
 import Foundation

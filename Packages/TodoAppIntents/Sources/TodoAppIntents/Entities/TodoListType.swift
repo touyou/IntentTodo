@@ -1,8 +1,3 @@
-//
-//  TodoListType.swift
-//  TodoAppIntents
-//
-
 import AppIntents
 
 /// The kind of list a category represents.

@@ -1,10 +1,5 @@
-//
-//  AppShortcutParameterUpdater.swift
-//  IntentTodo
-//
-//  Bridges "the todo data changed" (package side) to
-//  `TodoAppShortcuts.updateAppShortcutParameters()` (app target side).
-//
+// Bridges "the todo data changed" (package side) to
+// `TodoAppShortcuts.updateAppShortcutParameters()` (app target side).
 
 import Foundation
 

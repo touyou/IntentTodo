@@ -1,8 +1,3 @@
-//
-//  TodoAppIntents.swift
-//  IntentTodo
-//
-
 @_exported import Repository
 
 /// AppIntents module containing Intent definitions and business logic.

@@ -1,13 +1,8 @@
+// Control Center toggle for a todo the person configures.
 //
-//  ToggleTodoControl.swift
-//  IntentTodoWidget
-//
-//  Control Center toggle for a todo the person configures.
-//
-//  The todo is fixed by configuration because a toggle's `isOn` must survive
-//  reloads. An action whose target moves (e.g. "the most urgent todo") can't be a
-//  toggle — see docs/insights/06-control-widget-ios26.md.
-//
+// The todo is fixed by configuration because a toggle's `isOn` must survive
+// reloads. An action whose target moves (e.g. "the most urgent todo") can't be a
+// toggle.
 
 #if !os(visionOS)
 import Domain

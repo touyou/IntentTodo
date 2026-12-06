@@ -1,8 +1,3 @@
-//
-//  MockTodoRepositoryTests.swift
-//  IntentTodo
-//
-
 import Domain
 import Foundation
 import Testing

@@ -1,8 +1,3 @@
-//
-//  TodoAttributes.swift
-//  TodoAppIntents
-//
-
 import Foundation
 
 /// Normalisation for the collection-shaped attributes the reminders schema exposes.

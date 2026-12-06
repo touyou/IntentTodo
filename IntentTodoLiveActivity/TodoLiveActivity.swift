@@ -1,10 +1,5 @@
-//
-//  TodoLiveActivity.swift
-//  IntentTodoLiveActivity
-//
-//  Live Activity for showing todos with approaching deadlines.
-//  Displays tasks that are due within 1 hour.
-//
+// Live Activity for showing todos with approaching deadlines.
+// Displays tasks that are due within 1 hour.
 
 import ActivityKit
 import AppIntents

@@ -1,11 +1,6 @@
-//
-//  NotificationHandler.swift
-//  IntentTodo
-//
-//  The notification delegate. `UNUserNotificationCenterDelegate` has the same signature on
-//  every platform, so it lives in one platform-independent class that the iOS and macOS app
-//  delegates both install.
-//
+// The notification delegate. `UNUserNotificationCenterDelegate` has the same signature on
+// every platform, so it lives in one platform-independent class that the iOS and macOS app
+// delegates both install.
 
 import TodoAppIntents
 import UserNotifications

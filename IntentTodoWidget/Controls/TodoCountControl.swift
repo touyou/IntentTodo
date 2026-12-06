@@ -1,9 +1,4 @@
-//
-//  TodoCountControl.swift
-//  IntentTodoWidget
-//
-//  Control Center widget showing incomplete todo count.
-//
+// Control Center widget showing incomplete todo count.
 
 #if !os(visionOS)
 import Domain

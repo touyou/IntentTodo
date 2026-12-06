@@ -1,11 +1,6 @@
+// Auto-selects the most urgent (earliest-due) incomplete todo and toggles it.
 //
-//  ToggleUrgentTodoIntent.swift
-//  TodoAppIntents
-//
-//  Auto-selects the most urgent (earliest-due) incomplete todo and toggles it.
-//
-//  Siri / Shortcuts only — surfaces where dialog and snippets both render.
-//
+// Siri / Shortcuts only — surfaces where dialog and snippets both render.
 
 import AppIntents
 

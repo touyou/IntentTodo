@@ -1,9 +1,4 @@
-//
-//  TodoSpotlightIndex.swift
-//  IntentTodo
-//
-//  Single entry point for the Spotlight index.
-//
+// Single entry point for the Spotlight index.
 
 #if os(iOS) || os(macOS) || os(visionOS)
 import CoreSpotlight

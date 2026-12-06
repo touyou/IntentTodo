@@ -1,10 +1,5 @@
-//
-//  TodoServiceUndoTests.swift
-//  TodoAppIntents
-//
-//  The snapshot / restore pair behind undo. Restoring under the *same* id is the point: a
-//  new id orphans every reference Spotlight, donations and widgets are holding.
-//
+// The snapshot / restore pair behind undo. Restoring under the *same* id is the point: a
+// new id orphans every reference Spotlight, donations and widgets are holding.
 
 import Domain
 import Foundation

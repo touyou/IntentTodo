@@ -1,9 +1,3 @@
-//
-//  DeleteTodoImmediatelyIntent.swift
-//  TodoAppIntents
-//
-//
-
 import AppIntents
 
 /// Deletes a todo without asking for confirmation.

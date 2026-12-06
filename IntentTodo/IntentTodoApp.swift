@@ -1,9 +1,3 @@
-//
-//  IntentTodoApp.swift
-//  IntentTodo
-//
-//
-
 import AppIntents
 import Domain
 import os.log

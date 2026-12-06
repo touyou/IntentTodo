@@ -1,9 +1,4 @@
-//
-//  FocusFilterBanner.swift
-//  UI
-//
-//  Banner shown while a Focus filter is narrowing the list.
-//
+// Banner shown while a Focus filter is narrowing the list.
 
 import SwiftUI
 import TodoAppIntents

@@ -1,14 +1,9 @@
+// Checks the three obligations of the bulk-complete intent.
 //
-//  LongRunningIntentTests.swift
-//  TodoAppIntents
-//
-//  Checks the three obligations of the bulk-complete intent.
-//
-//  `LongRunningIntent` inherits `ProgressReportingIntent`, so updating `progress` is a matter
-//  of implementation rather than conformance: dropping it builds and tests clean, and only
-//  shows up as the system cutting the task short on large selections. Hence reading the
-//  source, as in `IntentExecutionTargetsTests`.
-//
+// `LongRunningIntent` inherits `ProgressReportingIntent`, so updating `progress` is a matter
+// of implementation rather than conformance: dropping it builds and tests clean, and only
+// shows up as the system cutting the task short on large selections. Hence reading the
+// source, as in `IntentExecutionTargetsTests`.
 
 import Foundation
 import Testing

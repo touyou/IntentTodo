@@ -1,8 +1,3 @@
-//
-//  TodoItemSnapshot.swift
-//  IntentTodo
-//
-
 import Foundation
 
 /// A `Sendable` copy of everything needed to bring a deleted todo back.

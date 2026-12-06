@@ -1,8 +1,3 @@
-//
-//  TodoComplicationEntry.swift
-//  WatchUI
-//
-
 import WidgetKit
 
 /// Timeline entry containing todo data for complications.

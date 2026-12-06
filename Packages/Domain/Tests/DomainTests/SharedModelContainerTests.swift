@@ -1,9 +1,4 @@
-//
-//  SharedModelContainerTests.swift
-//  IntentTodo
-//
-//  Tests for SharedModelContainer to ensure proper App Group data sharing.
-//
+// Tests for SharedModelContainer to ensure proper App Group data sharing.
 
 import Foundation
 import SwiftData
@@ -46,7 +41,6 @@ struct SharedModelContainerTests {
     func schemaIncludesAllModels() {
         let schema = SharedModelContainer.schema
 
-        // Verify the schema contains the expected entity names
         let entityNames = schema.entities.map { $0.name }
 
         #expect(entityNames.contains("TodoItem"))

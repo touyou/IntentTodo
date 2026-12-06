@@ -1,17 +1,12 @@
+// Keeps Spotlight — the index Siri and Apple Intelligence read — in step with the store.
 //
-//  TodoService+Spotlight.swift
-//  TodoAppIntents
+// `IndexedEntity` conformance alone does not put anything in Spotlight, so this holds the
+// launch-time bulk index and the per-mutation deltas. Delta failures are never surfaced to
+// the intent caller; they are counted instead, and enough of them force a full reindex on
+// the next launch.
 //
-//  Keeps Spotlight — the index Siri and Apple Intelligence read — in step with the store.
-//
-//  `IndexedEntity` conformance alone does not put anything in Spotlight, so this holds the
-//  launch-time bulk index and the per-mutation deltas. Delta failures are never surfaced to
-//  the intent caller; they are counted instead, and enough of them force a full reindex on
-//  the next launch.
-//
-//  Members are internal rather than private because the callers (create / update / delete)
-//  live in `TodoService.swift`.
-//
+// Members are internal rather than private because the callers (create / update / delete)
+// live in `TodoService.swift`.
 
 #if os(iOS) || os(macOS) || os(visionOS)
 import CoreSpotlight

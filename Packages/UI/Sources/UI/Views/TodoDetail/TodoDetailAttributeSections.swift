@@ -1,10 +1,5 @@
-//
-//  TodoDetailAttributeSections.swift
-//  UI
-//
-//  The attribute sections of the detail screen, split out from `TodoDetailView.swift` for
-//  file length.
-//
+// The attribute sections of the detail screen, split out from `TodoDetailView.swift` for
+// file length.
 
 import Domain
 import SwiftUI

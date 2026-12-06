@@ -1,8 +1,3 @@
-//
-//  ReviewPrompt.swift
-//  IntentTodo
-//
-
 import Foundation
 
 /// Decides whether to ask for an App Store review right after the person clears

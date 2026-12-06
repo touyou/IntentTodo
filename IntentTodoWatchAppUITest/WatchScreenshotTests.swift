@@ -1,11 +1,6 @@
-//
-//  WatchScreenshotTests.swift
-//  IntentTodoWatchAppUITest
-//
-//  Captures the watchOS App Store submission screenshots. The iOS-side counterpart and the
-//  extraction script are `IntentTodoUITest/ScreenshotTests.swift` and
-//  `scripts/capture_screenshots.sh`.
-//
+// Captures the watchOS App Store submission screenshots. The iOS-side counterpart and the
+// extraction script are `IntentTodoUITest/ScreenshotTests.swift` and
+// `scripts/capture_screenshots.sh`.
 
 import XCTest
 

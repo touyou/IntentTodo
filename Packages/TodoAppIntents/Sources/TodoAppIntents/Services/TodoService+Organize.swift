@@ -1,13 +1,8 @@
+// Business logic for the two things a todo is filed by: its list and its tags.
 //
-//  TodoService+Organize.swift
-//  TodoAppIntents
-//
-//  Business logic for the two things a todo is filed by: its list and its tags.
-//
-//  Kept out of `TodoService.swift` for file length; the rules are the same — every mutating
-//  method exits through `Self.dataDidChange()`, and the todos it touches are reindexed so
-//  Spotlight does not keep serving the old list name.
-//
+// Kept out of `TodoService.swift` for file length; the rules are the same — every mutating
+// method exits through `Self.dataDidChange()`, and the todos it touches are reindexed so
+// Spotlight does not keep serving the old list name.
 
 import Domain
 import Foundation

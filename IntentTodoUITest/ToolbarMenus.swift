@@ -1,8 +1,3 @@
-//
-//  ToolbarMenus.swift
-//  IntentTodoUITest
-//
-
 import XCTest
 
 /// Reaches the list's options menu and the detail screen's More menu.

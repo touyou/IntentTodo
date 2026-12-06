@@ -1,16 +1,11 @@
+// Shared base for the AppIntentsTesting cases.
 //
-//  AppIntentsTestCase.swift
-//  IntentTodoUITest
+// These run the app in its own process, through the same App Intents stack Siri,
+// Shortcuts and Spotlight use — which is why Apple requires them to live in a UI test
+// bundle rather than a unit test target.
 //
-//  Shared base for the AppIntentsTesting cases.
-//
-//  These run the app in its own process, through the same App Intents stack Siri,
-//  Shortcuts and Spotlight use — which is why Apple requires them to live in a UI test
-//  bundle rather than a unit test target.
-//
-//  Each test creates todos with a unique title and deletes them again: they share the
-//  app's real store, so anything left behind leaks into the next test.
-//
+// Each test creates todos with a unique title and deletes them again: they share the
+// app's real store, so anything left behind leaks into the next test.
 
 import AppIntents
 import AppIntentsTesting

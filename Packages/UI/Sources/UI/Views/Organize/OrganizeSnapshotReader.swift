@@ -1,10 +1,5 @@
-//
-//  OrganizeSnapshotReader.swift
-//  UI
-//
-//  Keeps a `TodoOrganizeSnapshot` in step with the store for the screens that organise by
-//  list and tag.
-//
+// Keeps a `TodoOrganizeSnapshot` in step with the store for the screens that organise by
+// list and tag.
 
 import Domain
 import SwiftData

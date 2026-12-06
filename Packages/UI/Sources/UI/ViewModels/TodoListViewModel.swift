@@ -1,8 +1,3 @@
-//
-//  TodoListViewModel.swift
-//  IntentTodo
-//
-
 import Foundation
 import TodoAppIntents
 

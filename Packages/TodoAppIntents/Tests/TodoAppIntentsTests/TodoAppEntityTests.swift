@@ -1,8 +1,3 @@
-//
-//  TodoAppEntityTests.swift
-//  IntentTodo
-//
-
 import Domain
 import Foundation
 import Testing

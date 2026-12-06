@@ -1,10 +1,5 @@
-//
-//  ShowTodosIntentTests.swift
-//  TodoAppIntents
-//
-//  `perform()` needs `@Dependency` resolution, so only the filter-to-screen mapping is
-//  extracted as a pure function; all four cases are covered here.
-//
+// `perform()` needs `@Dependency` resolution, so only the filter-to-screen mapping is
+// extracted as a pure function; all four cases are covered here.
 
 import Testing
 @testable import TodoAppIntents

@@ -1,8 +1,3 @@
-//
-//  TodoEditView.swift
-//  UI
-//
-
 import Domain
 import SwiftUI
 import TodoAppIntents

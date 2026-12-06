@@ -1,8 +1,3 @@
-//
-//  DeleteTodoIntent.swift
-//  IntentTodo
-//
-
 import AppIntents
 
 /// Deletes a todo item.

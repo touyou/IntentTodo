@@ -1,14 +1,9 @@
+// Where lists are created, renamed, merged and deleted.
 //
-//  ListManagementView.swift
-//  UI
-//
-//  Where lists are created, renamed, merged and deleted.
-//
-//  Every mutation runs through `Button(intent:)`, so Siri, Shortcuts and this screen share
-//  one implementation. The confirmations are `.alert` / `.confirmationDialog` rather than
-//  `requestConfirmation`: an intent that asks has no surface to be answered on when the
-//  caller is an in-app button, and fails silently.
-//
+// Every mutation runs through `Button(intent:)`, so Siri, Shortcuts and this screen share
+// one implementation. The confirmations are `.alert` / `.confirmationDialog` rather than
+// `requestConfirmation`: an intent that asks has no surface to be answered on when the
+// caller is an in-app button, and fails silently.
 
 #if os(iOS) || os(visionOS) || os(macOS)
 import AppIntents

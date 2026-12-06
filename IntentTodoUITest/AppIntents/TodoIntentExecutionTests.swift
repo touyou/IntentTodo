@@ -1,9 +1,4 @@
-//
-//  TodoIntentExecutionTests.swift
-//  IntentTodoUITest
-//
-//  Runs intents through the real stack, the one Siri and Shortcuts use.
-//
+// Runs intents through the real stack, the one Siri and Shortcuts use.
 
 import AppIntents
 import AppIntentsTesting
