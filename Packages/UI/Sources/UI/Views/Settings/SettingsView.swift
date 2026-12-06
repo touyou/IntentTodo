@@ -143,10 +143,13 @@ private struct StatisticsSection: View {
 
     var body: some View {
         Section {
+            // Incomplete leads: it is the number that changes what you do next.
+            StatisticFigures(
+                incomplete: todos.count - completed,
+                completed: completed,
+                favorites: favorites
+            )
             LabeledContent(.copy("Total")) { Text(todos.count, format: .number) }
-            LabeledContent(.copy("Incomplete")) { Text(todos.count - completed, format: .number) }
-            LabeledContent(.copy("Completed")) { Text(completed, format: .number) }
-            LabeledContent(.copy("Favorites")) { Text(favorites, format: .number) }
             if let organize {
                 LabeledContent(.copy("Uncategorized")) {
                     Text(organize.todoCount(inList: CategoryAppEntity.uncategorizedID), format: .number)
@@ -155,6 +158,43 @@ private struct StatisticsSection: View {
         } header: {
             Text(.copy("Your Todos"))
         }
+    }
+}
+
+private struct StatisticFigures: View {
+    let incomplete: Int
+    let completed: Int
+    let favorites: Int
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        // At accessibility sizes three columns wrap the labels mid-word, so stack them.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        layout {
+            StatisticFigure(value: incomplete, label: .copy("Incomplete"))
+            StatisticFigure(value: completed, label: .copy("Completed"))
+            StatisticFigure(value: favorites, label: .copy("Favorites"))
+        }
+    }
+}
+
+private struct StatisticFigure: View {
+    let value: Int
+    let label: LocalizedStringResource
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value, format: .number)
+                .font(.largeTitle.weight(.semibold).monospacedDigit())
+                .contentTransition(.numericText(value: Double(value)))
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 
