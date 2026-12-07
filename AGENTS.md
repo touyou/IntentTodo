@@ -85,7 +85,7 @@ App Intents は**無音で失敗する**（ビルド緑・診断ゼロ・機能�
   `経緯: docs/devlog/xxx.md` のポインタを 1 行置く
 - **未検証 / 実機確認が必要**なものは **#30**、SDK 更新にぶら下がるものは **#57** に集約
 - **未採用の API** は個別 issue にせず [APP_INTENTS_API_COVERAGE.md](docs/APP_INTENTS_API_COVERAGE.md)
-  に 1 行（**状態の地図**であってタスクリストではない）。やると決めた時点で issue にする（消化は #68）
+  に 1 行（**状態の地図**であってタスクリストではない）。やると決めた時点で個別の issue にする
 - 判断が「やらない」で決着したら、**理由つきで docs 側に残す**（`⏸ 意図的不使用` / `🚫 対象外`）。
   同じ検討を半年後にもう一度させないことがこの記録の目的
 - devlog に「残タスクとして残した」と書くときも、**同時に issue へ起票してポインタを併記**する
@@ -135,8 +135,8 @@ App Intents は**無音で失敗する**（ビルド緑・診断ゼロ・機能�
 
 - [docs/devlog/](docs/devlog/README.md) — 各ルールが決まるまでの調査・失敗・再検証
 - [docs/feedback/](docs/feedback/) — Apple へ提出した Feedback の内容
-- **GitHub issues** — これからやること（#30 実機検証の残り / #57 SDK 棚卸し / #68 未採用 API /
-  #77 ja 翻訳の state レビュー / **#167 Siri で一覧すると Siri で足した分しか返らない**）
+- **GitHub issues** — これからやること（#30 実機検証の残り / #57 SDK 棚卸し /
+  **#167 Siri で一覧すると Siri で足した分しか返らない**）
 - `scripts/capture_screenshots.sh` — 提出用スクショを 1 コマンドで撮り直す（使い方は
   [README.md](README.md#提出用スクリーンショット)）
 - [docs/presentation/](docs/presentation/README.md) — 登壇用のスライド骨子とスクリプト

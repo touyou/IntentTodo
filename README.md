@@ -290,7 +290,7 @@ iPhone Duo 以外は、いずれも App Store Connect が受け付ける寸法�
 **経緯と残タスク**
 
 - [docs/devlog/](docs/devlog/README.md) - 各ルールがどういう調査・失敗・再検証を経て今の形になったか
-- [GitHub issues](https://github.com/touyou/IntentTodo/issues) - **これからやること**（実機検証 #30 / GM SDK 棚卸し #57 / 未採用 API の消化 #68）
+- [GitHub issues](https://github.com/touyou/IntentTodo/issues) - **これからやること**（実機検証 #30 / GM SDK 棚卸し #57）
 - [docs/presentation/](docs/presentation/README.md) - 登壇用のスライド骨子と想定スクリプト
 
 > ドキュメントは「現在のルール（docs）/ 経緯（devlog）/ 残タスク（issue）」の三分割で運用している。
