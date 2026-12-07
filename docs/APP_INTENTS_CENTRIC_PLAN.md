@@ -11,7 +11,7 @@
 > [APP_INTENTS_API_COVERAGE.md](APP_INTENTS_API_COVERAGE.md)、**実施の記録と経緯**（どのコミットで
 > 何を入れたか / 当時どう判断したか / beta ごとの追従）は
 > [devlog/app-intents-centric-plan.md](devlog/app-intents-centric-plan.md)、これからやることは
-> GitHub issue（#30 / #57 / #68）にある。
+> GitHub issue（#30 / #57）にある。
 
 ---
 
@@ -132,7 +132,7 @@
 対象外と決めたもの: `AudioPlaybackIntent`（再生機能なし）/ `CustomIntentMigratedAppIntent`（SiriKit 資産なし）/
 `LiveActivityStartingIntent`（deprecated）/ `RelevantEntities`（todo 向け `AppEntityContext` が無い）/
 EventKit・Contacts 連携（別フレームワーク軸）。`PredictableIntent` は「donation ゼロでは提案が出ない」を
-理由に対象外にしていたが、その前提が実測で崩れたので**未採用候補**（#68）に戻した。
+理由に対象外にしていたが、その前提が実測で崩れたので**未採用候補**に戻した。
 
 各要素の**実装形と落とし穴**は [insights/03](insights/03-app-intents-core.md) 以下、**API 単位の状態**は
 [APP_INTENTS_API_COVERAGE.md](APP_INTENTS_API_COVERAGE.md) にある。
@@ -143,7 +143,7 @@ EventKit・Contacts 連携（別フレームワーク軸）。`PredictableIntent
 
 **API ごとの採用状況は [docs/APP_INTENTS_API_COVERAGE.md](APP_INTENTS_API_COVERAGE.md) に一元化**した
 （採用済み / 意図的不使用 / 対象外 / 未採用候補を全 API 分 1 行ずつ）。次の拡張を考えるとき・
-新しい API を見つけたときはそちらを見る / 足す。着手すると決めたものの消化は **#68**。
+新しい API を見つけたときはそちらを見る / 足す。着手すると決めたら個別の issue を立てる。
 
 **決着済みの判断**（コード側に痕跡が残らないので、結論だけここに残す）:
 
