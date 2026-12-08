@@ -1,6 +1,6 @@
 # Siri Metadata Analyzer (rung 0.5)
 
-`sirimetadataanalyzer` reads an app's **built** App Intents metadata and reports how well Siri's model can use its tools. It ships in the Xcode 27.3 toolchain (not in 27.2), needs no device and no simulator run, and takes seconds. Measured with Xcode 27.3 beta (27C5020n); the JSON reports `rulesetVersion: "2027.0-draft"`, so expect rules to move.
+`sirimetadataanalyzer` reads an app's **built** App Intents metadata and reports how well Siri's model can use its tools. It ships in the Xcode 27.3 toolchain (not in 27.2), needs no device and no simulator run, and takes seconds. Measured with Xcode 27.3 beta (27C5020n) and RC (27C47); on the RC the JSON reports `rulesetVersion: "2027.0-draft"` and `analyzerVersion: "0.1"`, so expect rules to move.
 
 ## Running it
 
@@ -12,7 +12,7 @@ xcrun sirimetadataanalyzer path/to/MyApp.app --config analyzer.json
 ```
 
 - It also accepts an extension's `Metadata.appintents` directly (widget, Live Activity, watch app).
-- Exit status: `0` no error-level findings, `2` some, `1` the analysis could not run.
+- Exit status: `0` whenever the analysis ran, findings or not; `1` it could not run. Since the RC a finding carries no severity (only `rule`, `subject`, `message`, `anchor`), so a CI gate counts the findings in the JSON instead of reading the exit status.
 - **Build first, cleanly.** It reads build output; after a failed build it reads the previous one.
 - The product name is the `.app` name, not the scheme name. Look it up with `xcodebuild -showBuildSettings` (`FULL_PRODUCT_NAME`).
 
@@ -46,4 +46,4 @@ The placeholder rule matches individual words against a list that includes `todo
 }
 ```
 
-`subject` is the finding's subject as printed (`IntentType` or `IntentType.parameter`). The other top-level keys (`disabledRules`, `severityOverrides`, `thresholds`) are optional. Suppressed findings are listed separately in the output with their reason, so the decision stays visible. Suppress only what you have decided to keep; do not use it to hide a finding you have not read.
+`subject` is the finding's subject as printed (`IntentType` or `IntentType.parameter`). The other top-level keys (`disabledRules`, `severityOverrides`, `thresholds`) are optional. Suppressed findings are listed separately in the output with their reason, so the decision stays visible. A suppression that matches nothing is ignored silently (no output, same exit status), so remove it yourself when its finding goes away. Suppress only what you have decided to keep; do not use it to hide a finding you have not read.

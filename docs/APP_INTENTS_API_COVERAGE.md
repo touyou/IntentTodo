@@ -261,7 +261,7 @@ Intent 側の適合は**要求がビルドでしか出ない**（ライブ診断
 | watchOS での `run()` | — | 🚫 | `LNPerformActionPrebuiltErrorCodeActionNotAllowed` で落ちる。watchOS は手動確認（#30） |
 | フレーズ（Siri）のルーティング | — | ⏳ | `AppIntentsTesting` に phrase / siri 相当の API は無い。**27.3 beta（27C5020n）で `SiriEvaluations` が入り、実機で Siri を自動で走らせられる**（下の 13 節）。27.3 正式版待ち。それまでは手動（#30） |
 | `SiriEvaluations` | Siri に発話させ、呼んだ Intent / 見つけた entity / 読んだ app skill / 返答を採点 | ⏳ | **実機のみ**（シミュレータ不可）・テストターゲットの deployment target 27.3 以上。テストターゲットの追加はプロジェクトファイルの編集になるので 27.3 正式版で Xcode から足す（#30） |
-| `xcrun sirimetadataanalyzer` | ビルド済みメタデータを Siri のモデルが読める形か静的に検査 | ✅ | 27.3 beta のツールチェーンにだけある。**ツールが 0 本だと `SMA109` しか出さず他のルールは何も見ない**。抑止の判断は `scripts/sirimetadataanalyzer-config.json`（理由つき） |
+| `xcrun sirimetadataanalyzer` | ビルド済みメタデータを Siri のモデルが読める形か静的に検査 | ✅ | 27.3 のツールチェーンにだけある（27.2 には無い）。**ツールが 0 本だと `SMA109` しか出さず他のルールは何も見ない**。抑止の判断は `scripts/sirimetadataanalyzer-config.json`（理由つき） |
 | 非同期に解決する属性の読み出し | `@DeferredProperty`（`subtaskProgress`）の検証 | 🚫 | 読み出しは同期の `as(_:)` / 添字だけで、27.2 正式版（27B52）にも async の読み出しは無い（beta の `get(as:)` は出荷されなかった） |
 
 ## 13. Siri のツール（27.3 beta 27C5020n）

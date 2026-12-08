@@ -94,3 +94,29 @@
 | アナライザ（macOS、config あり、en / ja） | 35 intents / 12 tools、iOS と同じ 13 suggestion |
 
 実機の Siri からツールとスキルが呼ばれるかは確かめていない（#30）。
+
+## 6. 27.3 RC（27C47）で測り直した（2026-12-08）
+
+27.3 の正式版より先に RC で申請することにした（27 系はこれまでも RC で審査を通っている）。
+main を取り込み（衝突は `skills/app-intents-testing/SKILL.md` の表 1 行だけ）、RC で 5 節と同じ確認をした。
+
+| 確認 | 結果 |
+|---|---|
+| RC クリーンビルド（iOS Sim / macOS `CODE_SIGNING_ALLOWED=NO` / visionOS Sim / watchOS Sim） | すべて成功、警告 0。`Skills.skillsc` は iOS / macOS / visionOS に入り、watch には入らない |
+| 27.2 クリーンビルド（iOS Sim） | beta と同じく `cannot find type 'ToolIntent'` 12 件だけで失敗 |
+| テスト（RC、iPhone 18 Pro / iOS 27.3） | 342 件すべて通過、スキップ 0（Swift Testing 301 + XCTest 41）。`TodoAppIntents` は 187 件 |
+| `audit_intents.py --fail-on error` / `check_intent_copy_localization.py` | 0 error / 6 warning、欠落 0 / ja 未訳 0 |
+| アナライザ（iOS・macOS、en / ja、config あり・なしの 8 通り） | 終了コードはすべて 0。en・config なし: `SMA203` 13 + `SMA206` 10。en・config あり: `SMA203` 13（抑止 10）。ja はどちらも `SMA203` 13 だけ |
+
+アナライザは beta から 3 つ変わった。
+
+- **finding から重大度が消えた**。JSON の finding は `rule` / `subject` / `message` / `anchor` だけで、
+  error / warning / suggestion の区別が無い。**終了コードは見つかったものがあっても 0**（1 は解析できなかったとき）。
+  beta の「error-level があると 2」を前提にした使い方はできない
+- **`SMA701 RenameTagIntent` が出なくなった**ので、4 節で入れた抑止を config から外した
+- **使われなかった抑止は何も出さない**（出力にも終了コードにも出ない）。ルールの変化で不要になった抑止は自分で消す
+
+Xcode Cloud は Intento の「Default」ワークフローだけを Xcode 27.3 RC（27C47）/ macOS 27.3 RC（26C60）に固定した。
+27.3 正式版が出たら Latest Release に戻す。
+
+実機の Siri からツールが呼ばれるかは、今回も確かめずに申請に進めた（#30）。
