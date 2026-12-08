@@ -266,7 +266,7 @@ Intent 側の適合は**要求がビルドでしか出ない**（ライブ診断
 
 ## 13. Siri のツール（27.3 beta 27C5020n）
 
-Siri AI Developer Preview（iOS / macOS / visionOS 27.3）で、**スキーマに当てはまらない自前の Intent も Siri のモデルが「ツール」として呼べる**ようになった。どれも **27.2 の SDK には型そのものが無い**ので、`@available` だけでは 27.2 でビルドが通らない（`cannot find type 'ToolIntent' in scope`）。実装形と落とし穴: [insights/03-app-intents-core.md](insights/03-app-intents-core.md#siri-のツールtoolintent)
+Siri AI Developer Preview（iOS / macOS / visionOS 27.3）で、**スキーマに当てはまらない自前の Intent も Siri のモデルが「ツール」として呼べる**ようになった。`ToolIntent` をはじめ、この節で新しく入った型は **27.2 の SDK に無い**ので、`@available` だけでは 27.2 でビルドが通らない（`cannot find type 'ToolIntent' in scope`）。実装形と落とし穴: [insights/03-app-intents-core.md](insights/03-app-intents-core.md#siri-のツールtoolintent)
 
 | API | 一言 | 状態 | このアプリでの扱い |
 |---|---|:--:|---|

@@ -117,6 +117,15 @@ main を取り込み（衝突は `skills/app-intents-testing/SKILL.md` の表 1 
 - **使われなかった抑止は何も出さない**（出力にも終了コードにも出ない）。ルールの変化で不要になった抑止は自分で消す
 
 Xcode Cloud は Intento の「Default」ワークフローだけを Xcode 27.3 RC（27C47）/ macOS 27.3 RC（26C60）に固定した。
-27.3 正式版が出たら Latest Release に戻す。
 
-実機の Siri からツールが呼ばれるかは、今回も確かめずに申請に進めた（#30）。
+PR のレビューで、出す前に知っておくべき Apple の記述が 2 つ見つかった。
+
+- **App Store 版ではツールが効かない**。プレビューが動くのは開発署名と TestFlight 内部テスターだけで、
+  外部テスターと App Store では Siri はスキーマ領域の操作しか扱わない（27.3 RC のリリースノート）
+- **ツールを 1 本でも足すと、App Shortcuts が Siri から外れる**（Spotlight とアクションボタンには残る。
+  記事 "Bringing custom actions and content to Siri"）。Intento の App Shortcuts 8 本の操作は、どれもツールか
+  スキーマ適合の Intent で届く（追加は `.reminders.createReminder`、削除は `.reminders.deleteReminders` の
+  `DeleteTodosIntent`、件数は Get Todo Summary）。App Store 版で、ツールが効かないまま App Shortcuts だけ外れるかは
+  書かれていない
+
+実機の Siri からツールが呼ばれるかは確かめていない（#30）。

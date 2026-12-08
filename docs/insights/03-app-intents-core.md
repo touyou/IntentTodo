@@ -898,7 +898,7 @@ Entity 側の適合と要求の出方が違うので、別に書く。
   "actions use schemas to become executable by Siri"）。`.reminders.*` / `.system.*` の
   supported experiences も *Siri / Shortcuts* の 2 つ。**スキーマに当てはまらないアクションは
   27.3 から `ToolIntent` で Siri のモデルに渡す**（下の「Siri のツール」節）。27.2 以前の OS では、
-  素の App Intent は Shortcuts / Spotlight / ウィジェットには出るが Siri の自然言語実行には載らない
+  素の App Intent は Shortcuts / Spotlight / ウィジェットには出るが、Siri からは App Shortcuts のフレーズ経由でしか動かない
 - **要求はビルドでしか出ない**。ライブ診断（`XcodeRefreshCodeIssuesInFile`）とホストの `swift build` は
   スキーマ名の解決だけを見て**形の検証をしない**。存在しないスキーマ名は即エラーになるのに、
   明らかに形の合わない適合が診断ゼロで通る。**要求の洗い出しは Xcode ビルドで行う**

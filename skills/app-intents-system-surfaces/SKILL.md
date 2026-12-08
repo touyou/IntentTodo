@@ -74,7 +74,11 @@ The surface dictates the API even when the intent is identical.
 
 ## Siri's model: schemas first, tools for the rest (27.3+)
 
-From iOS / macOS / visionOS 27.3, Siri's model can call an app's own intents as **tools** in the middle of a request [Apple: Xcode 27.3 beta, `siri-app-integration` skill; measured on Xcode 27.3 beta 27C5020n]. The surface order is:
+From iOS / macOS / visionOS 27.3, Siri's model can call an app's own intents as **tools** in the middle of a request [Apple: Xcode 27.3 beta, `siri-app-integration` skill; measured on Xcode 27.3 beta 27C5020n]. This is the **Siri AI Developer Preview**: tools work only in development-signed builds and for internal TestFlight testers. With external TestFlight testers or on the App Store, Siri understands only actions that fit a schema domain [Apple: iOS 27.3 RC release notes].
+
+**Adding any tool makes the app's App Shortcuts unavailable to Siri**; they stay in Spotlight and on the Action button [Apple: Bringing custom actions and content to Siri]. Before the first tool, list the App Shortcuts and make sure each one's action is reachable as a tool or a schema intent, and keep the App Shortcuts themselves.
+
+The surface order is:
 
 1. **An action that matches a schema in a primary domain** (`reminders`, `messages`, `notes`, `system`, …) adopts the schema with `@AppIntent(schema:)`. Siri already handles it. **Adding `ToolIntent` to it is a build error that stops the whole target's App Intents metadata export**: `'ToolIntent' can't be adopted by an intent that conforms to '.reminders.createReminder' because the schema is in a primary domain`, followed by "no AppIntents metadata have been exported".
 2. **Every other action a person would ask Siri for** becomes a tool. For an intent that already ships on earlier releases, add the conformance in a gated extension and leave the type alone:
