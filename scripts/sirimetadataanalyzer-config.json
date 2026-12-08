@@ -49,11 +49,6 @@
       "rule": "SMA206",
       "subject": "ToggleUrgentTodoIntent",
       "reason": "'todo' is the app's own noun for an item (the entity is TodoAppEntity), not placeholder text."
-    },
-    {
-      "rule": "SMA701",
-      "subject": "RenameTagIntent",
-      "reason": "Renames a todo tag, not a file; the description already says it works on tags."
     }
   ]
 }
