@@ -6,7 +6,7 @@ App Intents（+ 密接に絡む WidgetKit / ActivityKit / Spotlight）の API �
 - API の**出典セッションと詳しい説明**は [WWDC_APP_INTENTS_SESSIONS.md](WWDC_APP_INTENTS_SESSIONS.md)
 - **採用したものの実装パターンと落とし穴**は [insights/03-app-intents-core.md](insights/03-app-intents-core.md)
 - **なぜその判断になったかの経緯**は [devlog/](devlog/README.md)
-- **「やる」と決めたタスク**は GitHub issue（未採用候補の消化は **#68**）
+- **「やる」と決めたタスク**は GitHub issue（未採用候補は、やると決めた時点で個別に立てる）
 
 > このファイルは**状態の地図**であってタスクリストではない。チェックボックスは置かない。
 > 着手すると決めた時点で issue を立て、ここの状態列を更新する。
@@ -16,6 +16,7 @@ App Intents（+ 密接に絡む WidgetKit / ActivityKit / Spotlight）の API �
 **27.0 → 27.1 は App Intents の差分 0**（`user-module-version` も同一）なので、
 下の表で「27.2 追加」と書いているものは 27.1 には入っていない。**beta にあって正式版で消えた宣言もある**
 （`DynamicPropertyPath.get(as:)`）ので、「27.2 追加」はすべて正式版で確認したものだけを書いている。
+**27.3 beta（27C5020n）の追加分**は下の「13. Siri のツール」節にまとめた（27.2 → 27.3 beta の AppIntents は追加だけで、削除・変更は無い）。
 SDK が上がったら同じ差分の取り方で棚卸しする（手順: [devlog/2026-09-25-xcode27.2-appintents-recheck.md](devlog/2026-09-25-xcode27.2-appintents-recheck.md)、
 正式版の結果: [devlog/2026-11-01-xcode27.2-release-recheck.md](devlog/2026-11-01-xcode27.2-release-recheck.md)）。
 
@@ -24,7 +25,7 @@ SDK が上がったら同じ差分の取り方で棚卸しする（手順: [devl
 | 記号 | 意味 |
 |:--:|---|
 | ✅ | 採用済み（コードにある） |
-| ⬜ | **未採用だが着手すれば価値が出る** → #68 |
+| ⬜ | **未採用だが着手すれば価値が出る** |
 | ⏸ | 意図的不使用（API は把握済み・このアプリには不要と判断） |
 | 🚫 | 不適合 / 対象外（題材が持っていない、または適合できない） |
 | ⛔ | deprecated（採用しない） |
@@ -78,7 +79,7 @@ SDK が上がったら同じ差分の取り方で棚卸しする（手順: [devl
 | `_ModelDelegationIntent` / `IntentResponseStream` | 応答をストリームで返す（iOS 27） | 🚫 | 下線付き + `@_documentation(visibility: internal)`。公開 API として使えない（27.1 / 27.2 でも同じ） |
 | `CustomIntentMigratedAppIntent` | SiriKit からの移行 | 🚫 | SiriKit 資産がない |
 | `LiveActivityStartingIntent` | 旧・LA 開始専用 | ⛔ | iOS 17 で deprecated。`LiveActivityIntent` が後継 |
-| `PredictableIntent` | 実行タイミングを予測して提案 | ⬜ | 前提の donation はシステムが記録している（2026-08-30 実測）ので、**不可能ではなく未着手**（#68） |
+| `PredictableIntent` | 実行タイミングを予測して提案 | ⬜ | 前提の donation はシステムが記録している（2026-08-30 実測）ので、**不可能ではなく未着手** |
 | `ForegroundContinuableIntent` | 旧・動的 foreground 化 | ⛔ | `.foreground(.dynamic)` が後継 |
 
 ## 3. 実行制御
@@ -106,7 +107,7 @@ SDK が上がったら同じ差分の取り方で棚卸しする（手順: [devl
 | `requestConfirmation` | 実行前の確認 | ✅ | `DeleteTodoIntent` / `DeleteTodosIntent`。**UI からは呼べない**ので確認なし版を用意 |
 | `requestConfirmation(actionName:snippetIntent:)` | 確認に snippet を添える | ⏸ | 確認は UI 側の `.confirmationDialog` に寄せているので出番がない |
 | `requestChoice` / `IntentChoiceOption` | 選択肢を出す | ✅ | `SnoozeTodoIntent`（スヌーズ期間） |
-| `requestValue` | 不足パラメータを能動的に聞く | ⏸ | 非 optional はシステムが自動で聞き返す。#68 で再評価 |
+| `requestValue` | 不足パラメータを能動的に聞く | ⏸ | 非 optional はシステムが自動で聞き返す。着手するときに再評価 |
 | `requestDisambiguation` | 候補から選ばせる | ⏸ | Entity は Query が解決するため出番がない |
 | `ContainerRelativeShape` | snippet 背景の角丸 | ⏸ | snippet は標準レイアウトのまま。作り込むなら候補 |
 
@@ -216,7 +217,7 @@ Intent 側の適合は**要求がビルドでしか出ない**（ライブ診断
 | `AppEntityAnnotatable` / `UICollectionViewAppIntentsDataSource` | UIKit 側の onscreen 提供 | 🚫 | SwiftUI アプリなので対象外 |
 | `MusicContent.appEntityIdentifiers` / `AlarmConfiguration.appEntityIdentifier` | Now Playing / AlarmKit との紐付け | 🚫 | 該当機能がない |
 | `RelevantEntities` + `AppEntityContext` | 文脈に応じた entity 寄付 | 🚫 | **todo / reminders 向けの `AppEntityContext` が存在しない**ため適合不能（RC 27A266a / 27.1 / 27.2 でもファクトリは `.audio(_:)` の 1 つだけ） |
-| `RelevantIntent` / `RelevantIntentManager` | Smart Stack への Intent 提案 | ⬜ | `WidgetConfigurationIntent` があるので donation なしで成立する経路（#68） |
+| `RelevantIntent` / `RelevantIntentManager` | Smart Stack への Intent 提案 | ⬜ | `WidgetConfigurationIntent` があるので donation なしで成立する経路 |
 | `IntentDonationManager.donate(_:)` / `AppIntent.donate()` | 実行履歴の寄付 | ✅ | **Intent を通らない UI 操作だけ**（フィルタ選択 → `ShowTodosIntent` / 行の選択 → `OpenTodoIntent`、`UIActionDonation`）。`perform()` 内では donate しない（#53）。`Button(intent:)` の実行はシステムが既に donation として記録する |
 | `AppIntent.callAsFunction(donate:)` | Intent を直接実行し、任意で donate する | ⏸ | **#99 で不採用決着**。アプリ内 UI を `Button(intent:)` からこれに載せ替える案。donate は既にシステムが記録しているので動機が消え、残る利点（戻り値 / エラー / 対話 API）は `@Dependency` + `NavigationModel` と Intent の 2 本立てで足りている。別プロセスでは使えないので、載せ替えると呼び出し形が 2 種類に増える |
 | `deleteDonations(matching:)` | 消えた entity の提案を消す | ✅ | 削除 3 経路すべて（呼出元に関係なく正しい後片付け） |
@@ -241,7 +242,7 @@ Intent 側の適合は**要求がビルドでしか出ない**（ライブ診断
 | `ControlWidgetButton` / `ControlWidgetToggle` | 単発 / 2 状態 | ✅ | 用途で使い分け |
 | `ControlValueProvider` / `AppIntentControlValueProvider` | 現在値の供給 | ✅ | 2 コントロール（body 直 fetch より推奨） |
 | `.controlWidgetActionHint(_:)` | Action ボタン用ヒント | ✅ | 2 コントロール |
-| `.controlWidgetStatus(_:)` | 一時的なステータス表示 | ⬜ | Control は dialog も snippet も出ないので、通知に頼らない伝達経路になり得る（#68。まず実機で出るか確認） |
+| `.controlWidgetStatus(_:)` | 一時的なステータス表示 | ⬜ | Control は dialog も snippet も出ないので、通知に頼らない伝達経路になり得る（まず実機で出るか確認） |
 | `.promptsForUserConfiguration()` | 未設定のまま置かせない | ✅ | `ToggleTodoControl`（2026-08-12 に設定シートを確認） |
 | `ControlCenter.shared.reloadAllControls()` | コントロールのリロード | ✅ | `WidgetReloader`（`WidgetCenter` だけではコントロールは更新されない） |
 | `reloadControls(ofKind:)` | 特定 kind だけ | ⏸ | 全リロードのコストが無視できる規模 |
@@ -258,14 +259,35 @@ Intent 側の適合は**要求がビルドでしか出ない**（ライブ診断
 | `viewAnnotations()` | onscreen annotation の検証 | ✅ | 一覧の全行 + 詳細画面 |
 | `values(for:)`（valueQueries） | `IntentValueQuery` の検証 | 🚫 | `VisualIntelligence.framework` が Simulator SDK に無く、ビルドから除外される |
 | watchOS での `run()` | — | 🚫 | `LNPerformActionPrebuiltErrorCodeActionNotAllowed` で落ちる。watchOS は手動確認（#30） |
-| フレーズ（Siri）のルーティング | — | 🚫 | `AppIntentsTesting` に phrase / siri 相当の API が無い。Apple の想定どおり手動（#30） |
+| フレーズ（Siri）のルーティング | — | ⏳ | `AppIntentsTesting` に phrase / siri 相当の API は無い。**27.3 beta（27C5020n）で `SiriEvaluations` が入り、実機で Siri を自動で走らせられる**（下の 13 節）。27.3 正式版待ち。それまでは手動（#30） |
+| `SiriEvaluations` | Siri に発話させ、呼んだ Intent / 見つけた entity / 読んだ app skill / 返答を採点 | ⏳ | **実機のみ**（シミュレータ不可）・テストターゲットの deployment target 27.3 以上。テストターゲットの追加はプロジェクトファイルの編集になるので 27.3 正式版で Xcode から足す（#30） |
+| `xcrun sirimetadataanalyzer` | ビルド済みメタデータを Siri のモデルが読める形か静的に検査 | ✅ | 27.3 のツールチェーンにだけある（27.2 には無い）。**ツールが 0 本だと `SMA109` しか出さず他のルールは何も見ない**。抑止の判断は `scripts/sirimetadataanalyzer-config.json`（理由つき） |
 | 非同期に解決する属性の読み出し | `@DeferredProperty`（`subtaskProgress`）の検証 | 🚫 | 読み出しは同期の `as(_:)` / 添字だけで、27.2 正式版（27B52）にも async の読み出しは無い（beta の `get(as:)` は出荷されなかった） |
+
+## 13. Siri のツール（27.3 beta 27C5020n）
+
+Siri AI Developer Preview（iOS / macOS / visionOS 27.3）で、**スキーマに当てはまらない自前の Intent も Siri のモデルが「ツール」として呼べる**ようになった。`ToolIntent` をはじめ、この節で新しく入った型は **27.2 の SDK に無い**ので、`@available` だけでは 27.2 でビルドが通らない（`cannot find type 'ToolIntent' in scope`）。実装形と落とし穴: [insights/03-app-intents-core.md](insights/03-app-intents-core.md#siri-のツールtoolintent)
+
+| API | 一言 | 状態 | このアプリでの扱い |
+|---|---|:--:|---|
+| `ToolIntent` / `@AppIntent(.tool)` | Intent を Siri のツールにする | ✅ | **12 本**（`ToolIntentConformances.swift`。既存 Intent なので `@available(27.3) extension X: ToolIntent {}` + `#if !os(watchOS) && !os(tvOS)`）。外した Intent と理由はファイル冒頭のコメントと insights |
+| `ToolIntent` + primary domain の schema | — | 🚫 | **ビルドエラーで、ターゲットの App Intents メタデータが 1 つも出力されなくなる**（`AddTodoIntent` で実測）。reminders / system の schema 適合 Intent は Siri が既に扱う |
+| `@AppEntity(.generable)` / `GenerableEntity` | モデルが値を自分で書く transient entity | ⏸ | ツールが受け取る「プレーンな値」（計画・下書き・時間枠）が無い。スヌーズの長さは `requestChoice` の 4 択で足りている |
+| `@Property(description:)`（`@ComputedProperty` / `@DeferredProperty` も） | モデルが読むプロパティの説明 | ⏳ | **27.0 からも出す entity に付けるとビルドできない**。deployment target を 27.3 に上げるまで使えない（上げない判断。`SMA203` が 13 件残る） |
+| `@Property(visibility: .internal)` / `IntentVisibility` | Siri / Shortcuts から隠す | ⏸ | 隠すべき機微な値を持っていない。使う場合も上と同じく 27.3 の deployment target が要る |
+| `@Property(authenticationPolicy:)` / `AppEntity.authenticationPolicy` | プロパティ / entity 単位の認証 | ⏸ | 認証が要るデータが無い |
+| `IntentDescription(_:searchKeywords:)` | ツール検索に使われるキーワード | ✅ | 既存（iOS 16 からある）。ツールの多くが既に持っている |
+| `Skills.skillsbundle`（app skills） | Siri が実行時に読むタスクの手引き | ✅ | `IntentTodo/Skills.skillsbundle`（同期フォルダなのでプロジェクトファイルの編集は不要） |
+| `SnippetRepresentableEntity` / `EntitySnippetContent` | entity 単位の標準スニペット | 🚫 | SDK にあるが説明が無い（27.3 beta）。ドキュメントが出たら判断する（#57） |
+| `DeleteIntent.Target`（`AppEntityCollectionValue`） | 削除対象を `EntityCollection` / `Set` でも受ける | ⏸ | `DeleteTodosIntent` は `[TodoAppEntity]` のままで要求を満たす（既定の `Target = [Entity]`） |
+| `EntityCollectionSearchCriteria` | `EntityCollection` を検索条件に | ⏸ | 宣言は 27.3 SDK から、可用性は anyAppleOS 27.0。使い道が見えるまで据え置き |
+| `@AppIntent(schema: .video.*)` ほか video ドメイン | 動画の再生・ウォッチリスト | 🚫 | 題材に動画が無い。iOS / tvOS / visionOS のみ（macOS 不可） |
 
 ---
 
 ## いま空いている穴（優先度つき）
 
-着手判断は **#68** で行う。理由と前提は各行の「このアプリでの扱い」列に書いてある。
+着手すると決めたら個別の issue を立てる。理由と前提は各行の「このアプリでの扱い」列に書いてある。
 
 1. `.controlWidgetStatus(_:)` — Control のフィードバック経路がもう 1 本増える可能性
 2. `SnippetIntent.reload()` — 表示の追随
