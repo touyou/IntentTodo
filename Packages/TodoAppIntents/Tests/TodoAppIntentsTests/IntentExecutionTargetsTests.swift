@@ -1,12 +1,7 @@
+// Guards that every intent writing SwiftData pins execution to the app process.
 //
-//  IntentExecutionTargetsTests.swift
-//  TodoAppIntents
-//
-//  Guards that every intent writing SwiftData pins execution to the app process.
-//
-//  Dropping the declaration builds and tests clean; the only symptom is the widget extension
-//  writing to the same store while the app is not running.
-//
+// Dropping the declaration builds and tests clean; the only symptom is the widget extension
+// writing to the same store while the app is not running.
 
 import AppIntents
 import Foundation

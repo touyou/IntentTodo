@@ -1,10 +1,5 @@
-//
-//  TodoSpotlightIndexTests.swift
-//  TodoAppIntents
-//
-//  Properties of the client-state digest. Getting it wrong means either a full reindex on
-//  every launch or changes that never reach Spotlight, and neither is visible at build time.
-//
+// Properties of the client-state digest. Getting it wrong means either a full reindex on
+// every launch or changes that never reach Spotlight, and neither is visible at build time.
 
 #if os(iOS) || os(macOS) || os(visionOS)
 import Foundation

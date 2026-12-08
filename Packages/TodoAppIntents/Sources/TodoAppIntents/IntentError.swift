@@ -1,8 +1,3 @@
-//
-//  IntentError.swift
-//  IntentTodo
-//
-
 import AppIntents
 import Foundation
 

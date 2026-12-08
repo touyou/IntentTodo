@@ -1,8 +1,3 @@
-//
-//  TodoDetailView.swift
-//  IntentTodo
-//
-
 import AppIntents
 import Domain
 import SwiftData
@@ -314,8 +309,7 @@ private struct TodoDetailHeaderSection: View {
             }
 
             // Built conditionally rather than left to render empty: an empty `HStack` still
-            // takes the `VStack`'s 12pt spacing, which is the extra space that used to sit
-            // under the title and made the cell look bottom-heavy.
+            // takes the `VStack`'s 12pt spacing and leaves a gap under the title.
             if hasBadges {
                 HStack(spacing: 8) {
                     if todo.isFavorite {

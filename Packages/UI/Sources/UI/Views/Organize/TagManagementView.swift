@@ -1,13 +1,8 @@
+// Where tags are renamed and removed.
 //
-//  TagManagementView.swift
-//  UI
-//
-//  Where tags are renamed and removed.
-//
-//  There is no "create tag": a tag exists because a todo carries it, so the add sheet's tag
-//  field is the only place one can be brought into being. What was missing is everything
-//  afterwards — a tag typed twice with different capitalisation had nowhere to be fixed.
-//
+// There is no "create tag": a tag exists because a todo carries it, so the add sheet's tag
+// field is the only place one can be brought into being. What was missing is everything
+// afterwards — a tag typed twice with different capitalisation had nowhere to be fixed.
 
 #if os(iOS) || os(visionOS) || os(macOS)
 import AppIntents
@@ -51,7 +46,7 @@ private struct TagManagementContent: View {
                     Text(.copy("Tags come from the Tags field on a todo. Add one there and it shows up here."))
                 }
             } else {
-                tagRows
+                TagRows(snapshot: snapshot, tagPendingDeletion: $tagPendingDeletion, onRename: startRenaming)
             }
         }
         .navigationTitle(.copy("Tags"))
@@ -84,12 +79,25 @@ private struct TagManagementContent: View {
         }
     }
 
-    private var tagRows: some View {
+    private func startRenaming(_ tag: String) {
+        renamedTag = tag
+        tagPendingRename = tag
+    }
+}
+
+private struct TagRows: View {
+    let snapshot: TodoOrganizeSnapshot?
+    @Binding var tagPendingDeletion: String?
+    let onRename: (String) -> Void
+
+    private var tags: [String] { snapshot?.tags ?? [] }
+
+    var body: some View {
         List {
             Section {
                 ForEach(tags, id: \.self) { tag in
                     Button {
-                        startRenaming(tag)
+                        onRename(tag)
                     } label: {
                         LabeledContent {
                             Text(.copy("\(snapshot?.todoCount(withTag: tag) ?? 0) todos"))
@@ -100,7 +108,7 @@ private struct TagManagementContent: View {
                     .buttonStyle(.plain)
                     .contextMenu {
                         Button {
-                            startRenaming(tag)
+                            onRename(tag)
                         } label: {
                             Label(.copy("Rename Tag"), systemImage: "pencil")
                         }
@@ -122,11 +130,6 @@ private struct TagManagementContent: View {
                 Text(.copy("Tap a tag to rename it everywhere. To see the todos carrying one, filter the list by tag."))
             }
         }
-    }
-
-    private func startRenaming(_ tag: String) {
-        renamedTag = tag
-        tagPendingRename = tag
     }
 }
 

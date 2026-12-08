@@ -1,13 +1,8 @@
+// Guards that the URLs being built and the URLs being parsed agree.
 //
-//  TodoDeepLinkTests.swift
-//  TodoAppIntents
-//
-//  Guards that the URLs being built and the URLs being parsed agree.
-//
-//  They are built by the widget's `Link` and by `TodoAppEntity.urlRepresentation`, and parsed
-//  by the app's `onOpenURL` — different targets, so a mismatch compiles fine and only shows
-//  up as "tapping the widget does nothing".
-//
+// They are built by the widget's `Link` and by `TodoAppEntity.urlRepresentation`, and parsed
+// by the app's `onOpenURL` — different targets, so a mismatch compiles fine and only shows
+// up as "tapping the widget does nothing".
 
 import AppIntents
 import Foundation

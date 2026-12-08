@@ -1,11 +1,6 @@
-//
-//  TodoListMenus.swift
-//  UI
-//
-//  Shared `Picker` contents for filtering and sorting. Only the pickers live here; wrapping
-//  them in a `Menu` is left to the caller, so iOS can combine both into one menu while
-//  visionOS keeps them side by side.
-//
+// Shared `Picker` contents for filtering and sorting. Only the pickers live here; wrapping
+// them in a `Menu` is left to the caller, so iOS can combine both into one menu while
+// visionOS keeps them side by side.
 
 import SwiftUI
 import TodoAppIntents

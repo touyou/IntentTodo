@@ -1,9 +1,4 @@
-//
-//  TodoCommands.swift
-//  UI
-//
-//  Menu bar entries and their keyboard shortcuts for the Mac app.
-//
+// Menu bar entries and their keyboard shortcuts for the Mac app.
 
 #if os(macOS)
 import AppIntents

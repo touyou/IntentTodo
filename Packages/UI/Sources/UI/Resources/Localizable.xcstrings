@@ -113,6 +113,130 @@
         }
       }
     },
+    "A Coffee" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コーヒー一杯"
+          }
+        }
+      }
+    },
+    "A tip unlocks nothing extra, but it helps keep Intento going." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "機能は増えませんが、Intento を続けていく励みになります。"
+          }
+        }
+      }
+    },
+    "Coffee and Cake" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ケーキも添えて"
+          }
+        }
+      }
+    },
+    "Legal Notice (Japan)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "特定商取引法に基づく表記"
+          }
+        }
+      }
+    },
+    "Lunch" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お昼ごはん"
+          }
+        }
+      }
+    },
+    "Support the Developer" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開発を応援する"
+          }
+        }
+      }
+    },
+    "Thank you so much! It keeps Intento going." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ありがとうございます！これからも Intento を育てていく力になります。"
+          }
+        }
+      }
+    },
+    "The purchase didn't go through. You haven't been charged." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購入が完了しませんでした。料金はかかっていません。"
+          }
+        }
+      }
+    },
+    "We couldn't verify the purchase with the App Store." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store で購入を確認できませんでした。"
+          }
+        }
+      }
+    },
+    "You've supported Intento %lld times. Thank you!" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You've supported Intento once. Thank you!"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You've supported Intento %lld times. Thank you!"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "これまでに %lld 回応援してもらいました。ありがとうございます！"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "× %lld" : {
       "localizations" : {
         "ja" : {
@@ -243,16 +367,6 @@
         }
       }
     },
-    "After adding, the form clears for the next todo." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "追加すると入力欄が空になり、次のやることをそのまま入力できます。"
-          }
-        }
-      }
-    },
     "All" : {
       "localizations" : {
         "ja" : {
@@ -339,16 +453,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "添付"
-          }
-        }
-      }
-    },
-    "Browse every action this app adds to Shortcuts, then combine them into your own automations." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "“ショートカット”に追加されるアクションを一覧で確認して、自分だけのオートメーションに組み合わせられます。"
           }
         }
       }
@@ -799,16 +903,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "所要時間（目安）"
-          }
-        }
-      }
-    },
-    "Everything this app can do is an App Intent, so Siri, Shortcuts, widgets, controls and Spotlight all reach the same actions." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "このアプリでできることはすべてApp Intentとして定義されています。そのため、Siri、ショートカット、ウィジェット、コントロール、Spotlightのどこからでも同じ操作に届きます。"
           }
         }
       }
@@ -1483,16 +1577,6 @@
         }
       }
     },
-    "Rename, merge and delete lists and tags. To browse by list, use the folder button in your todo list." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "リストとタグの名称変更、統合、削除ができます。リストごとに見るには、やること一覧のフォルダボタンを使います。"
-          }
-        }
-      }
-    },
     "Renaming onto a tag that already exists merges the two." : {
       "localizations" : {
         "ja" : {
@@ -1995,16 +2079,6 @@
         }
       }
     },
-    "Version" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "バージョン"
-          }
-        }
-      }
-    },
     "Viewing %@" : {
       "localizations" : {
         "ja" : {
@@ -2041,6 +2115,137 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "やることの状況"
+          }
+        }
+      }
+    },
+    "Rate Intento" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intento を評価"
+          }
+        }
+      }
+    },
+    "Feedback & Bug Reports" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "機能要望・不具合報告"
+          }
+        }
+      }
+    },
+    "Share Intento" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intento を共有"
+          }
+        }
+      }
+    },
+    "Feedback" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フィードバック"
+          }
+        }
+      }
+    },
+    "Developer" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開発者について"
+          }
+        }
+      }
+    },
+    "Privacy Policy" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プライバシーポリシー"
+          }
+        }
+      }
+    },
+    "Everything this app can do is an App Intent, so Siri, Shortcuts, widgets, controls and Spotlight all reach the same actions." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアプリでできることはすべてApp Intentとして定義されています。そのため、Siri、ショートカット、ウィジェット、コントロール、Spotlightのどこからでも同じ操作に届きます。"
+          }
+        }
+      }
+    },
+    "Version %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バージョン %@"
+          }
+        }
+      }
+    },
+    "Made in Japan." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日本で開発しています。"
+          }
+        }
+      }
+    },
+    "Intento is a to-do list you can reach from anywhere: Siri, Shortcuts, widgets and Spotlight." : {
+      "comment" : "Message attached to the App Store link when sharing the app.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri やショートカット、ウィジェットから、どこからでも使える Todo「Intento」です。"
+          }
+        }
+      }
+    },
+    "Continue" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "続ける"
+          }
+        }
+      }
+    },
+    "What's New" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新機能"
+          }
+        }
+      }
+    },
+    "What's New in Intento" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intento の新機能"
           }
         }
       }

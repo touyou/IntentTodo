@@ -1,8 +1,3 @@
-//
-//  TodoComplicationViews.swift
-//  WatchUI
-//
-
 import SwiftUI
 import WidgetKit
 

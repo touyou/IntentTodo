@@ -1,10 +1,5 @@
-//
-//  IntentTodoWatchAppUITest.swift
-//  IntentTodoWatchAppUITest
-//
-//  UI Tests for IntentTodo watchOS app.
-//  Tests core functionality: view list, add todo, toggle completion.
-//
+// UI Tests for IntentTodo watchOS app.
+// Tests core functionality: view list, add todo, toggle completion.
 
 import XCTest
 
@@ -65,28 +60,23 @@ final class IntentTodoWatchAppUITest: XCTestCase {
         XCTAssertTrue(addButton.waitForExistence(timeout: 5), "Add button should exist")
         addButton.tap()
 
-        // Wait for add view to appear
         let titleField = app.textFields["todoTitleField"].firstMatch
         XCTAssertTrue(titleField.waitForExistence(timeout: 5), "Title field should exist")
 
         // On watchOS, tap the text field and wait for it to become active
         titleField.tap()
 
-        // Wait for keyboard/input system to activate
         sleep(2)
 
         // Try to type - if this fails, the test will catch it
         titleField.typeText(title)
 
-        // Wait for typing to complete
         sleep(1)
 
-        // Tap Add button
         let confirmButton = app.buttons["addButton"].firstMatch
         XCTAssertTrue(confirmButton.waitForExistence(timeout: 3), "Add button should exist")
         confirmButton.tap()
 
-        // Wait for view to dismiss
         sleep(1)
     }
 
@@ -94,7 +84,6 @@ final class IntentTodoWatchAppUITest: XCTestCase {
 
     @MainActor
     func testAppLaunches() throws {
-        // Verify app launches and shows navigation title
         let navTitle = app.navigationBars["Todos"]
         XCTAssertTrue(navTitle.waitForExistence(timeout: 5), "Navigation title should be 'Todos'")
     }
@@ -115,7 +104,6 @@ final class IntentTodoWatchAppUITest: XCTestCase {
         XCTAssertTrue(addButton.waitForExistence(timeout: 5), "Add button should exist")
         addButton.tap()
 
-        // Verify add view appears
         let titleField = app.textFields["todoTitleField"].firstMatch
         XCTAssertTrue(titleField.waitForExistence(timeout: 5), "Title field should appear")
 
@@ -130,11 +118,9 @@ final class IntentTodoWatchAppUITest: XCTestCase {
         let addButton = app.buttons["addTodoButton"].firstMatch
         addButton.tap()
 
-        // Wait for add view to appear
         let titleField = app.textFields["todoTitleField"].firstMatch
         XCTAssertTrue(titleField.waitForExistence(timeout: 5), "Title field should exist")
 
-        // Verify Add button is disabled when title is empty
         let confirmButton = app.buttons["addButton"].firstMatch
         XCTAssertTrue(confirmButton.waitForExistence(timeout: 3), "Add button should exist")
         XCTAssertFalse(confirmButton.isEnabled, "Add button should be disabled with empty title")
@@ -206,11 +192,9 @@ final class IntentTodoWatchAppUITest: XCTestCase {
         XCTAssertTrue(addButton.waitForExistence(timeout: 5), "Add button should exist")
         addButton.tap()
 
-        // Verify we're on the add view by checking for title field
         let titleField = app.textFields["todoTitleField"].firstMatch
         XCTAssertTrue(titleField.waitForExistence(timeout: 5), "Should navigate to add view")
 
-        // Verify navigation title
         let navTitle = app.navigationBars["New Todo"]
         XCTAssertTrue(navTitle.waitForExistence(timeout: 3), "Navigation title should be 'New Todo'")
     }

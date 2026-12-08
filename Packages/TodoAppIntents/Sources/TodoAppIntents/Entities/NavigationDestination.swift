@@ -1,10 +1,5 @@
-//
-//  NavigationDestination.swift
-//  TodoAppIntents
-//
-//  Navigation destinations shared between Intents and UI.
-//  Lives in TodoAppIntents so NavigationModel (used via @Dependency) can reference it.
-//
+// Navigation destinations shared between Intents and UI.
+// Lives in TodoAppIntents so NavigationModel (used via @Dependency) can reference it.
 
 import Foundation
 

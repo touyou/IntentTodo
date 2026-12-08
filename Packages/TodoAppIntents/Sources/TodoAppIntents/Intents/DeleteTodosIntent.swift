@@ -1,11 +1,6 @@
-//
-//  DeleteTodosIntent.swift
-//  TodoAppIntents
-//
-//  Adopts the system `DeleteIntent` protocol (WWDC 2026 #344) for bulk deletion.
-//  The single-item, UI-driven DeleteTodoIntent stays as-is; this variant gives
-//  the system a semantic "delete these entities" action over a collection.
-//
+// Adopts the system `DeleteIntent` protocol (WWDC 2026 #344) for bulk deletion.
+// The single-item, UI-driven DeleteTodoIntent stays as-is; this variant gives
+// the system a semantic "delete these entities" action over a collection.
 
 import AppIntents
 import Domain

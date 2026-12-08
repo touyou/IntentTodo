@@ -1,8 +1,3 @@
-//
-//  TodoAttachment.swift
-//  IntentTodo
-//
-
 import Foundation
 import SwiftData
 

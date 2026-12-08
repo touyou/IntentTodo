@@ -1,15 +1,10 @@
+// Single source of truth for app navigation state. Lives in this package so
+// Intents can reach it via @Dependency.
 //
-//  NavigationModel.swift
-//  TodoAppIntents
-//
-//  Single source of truth for app navigation state. Lives in this package so
-//  Intents can reach it via @Dependency.
-//
-//  Register in App.init():
-//    let nav = NavigationModel()
-//    self.navigationModel = nav
-//    AppDependencyManager.shared.add(dependency: nav)
-//
+// Register in App.init():
+//   let nav = NavigationModel()
+//   self.navigationModel = nav
+//   AppDependencyManager.shared.add(dependency: nav)
 
 import AppIntents
 import Foundation

@@ -1,16 +1,11 @@
+// The "see more results" action for Visual Intelligence (WWDC 2026 #297).
+// When a person taps "More results" in visual search, the system runs this
+// intent so the app can open its full results for the recognized content.
 //
-//  TodoSemanticContentSearchIntent.swift
-//  TodoAppIntents
-//
-//  The "see more results" action for Visual Intelligence (WWDC 2026 #297).
-//  When a person taps "More results" in visual search, the system runs this
-//  intent so the app can open its full results for the recognized content.
-//
-//  Conforms to the `.visualIntelligence.semanticContentSearch` assistant schema;
-//  guarded by `canImport(VisualIntelligence)`. Originally iOS-only; Xcode 27 beta 2
-//  makes the framework importable on Mac too, so this builds wherever it exists
-//  (see TodoVisualIntelligenceQuery for the openability requirement that enables it).
-//
+// Conforms to the `.visualIntelligence.semanticContentSearch` assistant schema;
+// guarded by `canImport(VisualIntelligence)`. Originally iOS-only; Xcode 27 beta 2
+// makes the framework importable on Mac too, so this builds wherever it exists
+// (see TodoVisualIntelligenceQuery for the openability requirement that enables it).
 
 #if canImport(VisualIntelligence) && !os(visionOS)
 import AppIntents

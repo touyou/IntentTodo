@@ -1,9 +1,4 @@
-//
-//  SearchMatch.swift
-//  UI
-//
-//  Shows *why* a row is in the search results.
-//
+// Shows *why* a row is in the search results.
 
 import Foundation
 import SwiftUI

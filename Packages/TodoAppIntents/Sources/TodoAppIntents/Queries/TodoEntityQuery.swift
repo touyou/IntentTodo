@@ -1,8 +1,3 @@
-//
-//  TodoEntityQuery.swift
-//  IntentTodo
-//
-
 import AppIntents
 #if os(iOS) || os(macOS) || os(visionOS)
 import CoreSpotlight

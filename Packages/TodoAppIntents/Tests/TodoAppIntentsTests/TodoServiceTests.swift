@@ -1,11 +1,6 @@
-//
-//  TodoServiceTests.swift
-//  TodoAppIntents
-//
-//  Tests for the shared Todo business logic core. Going through an intent's `perform()`
-//  would need `@Dependency` resolution, which SPM tests cannot provide, so the logic is
-//  covered method by method here.
-//
+// Tests for the shared Todo business logic core. Going through an intent's `perform()`
+// would need `@Dependency` resolution, which SPM tests cannot provide, so the logic is
+// covered method by method here.
 
 import Domain
 import Foundation

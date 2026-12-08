@@ -1,12 +1,7 @@
+// Interactive snippet for list-level results (counts / summary). Presented from
+// `ShowTodoCountIntent` and `GetTodoSummaryIntent` via `snippetIntent:`.
 //
-//  TodoSummarySnippetIntent.swift
-//  TodoAppIntents
-//
-//  Interactive snippet for list-level results (counts / summary). Presented from
-//  `ShowTodoCountIntent` and `GetTodoSummaryIntent` via `snippetIntent:`.
-//
-//  Renders in Siri / Spotlight / Shortcuts, not in Control Center.
-//
+// Renders in Siri / Spotlight / Shortcuts, not in Control Center.
 
 import AppIntents
 import Repository

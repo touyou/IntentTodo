@@ -1,10 +1,5 @@
-//
-//  TodoWidgetEntryView.swift
-//  WidgetUI
-//
-//  Views for different widget sizes. Takes plain value parameters so that
-//  the owning Extension target does not need to expose its TimelineEntry type.
-//
+// Views for different widget sizes. Takes plain value parameters so that
+// the owning Extension target does not need to expose its TimelineEntry type.
 
 import SwiftUI
 import TodoAppIntents

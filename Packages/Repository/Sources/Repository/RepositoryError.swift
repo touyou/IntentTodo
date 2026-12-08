@@ -1,8 +1,3 @@
-//
-//  RepositoryError.swift
-//  IntentTodo
-//
-
 import Foundation
 
 /// Errors that can occur during repository operations.

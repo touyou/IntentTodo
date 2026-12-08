@@ -1,10 +1,5 @@
-//
-//  IntentTodoWatchApp.swift
-//  IntentTodoWatch
-//
-//  watchOS app for IntentTodo.
-//  Provides quick todo management from the wrist.
-//
+// watchOS app for IntentTodo.
+// Provides quick todo management from the wrist.
 
 import AppIntents
 import Domain

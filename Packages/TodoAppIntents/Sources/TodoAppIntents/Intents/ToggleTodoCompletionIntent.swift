@@ -1,8 +1,3 @@
-//
-//  ToggleTodoCompletionIntent.swift
-//  TodoAppIntents
-//
-
 #if os(iOS)
 import ActivityKit
 import Domain

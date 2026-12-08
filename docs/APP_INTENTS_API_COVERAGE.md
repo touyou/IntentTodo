@@ -6,7 +6,7 @@ App Intents（+ 密接に絡む WidgetKit / ActivityKit / Spotlight）の API �
 - API の**出典セッションと詳しい説明**は [WWDC_APP_INTENTS_SESSIONS.md](WWDC_APP_INTENTS_SESSIONS.md)
 - **採用したものの実装パターンと落とし穴**は [insights/03-app-intents-core.md](insights/03-app-intents-core.md)
 - **なぜその判断になったかの経緯**は [devlog/](devlog/README.md)
-- **「やる」と決めたタスク**は GitHub issue（未採用候補の消化は **#68**）
+- **「やる」と決めたタスク**は GitHub issue（未採用候補は、やると決めた時点で個別に立てる）
 
 > このファイルは**状態の地図**であってタスクリストではない。チェックボックスは置かない。
 > 着手すると決めた時点で issue を立て、ここの状態列を更新する。
@@ -25,7 +25,7 @@ SDK が上がったら同じ差分の取り方で棚卸しする（手順: [devl
 | 記号 | 意味 |
 |:--:|---|
 | ✅ | 採用済み（コードにある） |
-| ⬜ | **未採用だが着手すれば価値が出る** → #68 |
+| ⬜ | **未採用だが着手すれば価値が出る** |
 | ⏸ | 意図的不使用（API は把握済み・このアプリには不要と判断） |
 | 🚫 | 不適合 / 対象外（題材が持っていない、または適合できない） |
 | ⛔ | deprecated（採用しない） |
@@ -79,7 +79,7 @@ SDK が上がったら同じ差分の取り方で棚卸しする（手順: [devl
 | `_ModelDelegationIntent` / `IntentResponseStream` | 応答をストリームで返す（iOS 27） | 🚫 | 下線付き + `@_documentation(visibility: internal)`。公開 API として使えない（27.1 / 27.2 でも同じ） |
 | `CustomIntentMigratedAppIntent` | SiriKit からの移行 | 🚫 | SiriKit 資産がない |
 | `LiveActivityStartingIntent` | 旧・LA 開始専用 | ⛔ | iOS 17 で deprecated。`LiveActivityIntent` が後継 |
-| `PredictableIntent` | 実行タイミングを予測して提案 | ⬜ | 前提の donation はシステムが記録している（2026-08-30 実測）ので、**不可能ではなく未着手**（#68） |
+| `PredictableIntent` | 実行タイミングを予測して提案 | ⬜ | 前提の donation はシステムが記録している（2026-08-30 実測）ので、**不可能ではなく未着手** |
 | `ForegroundContinuableIntent` | 旧・動的 foreground 化 | ⛔ | `.foreground(.dynamic)` が後継 |
 
 ## 3. 実行制御
@@ -107,7 +107,7 @@ SDK が上がったら同じ差分の取り方で棚卸しする（手順: [devl
 | `requestConfirmation` | 実行前の確認 | ✅ | `DeleteTodoIntent` / `DeleteTodosIntent`。**UI からは呼べない**ので確認なし版を用意 |
 | `requestConfirmation(actionName:snippetIntent:)` | 確認に snippet を添える | ⏸ | 確認は UI 側の `.confirmationDialog` に寄せているので出番がない |
 | `requestChoice` / `IntentChoiceOption` | 選択肢を出す | ✅ | `SnoozeTodoIntent`（スヌーズ期間） |
-| `requestValue` | 不足パラメータを能動的に聞く | ⏸ | 非 optional はシステムが自動で聞き返す。#68 で再評価 |
+| `requestValue` | 不足パラメータを能動的に聞く | ⏸ | 非 optional はシステムが自動で聞き返す。着手するときに再評価 |
 | `requestDisambiguation` | 候補から選ばせる | ⏸ | Entity は Query が解決するため出番がない |
 | `ContainerRelativeShape` | snippet 背景の角丸 | ⏸ | snippet は標準レイアウトのまま。作り込むなら候補 |
 
@@ -217,7 +217,7 @@ Intent 側の適合は**要求がビルドでしか出ない**（ライブ診断
 | `AppEntityAnnotatable` / `UICollectionViewAppIntentsDataSource` | UIKit 側の onscreen 提供 | 🚫 | SwiftUI アプリなので対象外 |
 | `MusicContent.appEntityIdentifiers` / `AlarmConfiguration.appEntityIdentifier` | Now Playing / AlarmKit との紐付け | 🚫 | 該当機能がない |
 | `RelevantEntities` + `AppEntityContext` | 文脈に応じた entity 寄付 | 🚫 | **todo / reminders 向けの `AppEntityContext` が存在しない**ため適合不能（RC 27A266a / 27.1 / 27.2 でもファクトリは `.audio(_:)` の 1 つだけ） |
-| `RelevantIntent` / `RelevantIntentManager` | Smart Stack への Intent 提案 | ⬜ | `WidgetConfigurationIntent` があるので donation なしで成立する経路（#68） |
+| `RelevantIntent` / `RelevantIntentManager` | Smart Stack への Intent 提案 | ⬜ | `WidgetConfigurationIntent` があるので donation なしで成立する経路 |
 | `IntentDonationManager.donate(_:)` / `AppIntent.donate()` | 実行履歴の寄付 | ✅ | **Intent を通らない UI 操作だけ**（フィルタ選択 → `ShowTodosIntent` / 行の選択 → `OpenTodoIntent`、`UIActionDonation`）。`perform()` 内では donate しない（#53）。`Button(intent:)` の実行はシステムが既に donation として記録する |
 | `AppIntent.callAsFunction(donate:)` | Intent を直接実行し、任意で donate する | ⏸ | **#99 で不採用決着**。アプリ内 UI を `Button(intent:)` からこれに載せ替える案。donate は既にシステムが記録しているので動機が消え、残る利点（戻り値 / エラー / 対話 API）は `@Dependency` + `NavigationModel` と Intent の 2 本立てで足りている。別プロセスでは使えないので、載せ替えると呼び出し形が 2 種類に増える |
 | `deleteDonations(matching:)` | 消えた entity の提案を消す | ✅ | 削除 3 経路すべて（呼出元に関係なく正しい後片付け） |
@@ -242,7 +242,7 @@ Intent 側の適合は**要求がビルドでしか出ない**（ライブ診断
 | `ControlWidgetButton` / `ControlWidgetToggle` | 単発 / 2 状態 | ✅ | 用途で使い分け |
 | `ControlValueProvider` / `AppIntentControlValueProvider` | 現在値の供給 | ✅ | 2 コントロール（body 直 fetch より推奨） |
 | `.controlWidgetActionHint(_:)` | Action ボタン用ヒント | ✅ | 2 コントロール |
-| `.controlWidgetStatus(_:)` | 一時的なステータス表示 | ⬜ | Control は dialog も snippet も出ないので、通知に頼らない伝達経路になり得る（#68。まず実機で出るか確認） |
+| `.controlWidgetStatus(_:)` | 一時的なステータス表示 | ⬜ | Control は dialog も snippet も出ないので、通知に頼らない伝達経路になり得る（まず実機で出るか確認） |
 | `.promptsForUserConfiguration()` | 未設定のまま置かせない | ✅ | `ToggleTodoControl`（2026-08-12 に設定シートを確認） |
 | `ControlCenter.shared.reloadAllControls()` | コントロールのリロード | ✅ | `WidgetReloader`（`WidgetCenter` だけではコントロールは更新されない） |
 | `reloadControls(ofKind:)` | 特定 kind だけ | ⏸ | 全リロードのコストが無視できる規模 |
@@ -287,7 +287,7 @@ Siri AI Developer Preview（iOS / macOS / visionOS 27.3）で、**スキーマ�
 
 ## いま空いている穴（優先度つき）
 
-着手判断は **#68** で行う。理由と前提は各行の「このアプリでの扱い」列に書いてある。
+着手すると決めたら個別の issue を立てる。理由と前提は各行の「このアプリでの扱い」列に書いてある。
 
 1. `.controlWidgetStatus(_:)` — Control のフィードバック経路がもう 1 本増える可能性
 2. `SnippetIntent.reload()` — 表示の追随

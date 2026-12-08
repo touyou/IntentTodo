@@ -1,16 +1,11 @@
+// Shared base for the AppIntentsTesting cases.
 //
-//  AppIntentsTestCase.swift
-//  IntentTodoUITest
+// These run the app in its own process, through the same App Intents stack Siri,
+// Shortcuts and Spotlight use — which is why Apple requires them to live in a UI test
+// bundle rather than a unit test target.
 //
-//  Shared base for the AppIntentsTesting cases.
-//
-//  These run the app in its own process, through the same App Intents stack Siri,
-//  Shortcuts and Spotlight use — which is why Apple requires them to live in a UI test
-//  bundle rather than a unit test target.
-//
-//  Each test creates todos with a unique title and deletes them again: they share the
-//  app's real store, so anything left behind leaks into the next test.
-//
+// Each test creates todos with a unique title and deletes them again: they share the
+// app's real store, so anything left behind leaks into the next test.
 
 import AppIntents
 import AppIntentsTesting
@@ -42,6 +37,9 @@ class AppIntentsTestCase: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
+        // Keeps the real store (no ephemeral flag) but never shows the App Store review prompt,
+        // which these tests would otherwise earn by completing the last open todo.
+        app.launchArguments = ["-reviewPromptDisabled"]
         // `activate()`, not `launch()`: the latter terminates and relaunches a running app,
         // which makes the simulator fail intermittently with "did not return a process
         // handle nor launch error" once there are enough tests.

@@ -1,11 +1,6 @@
-//
-//  TodoAppEntity.swift
-//  IntentTodo
-//
-//  The schema-conforming (non-watchOS) declaration, plus the conformances that are read by
-//  const extraction. watchOS uses `WatchTodoAppEntity.swift`; behaviour shared by both
-//  lives in `TodoAppEntity+Shared.swift`.
-//
+// The schema-conforming (non-watchOS) declaration, plus the conformances that are read by
+// const extraction. watchOS uses `WatchTodoAppEntity.swift`; behaviour shared by both
+// lives in `TodoAppEntity+Shared.swift`.
 
 import AppIntents
 import CoreTransferable

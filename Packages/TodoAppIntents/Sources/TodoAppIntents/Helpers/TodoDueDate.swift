@@ -1,8 +1,3 @@
-//
-//  TodoDueDate.swift
-//  TodoAppIntents
-//
-
 import Foundation
 
 /// Bridges between the reminders schema's `DateComponents` due date and the `Date` the

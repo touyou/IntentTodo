@@ -1,18 +1,13 @@
+// Partial update of a todo's optional fields. Exercises WWDC 2026 #344's
+// `IntentParameter.valueState`, which distinguishes three states per parameter:
+// - `.set(value)`  → the caller provided a new value
+// - `.set(nil)`    → the caller explicitly cleared an optional field
+// - `.unset`       → the caller didn't mention the field → leave it untouched
 //
-//  UpdateTodoIntent.swift
-//  TodoAppIntents
-//
-//  Partial update of a todo's optional fields. Exercises WWDC 2026 #344's
-//  `IntentParameter.valueState`, which distinguishes three states per parameter:
-//  - `.set(value)`  → the caller provided a new value
-//  - `.set(nil)`    → the caller explicitly cleared an optional field
-//  - `.unset`       → the caller didn't mention the field → leave it untouched
-//
-//  A plain `nil` check collapses the first/second/third cases, so "clear the due
-//  date" and "leave the due date alone" become indistinguishable. `valueState`
-//  preserves the distinction; each parameter is mapped to a `FieldUpdate` and
-//  handed to `TodoService.update(...)`.
-//
+// A plain `nil` check collapses the first/second/third cases, so "clear the due
+// date" and "leave the due date alone" become indistinguishable. `valueState`
+// preserves the distinction; each parameter is mapped to a `FieldUpdate` and
+// handed to `TodoService.update(...)`.
 
 import AppIntents
 import Domain

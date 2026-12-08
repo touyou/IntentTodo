@@ -1,14 +1,9 @@
+// Where lists are created, renamed, merged and deleted.
 //
-//  ListManagementView.swift
-//  UI
-//
-//  Where lists are created, renamed, merged and deleted.
-//
-//  Every mutation runs through `Button(intent:)`, so Siri, Shortcuts and this screen share
-//  one implementation. The confirmations are `.alert` / `.confirmationDialog` rather than
-//  `requestConfirmation`: an intent that asks has no surface to be answered on when the
-//  caller is an in-app button, and fails silently.
-//
+// Every mutation runs through `Button(intent:)`, so Siri, Shortcuts and this screen share
+// one implementation. The confirmations are `.alert` / `.confirmationDialog` rather than
+// `requestConfirmation`: an intent that asks has no surface to be answered on when the
+// caller is an in-app button, and fails silently.
 
 #if os(iOS) || os(visionOS) || os(macOS)
 import AppIntents
@@ -58,7 +53,7 @@ private struct ListManagementContent: View {
                         .buttonStyle(.borderedProminent)
                 }
             } else {
-                listRows
+                ListRows(snapshot: snapshot, listPendingDeletion: $listPendingDeletion, listPendingMerge: $listPendingMerge)
             }
         }
         .navigationTitle(.copy("Lists"))
@@ -114,7 +109,20 @@ private struct ListManagementContent: View {
         }
     }
 
-    private var listRows: some View {
+    private func startAddingList() {
+        newListName = ""
+        isAddingList = true
+    }
+}
+
+private struct ListRows: View {
+    let snapshot: TodoOrganizeSnapshot?
+    @Binding var listPendingDeletion: CategoryAppEntity?
+    @Binding var listPendingMerge: CategoryAppEntity?
+
+    private var lists: [CategoryAppEntity] { snapshot?.lists ?? [] }
+
+    var body: some View {
         List {
             if let snapshot, !snapshot.duplicateNameGroups.isEmpty {
                 DuplicateListsSection(groups: snapshot.duplicateNameGroups)
@@ -164,11 +172,6 @@ private struct ListManagementContent: View {
                 .foregroundStyle(.secondary)
             }
         }
-    }
-
-    private func startAddingList() {
-        newListName = ""
-        isAddingList = true
     }
 }
 

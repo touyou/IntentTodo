@@ -1,10 +1,5 @@
-//
-//  TodoDetailAttributeSections.swift
-//  UI
-//
-//  The attribute sections of the detail screen, split out from `TodoDetailView.swift` for
-//  file length.
-//
+// The attribute sections of the detail screen, split out from `TodoDetailView.swift` for
+// file length.
 
 import Domain
 import SwiftUI
@@ -31,13 +26,17 @@ struct TodoLinkRow: View {
 
     var body: some View {
         if TodoAttributes.isOpenable(url) {
-            Link(destination: url) { label }
+            Link(destination: url) { TodoLinkLabel(url: url) }
         } else {
-            label
+            TodoLinkLabel(url: url)
         }
     }
+}
 
-    private var label: some View {
+private struct TodoLinkLabel: View {
+    let url: URL
+
+    var body: some View {
         Label(url.absoluteString, systemImage: "link")
             .lineLimit(1)
             .truncationMode(.middle)

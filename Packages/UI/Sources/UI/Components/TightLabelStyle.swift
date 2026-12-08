@@ -1,9 +1,4 @@
-//
-//  TightLabelStyle.swift
-//  UI
-//
-//  The gap between a symbol and its text, for labels that have to read as one token.
-//
+// The gap between a symbol and its text, for labels that have to read as one token.
 
 import SwiftUI
 

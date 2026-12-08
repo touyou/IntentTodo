@@ -1,9 +1,4 @@
-//
-//  SettingsView.swift
-//  UI
-//
-//  Organising, system integration, what this build is, and the diagnostics.
-//
+// Organising, system integration, the About screen, and the diagnostics.
 
 #if os(iOS) || os(visionOS) || os(macOS)
 import AppIntents
@@ -14,7 +9,7 @@ import TodoAppIntents
 
 /// The app's settings.
 ///
-/// Four things, in the order they are likely to be wanted:
+/// Five things, in the order they are likely to be wanted:
 ///
 /// 1. **Manage** — the lists and tags a todo can be filed under. Editing them lives here
 ///    and *browsing* them lives in the todo list (`TodoListsBrowseView`): renaming a list is
@@ -24,10 +19,9 @@ import TodoAppIntents
 /// 2. **Siri & Shortcuts** — `ShortcutsLink` is for *exploring* the App Shortcuts, "great
 ///    if your app has a lot of App Shortcuts and you want to let users explore all of them"
 ///    [Apple: wwdc2022-10170 20:19], which is a settings-shaped job.
-/// 3. **About** — which build this is, which matters as soon as a report says "it doesn't
-///    work" and the answer depends on whether the App Intents metadata survived
-///    distribution.
-/// 4. **Diagnostics** — debug and TestFlight builds only. See `DiagnosticsAvailability`.
+/// 3. **Your Todos** — the counts, which describe the user's data rather than the app.
+/// 4. **About** — a pushed screen (`AboutView`) with the build, feedback and the legal links.
+/// 5. **Diagnostics** — debug and TestFlight builds only. See `DiagnosticsAvailability`.
 ///
 /// `ShortcutsLink` does not exist in the macOS SDK, so that one section is conditional; the
 /// rest of the screen is shared, and macOS reaches it through the standard Settings scene.
@@ -80,11 +74,6 @@ private struct SettingsForm: View {
                 .accessibilityIdentifier("manageTagsLink")
             } header: {
                 Text(.copy("Manage"))
-            } footer: {
-                // Says what this screen is *not*, because the two screens share the word
-                // "Lists": here you change what exists, in the todo list you choose what to
-                // look at.
-                Text(.copy("Rename, merge and delete lists and tags. To browse by list, use the folder button in your todo list."))
             }
 
             #if os(iOS) || os(visionOS)
@@ -94,13 +83,19 @@ private struct SettingsForm: View {
                     .accessibilityIdentifier("shortcutsLink")
             } header: {
                 Text(.copy("Siri & Shortcuts"))
-            } footer: {
-                Text(.copy("Browse every action this app adds to Shortcuts, then combine them into your own automations."))
             }
             #endif
 
             StatisticsSection(todos: todos, organize: organize)
-            AboutSection()
+
+            Section {
+                NavigationLink {
+                    AboutView()
+                } label: {
+                    Label(.copy("About"), systemImage: "info.circle")
+                }
+                .accessibilityIdentifier("aboutLink")
+            }
 
             if DiagnosticsAvailability.isEnabled {
                 DiagnosticsSection()
@@ -143,10 +138,13 @@ private struct StatisticsSection: View {
 
     var body: some View {
         Section {
+            // Incomplete leads: it is the number that changes what you do next.
+            StatisticFigures(
+                incomplete: todos.count - completed,
+                completed: completed,
+                favorites: favorites
+            )
             LabeledContent(.copy("Total")) { Text(todos.count, format: .number) }
-            LabeledContent(.copy("Incomplete")) { Text(todos.count - completed, format: .number) }
-            LabeledContent(.copy("Completed")) { Text(completed, format: .number) }
-            LabeledContent(.copy("Favorites")) { Text(favorites, format: .number) }
             if let organize {
                 LabeledContent(.copy("Uncategorized")) {
                     Text(organize.todoCount(inList: CategoryAppEntity.uncategorizedID), format: .number)
@@ -158,31 +156,40 @@ private struct StatisticsSection: View {
     }
 }
 
-// MARK: - About
-
-private struct AboutSection: View {
-    /// Read from the bundle rather than kept as a constant: the point of showing it is to
-    /// identify the build a report came from.
-    private var version: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
-    }
-
-    private var build: String {
-        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "—"
-    }
+private struct StatisticFigures: View {
+    let incomplete: Int
+    let completed: Int
+    let favorites: Int
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        Section {
-            LabeledContent(.copy("Version")) {
-                Text(verbatim: "\(version) (\(build))")
-                    .monospacedDigit()
-                    .textSelection(.enabled)
-            }
-        } header: {
-            Text(.copy("About"))
-        } footer: {
-            Text(.copy("Everything this app can do is an App Intent, so Siri, Shortcuts, widgets, controls and Spotlight all reach the same actions."))
+        // At accessibility sizes three columns wrap the labels mid-word, so stack them.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        layout {
+            StatisticFigure(value: incomplete, label: .copy("Incomplete"))
+            StatisticFigure(value: completed, label: .copy("Completed"))
+            StatisticFigure(value: favorites, label: .copy("Favorites"))
         }
+    }
+}
+
+private struct StatisticFigure: View {
+    let value: Int
+    let label: LocalizedStringResource
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value, format: .number)
+                .font(.largeTitle.weight(.semibold).monospacedDigit())
+                .contentTransition(.numericText(value: Double(value)))
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 

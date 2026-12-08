@@ -1,8 +1,3 @@
-//
-//  TodoSection.swift
-//  IntentTodo
-//
-
 import Foundation
 import SwiftData
 

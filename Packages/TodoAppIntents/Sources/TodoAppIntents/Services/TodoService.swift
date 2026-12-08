@@ -1,14 +1,9 @@
+// Unified access point for todo business logic. Registered via AppDependencyManager
+// and resolved by intents through @Dependency. The repository is injected at
+// construction time so intents do not need to instantiate it themselves.
 //
-//  TodoService.swift
-//  TodoAppIntents
-//
-//  Unified access point for todo business logic. Registered via AppDependencyManager
-//  and resolved by intents through @Dependency. The repository is injected at
-//  construction time so intents do not need to instantiate it themselves.
-//
-//  Mutating methods invoke `dataDidChange()` on exit via `defer` — widget and control
-//  reloads plus App Shortcut parameter updates — so no intent has to remember to.
-//
+// Mutating methods invoke `dataDidChange()` on exit via `defer` — widget and control
+// reloads plus App Shortcut parameter updates — so no intent has to remember to.
 
 import Domain
 import Foundation

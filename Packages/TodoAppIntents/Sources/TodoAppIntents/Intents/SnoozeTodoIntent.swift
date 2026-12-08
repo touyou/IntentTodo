@@ -1,9 +1,3 @@
-//
-//  SnoozeTodoIntent.swift
-//  TodoAppIntents
-//
-//
-
 import AppIntents
 import Foundation
 

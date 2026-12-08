@@ -1,8 +1,3 @@
-//
-//  FavoriteButton.swift
-//  IntentTodo
-//
-
 import SwiftUI
 import AppIntents
 import TodoAppIntents

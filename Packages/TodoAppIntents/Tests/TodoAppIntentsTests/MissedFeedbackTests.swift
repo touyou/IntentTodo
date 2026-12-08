@@ -1,10 +1,5 @@
-//
-//  MissedFeedbackTests.swift
-//  TodoAppIntents
-//
-//  Reading and writing the "could not deliver" records. Broken, nothing points at Settings
-//  and both control failures and missing Live Activities stay silent.
-//
+// Reading and writing the "could not deliver" records. Broken, nothing points at Settings
+// and both control failures and missing Live Activities stay silent.
 
 import Foundation
 import Testing

@@ -1,13 +1,9 @@
-//
-//  TodoListView.swift
-//  IntentTodo
-//
-
 import AppIntents
 import Domain
 #if os(iOS)
 import LiveActivity
 #endif
+import StoreKit
 import SwiftData
 import SwiftUI
 import TodoAppIntents
@@ -65,6 +61,7 @@ public struct TodoListView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(NavigationModel.self) private var navigationModel
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.requestReview) private var requestReview
 
     // MARK: - Computed Properties
 
@@ -164,7 +161,10 @@ public struct TodoListView: View {
                     MissedFeedbackBanner(model: missedFeedback)
                 }
             }
-            .onAppear { missedFeedback.refresh() }
+            .onAppear {
+                missedFeedback.refresh()
+                ReviewPrompt.recordLaunch()
+            }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
                 missedFeedback.refresh()
@@ -190,6 +190,18 @@ public struct TodoListView: View {
             .task(id: TodoStoreDigest.make(todos: todoItems, categories: categories)) {
                 let service = TodoService.swiftDataBacked(container: modelContext.container)
                 organize = (try? service.organizeSnapshot()) ?? .empty
+            }
+            // Clearing the last open todo is the moment to ask for a review — after the
+            // row has had a second to leave, not while the checkbox is animating.
+            .onChange(of: ReviewPrompt.Progress(
+                open: todoItems.count { !$0.isCompleted },
+                completed: todoItems.count { $0.isCompleted }
+            )) { old, new in
+                guard new.isCleared(from: old), scenePhase == .active, !ReviewPrompt.isUITestLaunch else { return }
+                Task {
+                    try? await Task.sleep(for: .seconds(1))
+                    if ReviewPrompt.recordAchievement() { requestReview() }
+                }
             }
             #if os(macOS)
             // The system's own toggle sits at the *trailing* edge of the sidebar's
@@ -367,10 +379,18 @@ private struct TodoListSidebar: View {
             // one. It's 27+ only, so gate it; on older OSes (or non-manual sort) the
             // rows render exactly as before.
             if #available(iOS 27, macOS 27, visionOS 27, *), isReorderable {
-                ForEach(todos, id: \.id) { row($0) }
+                ForEach(todos, id: \.id) { todo in
+                    TodoListRow(todo: todo, searchTerm: searchTerm, organize: organize,
+                                showsMenu: showsRowMenu, onRequestDeletion: onRequestDeletion)
+                        .tag(todo)
+                }
                     .reorderable()
             } else {
-                ForEach(todos, id: \.id) { row($0) }
+                ForEach(todos, id: \.id) { todo in
+                    TodoListRow(todo: todo, searchTerm: searchTerm, organize: organize,
+                                showsMenu: showsRowMenu, onRequestDeletion: onRequestDeletion)
+                        .tag(todo)
+                }
             }
         }
         // Collection onscreen (WWDC 2026 #343): advertise every visible row's
@@ -405,23 +425,35 @@ private struct TodoListSidebar: View {
         !isReorderable
         #endif
     }
+}
 
-    @ViewBuilder
-    private func row(_ todo: TodoAppEntity) -> some View {
+private struct TodoListRow: View {
+    let todo: TodoAppEntity
+    let searchTerm: String
+    let organize: TodoOrganizeSnapshot?
+    let showsMenu: Bool
+    let onRequestDeletion: (TodoAppEntity) -> Void
+
+    var body: some View {
         TodoRowView(
             todo: todo,
             searchMatch: TodoSearchMatch.make(for: todo, term: searchTerm, organize: organize)
         )
-            .tag(todo)
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                 DeleteButton(todo: todo)
             }
-            .modifier(RowMenu(isEnabled: showsRowMenu) { rowMenu(todo) })
+            .modifier(RowMenu(isEnabled: showsMenu) {
+                TodoRowMenu(todo: todo, onRequestDeletion: onRequestDeletion)
+            })
     }
+}
 
-    /// The row's own actions. Same intents the checkbox, the star and the swipe run.
-    @ViewBuilder
-    private func rowMenu(_ todo: TodoAppEntity) -> some View {
+/// The row's own actions. Same intents the checkbox, the star and the swipe run.
+private struct TodoRowMenu: View {
+    let todo: TodoAppEntity
+    let onRequestDeletion: (TodoAppEntity) -> Void
+
+    var body: some View {
         Button(intent: ToggleTodoCompletionIntent(todo: todo)) {
             Text(todo.isCompleted ? .copy("Mark as Not Completed") : .copy("Mark as Completed"))
         }
@@ -451,9 +483,9 @@ private struct TodoListSidebar: View {
 ///
 /// A `contextMenu` with empty content still opens an empty menu, so the choice has to be
 /// whether the modifier is applied at all.
-private struct RowMenu<Menu: View>: ViewModifier {
+private struct RowMenu<MenuContent: View>: ViewModifier {
     let isEnabled: Bool
-    @ViewBuilder let menu: () -> Menu
+    @ViewBuilder let menu: () -> MenuContent
 
     func body(content: Content) -> some View {
         if isEnabled {

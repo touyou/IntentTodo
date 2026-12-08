@@ -40,6 +40,8 @@ python3 scripts/inspect_appintents_metadata.py --find MyProject               # 
 
 `--coverage` answers a different question from the rest of the ladder: not "does this work" but "does this exist". A declaration it reports as reached has still proved nothing about runtime behaviour.
 
+**Cover every intent at rung 1.** For each intent, `run()` it and assert on what the system can now see: `result.value`, `entities(identifiers:)`, `suggestedEntities()`, `spotlightQuery(_:)`, and the screen through `XCUIApplication` where navigation is the point. When every action is an intent, the intent list is the app's whole public action surface — the one Siri, Shortcuts, widgets and agents use — so a suite that runs each intent covers what they can do. It is not the in-app `Button(intent:)` path; that one stays a UI test. Service logic and its edge cases stay in fast unit tests, and on watchOS (where `run()` fails) those are the only automated layer.
+
 **Before doing anything by hand, ask what could be a test instead.** Manual checks do not catch regressions; tests do. A surprising amount of what looks like it needs a device — entity id resolution, suggestions, Spotlight indexing, transient entity values, onscreen annotations, tri-state parameter clearing — is reachable from AppIntentsTesting.
 
 ## Symptom → rung
@@ -100,9 +102,9 @@ python3 scripts/inspect_appintents_metadata.py path/to/MyApp.app -v
 
 python3 scripts/dump_query_call_log.py --group group.com.example.App --empty-only
 
-python3 scripts/inspect_donation_stream.py --snapshot
+python3 scripts/inspect_donation_stream.py --snapshot /tmp/donations-before
 # … perform exactly one action …
-python3 scripts/inspect_donation_stream.py --diff --bundle ""
+python3 scripts/inspect_donation_stream.py --diff /tmp/donations-before
 ```
 
 `inspect_appintents_metadata.py` is the only way to see several failures at all: an `AppShortcutsProvider` that registered nothing, an entity that exposes zero properties, a parameter absent from the Shortcuts editor, a schema conformance that did not land, two types claiming the same schema. None of them break the build.
@@ -115,5 +117,5 @@ python3 scripts/inspect_donation_stream.py --diff --bundle ""
 | [query-call-log](references/query-call-log.md) | recording the system's calls into your queries, so "never called" and "returned nothing" stop looking alike |
 | [appintents-testing](references/appintents-testing.md) | setup, the string-keyed API, every measured pitfall, what to cover, getting to a known state, platform limits |
 | [siri-metadata-analyzer](references/siri-metadata-analyzer.md) | rung 0.5: running `sirimetadataanalyzer`, what it does not check, suppressing a finding with a reason, the `todo` placeholder false positive |
-| [tests-that-lie](references/tests-that-lie.md) | conditional assertions, fixed sleeps, localised labels, missing scheme entries, parallelisation |
+| [tests-that-lie](references/tests-that-lie.md) | conditional assertions, fixed sleeps, localised labels, missing scheme entries, parallelisation, a test that reached the network |
 | [templates](references/templates.md) | an AppIntentsTesting base class and a representative case |

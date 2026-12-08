@@ -1,13 +1,7 @@
+// iOS / visionOS only: native macOS has no UIKit.
 //
-//  SceneDelegate.swift
-//  IntentTodo
-//
-//  iOS / visionOS only: native macOS has no UIKit.
-//
-//  As an `AppIntentSceneDelegate`, it applies the navigation of App Intents targeted at this
-//  scene. [Apple: wwdc2025-275 23:52]
-//
-//
+// As an `AppIntentSceneDelegate`, it applies the navigation of App Intents targeted at this
+// scene. [Apple: wwdc2025-275 23:52]
 
 #if os(iOS) || os(visionOS)
 import AppIntents

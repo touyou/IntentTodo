@@ -1,10 +1,5 @@
-//
-//  TodoFocusFilterStore.swift
-//  TodoAppIntents
-//
-//  Observable store holding the current Focus filter inside the app process. Views read it
-//  to filter the list and to draw the indicator.
-//
+// Observable store holding the current Focus filter inside the app process. Views read it
+// to filter the list and to draw the indicator.
 
 import Foundation
 

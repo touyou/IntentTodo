@@ -1,10 +1,5 @@
-//
-//  AppDelegate.swift
-//  IntentTodo
-//
-//  The iOS / visionOS `UIApplicationDelegate`. The notification delegate body lives in
-//  `NotificationHandler`; this installs it and wires up the SceneDelegate.
-//
+// The iOS / visionOS `UIApplicationDelegate`. The notification delegate body lives in
+// `NotificationHandler`; this installs it and wires up the SceneDelegate.
 
 #if os(iOS) || os(visionOS)
 import UIKit

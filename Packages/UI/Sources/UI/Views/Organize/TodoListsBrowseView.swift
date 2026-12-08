@@ -1,14 +1,9 @@
+// Browsing by list, from the todo list itself.
 //
-//  TodoListsBrowseView.swift
-//  UI
-//
-//  Browsing by list, from the todo list itself.
-//
-//  Deliberately separate from `ListManagementView`: **this screen picks what you are looking
-//  at, that one edits what exists.** Renaming a list is a settings-shaped job you do rarely;
-//  switching to a list is part of reading your todos. Folding both into one screen made the
-//  destructive actions sit in the path of ordinary browsing.
-//
+// Deliberately separate from `ListManagementView`: **this screen picks what you are looking
+// at, that one edits what exists.** Renaming a list is a settings-shaped job you do rarely;
+// switching to a list is part of reading your todos. Folding both into one screen made the
+// destructive actions sit in the path of ordinary browsing.
 
 #if os(iOS) || os(visionOS) || os(macOS)
 import SwiftUI

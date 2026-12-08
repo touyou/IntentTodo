@@ -106,7 +106,7 @@ Action-Centered Designの指針に従い、アクション/情報の特性に応
 
 > このセクションは**方向性だけ**を書く。API ごとの採用状況は
 > [APP_INTENTS_API_COVERAGE.md](APP_INTENTS_API_COVERAGE.md)、
-> 「これからやる」ものは GitHub issue（未採用 API の消化は #68）にある。
+> 「これからやる」ものは GitHub issue にある。
 > WWDC 2026 要素の検証結果は [APP_INTENTS_CENTRIC_PLAN.md](APP_INTENTS_CENTRIC_PLAN.md)。
 
 ### すでに入っているもの（当初の「将来フェーズ」から昇格）

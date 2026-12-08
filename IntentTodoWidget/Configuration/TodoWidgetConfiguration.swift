@@ -1,9 +1,4 @@
-//
-//  TodoWidgetConfiguration.swift
-//  IntentTodoWidget
-//
-//  Configuration intent and filter for the todo widget.
-//
+// Configuration intent and filter for the todo widget.
 
 import AppIntents
 

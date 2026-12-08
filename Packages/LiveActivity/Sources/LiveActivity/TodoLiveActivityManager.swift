@@ -1,10 +1,5 @@
-//
-//  TodoLiveActivityManager.swift
-//  LiveActivity
-//
-//  ActivityKit wrapper for starting, updating and ending Live Activities. ActivityKit is
-//  iOS-only, so the whole file is guarded.
-//
+// ActivityKit wrapper for starting, updating and ending Live Activities. ActivityKit is
+// iOS-only, so the whole file is guarded.
 
 #if os(iOS)
 import ActivityKit

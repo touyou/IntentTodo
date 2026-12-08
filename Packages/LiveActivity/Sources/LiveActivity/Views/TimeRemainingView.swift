@@ -1,9 +1,4 @@
-//
-//  TimeRemainingView.swift
-//  LiveActivity
-//
-//  Reusable view for displaying time remaining.
-//
+// Reusable view for displaying time remaining.
 
 #if os(iOS)
 import SwiftUI

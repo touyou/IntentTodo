@@ -1,8 +1,3 @@
-//
-//  Category.swift
-//  IntentTodo
-//
-
 import Foundation
 import SwiftData
 

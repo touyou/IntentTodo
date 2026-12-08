@@ -1,8 +1,3 @@
-//
-//  DomainTests.swift
-//  IntentTodo
-//
-
 import Testing
 @testable import Domain
 
@@ -10,7 +5,6 @@ import Testing
 struct DomainTests {
     @Test("Domain models are accessible")
     func domainModelsAccessible() {
-        // Verify core domain models can be instantiated
         let todo = TodoItem(title: "Test")
         #expect(todo.title == "Test")
 

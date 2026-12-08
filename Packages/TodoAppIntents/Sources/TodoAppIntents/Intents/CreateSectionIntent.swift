@@ -1,11 +1,6 @@
-//
-//  CreateSectionIntent.swift
-//  TodoAppIntents
-//
-//  Conforms to the reminders `createSection` schema, so Siri can add a subdivision to a
-//  list ("add a Today section to my Work list"). The schema domain does not exist on
-//  watchOS, and neither does `TodoSectionAppEntity`, so the whole file is excluded there.
-//
+// Conforms to the reminders `createSection` schema, so Siri can add a subdivision to a
+// list ("add a Today section to my Work list"). The schema domain does not exist on
+// watchOS, and neither does `TodoSectionAppEntity`, so the whole file is excluded there.
 
 #if !os(watchOS)
 import AppIntents

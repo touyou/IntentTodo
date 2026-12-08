@@ -1,9 +1,4 @@
-//
-//  TodoFocusedValues.swift
-//  UI
-//
-//  What the menu bar commands need from whichever window is in front.
-//
+// What the menu bar commands need from whichever window is in front.
 
 #if os(macOS)
 import SwiftUI

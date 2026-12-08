@@ -1,13 +1,8 @@
+// Focus filtering: how the value is interpreted and persisted.
 //
-//  TodoFocusFilterTests.swift
-//  TodoAppIntents
-//
-//  Focus filtering: how the value is interpreted and persisted.
-//
-//  Breakage shows up as "the list stays filtered after leaving the Focus" or "failure
-//  notifications are silenced during it" — neither noticeable without toggling a Focus by
-//  hand, which is why the interpretation lives in pure functions.
-//
+// Breakage shows up as "the list stays filtered after leaving the Focus" or "failure
+// notifications are silenced during it" — neither noticeable without toggling a Focus by
+// hand, which is why the interpretation lives in pure functions.
 
 import Foundation
 import Testing
