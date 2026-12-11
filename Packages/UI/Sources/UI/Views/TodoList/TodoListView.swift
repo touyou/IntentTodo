@@ -29,7 +29,6 @@ public struct TodoListView: View {
     /// Feedback that could not be delivered because a channel is disabled in Settings.
     @State private var missedFeedback = MissedFeedbackModel()
     @State private var showingSettings = false
-    @State private var bannerMaxHeight: CGFloat = .infinity
     /// The clock the post-completion grace period is measured against.
     ///
     /// Re-stamped when the oldest grace period runs out, which is what takes the row off
@@ -60,6 +59,7 @@ public struct TodoListView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(NavigationModel.self) private var navigationModel
     @Environment(\.modelContext) private var modelContext
     @Environment(\.requestReview) private var requestReview
@@ -120,17 +120,31 @@ public struct TodoListView: View {
         // wake-up all need the same answer, and each read re-runs the whole filter.
         let visibleTodos = filteredTodos
         let graceExpiry = viewModel.nextCompletionGraceExpiry(in: visibleTodos, now: graceNow)
+        // Pinned, two banners at accessibility sizes can be taller than the screen. A scroll
+        // view of their own fights the list for the navigation bar, so they join the list.
+        let bannersScrollWithList = dynamicTypeSize.isAccessibilitySize
+        let banners = TodoListBanners(focusFilterStore: focusFilterStore, missedFeedback: missedFeedback)
         // One `NavigationSplitView` covers iPhone, iPad and Mac: at compact width it
         // collapses into push navigation on its own. visionOS has its own view.
         return NavigationSplitView(columnVisibility: $columnVisibility) {
             Group {
                 if visibleTodos.isEmpty {
-                    TodoListEmptyView(
+                    let emptyView = TodoListEmptyView(
                         filter: viewModel.filter,
                         searchText: viewModel.searchText,
                         isNarrowed: viewModel.isNarrowedByListOrTag,
                         isStoreEmpty: todoItems.isEmpty
                     )
+                    if bannersScrollWithList {
+                        ScrollView {
+                            VStack(spacing: 0) {
+                                banners
+                                emptyView
+                            }
+                        }
+                    } else {
+                        emptyView
+                    }
                 } else {
                     TodoListSidebar(
                         todos: visibleTodos,
@@ -144,7 +158,12 @@ public struct TodoListView: View {
                         searchTerm: viewModel.searchText,
                         organize: organize,
                         onReorder: persistReorder,
-                        onRequestDeletion: requestDeletion
+                        onRequestDeletion: requestDeletion,
+                        banners: {
+                            if bannersScrollWithList {
+                                banners
+                            }
+                        }
                     )
                 }
             }
@@ -155,18 +174,11 @@ public struct TodoListView: View {
             // Outside the list, not in it: the banners have to stay visible when the list
             // is empty — which is exactly when a Focus filter is the explanation.
             .safeAreaInset(edge: .top, spacing: 0) {
-                BannerStack(maxHeight: bannerMaxHeight) {
-                    FocusFilterBanner(store: focusFilterStore)
-                    // The writer can be an extension process, so there is nothing to
-                    // subscribe to: re-read on appear and on foregrounding.
-                    MissedFeedbackBanner(model: missedFeedback)
+                if !bannersScrollWithList {
+                    VStack(spacing: 0) {
+                        banners
+                    }
                 }
-            }
-            // Half the column, so the list keeps the other half however large the text is.
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.size.height / 2
-            } action: { height in
-                bannerMaxHeight = height
             }
             .onAppear {
                 missedFeedback.refresh()
@@ -363,7 +375,21 @@ public struct TodoListView: View {
 
 // MARK: - Sidebar
 
-private struct TodoListSidebar: View {
+/// The Focus filter and missed-feedback banners. Pinned above the list, or its first rows
+/// at accessibility sizes.
+private struct TodoListBanners: View {
+    let focusFilterStore: TodoFocusFilterStore
+    let missedFeedback: MissedFeedbackModel
+
+    var body: some View {
+        FocusFilterBanner(store: focusFilterStore)
+        // The writer can be an extension process, so there is nothing to
+        // subscribe to: re-read on appear and on foregrounding.
+        MissedFeedbackBanner(model: missedFeedback)
+    }
+}
+
+private struct TodoListSidebar<Banners: View>: View {
     let todos: [TodoAppEntity]
     @Binding var selection: TodoAppEntity?
     let isReorderable: Bool
@@ -376,12 +402,18 @@ private struct TodoListSidebar: View {
     /// Asks the list to confirm deleting a todo. Called from the Mac's Delete key and
     /// row context menu.
     let onRequestDeletion: (TodoAppEntity) -> Void
+    /// Rows above the todos. Empty unless the banners scroll with the list.
+    @ViewBuilder let banners: Banners
 
     var body: some View {
         // No explicit `.animation(value:)`: `@Query` delta detection already animates row
         // insertion and removal, and building an id array per body evaluation cost more
         // than it bought.
         List(selection: $selection) {
+            banners
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             // `.reorderable()` (WWDC 2026) turns any container into a drag-to-reorder
             // one. It's 27+ only, so gate it; on older OSes (or non-manual sort) the
             // rows render exactly as before.
