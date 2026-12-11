@@ -29,6 +29,7 @@ public struct TodoListView: View {
     /// Feedback that could not be delivered because a channel is disabled in Settings.
     @State private var missedFeedback = MissedFeedbackModel()
     @State private var showingSettings = false
+    @State private var bannerMaxHeight: CGFloat = .infinity
     /// The clock the post-completion grace period is measured against.
     ///
     /// Re-stamped when the oldest grace period runs out, which is what takes the row off
@@ -154,12 +155,18 @@ public struct TodoListView: View {
             // Outside the list, not in it: the banners have to stay visible when the list
             // is empty — which is exactly when a Focus filter is the explanation.
             .safeAreaInset(edge: .top, spacing: 0) {
-                VStack(spacing: 0) {
+                BannerStack(maxHeight: bannerMaxHeight) {
                     FocusFilterBanner(store: focusFilterStore)
                     // The writer can be an extension process, so there is nothing to
                     // subscribe to: re-read on appear and on foregrounding.
                     MissedFeedbackBanner(model: missedFeedback)
                 }
+            }
+            // Half the column, so the list keeps the other half however large the text is.
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height / 2
+            } action: { height in
+                bannerMaxHeight = height
             }
             .onAppear {
                 missedFeedback.refresh()

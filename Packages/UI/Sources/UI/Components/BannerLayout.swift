@@ -22,6 +22,9 @@ struct BannerLayout<Message: View, Actions: View>: View {
             : AnyLayout(HStackLayout(spacing: 8))
         layout {
             message
+                // The inset above the list proposes less height than the text needs, which
+                // would cut the message to a few lines; `BannerStack` handles the overflow.
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: isStacked ? 20 : 8) {
                 actions
