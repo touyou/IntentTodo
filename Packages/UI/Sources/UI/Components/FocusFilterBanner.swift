@@ -11,28 +11,25 @@ struct FocusFilterBanner: View {
 
     var body: some View {
         if store.filter.isActive {
-            HStack(spacing: 8) {
-                Image(systemName: "moon.fill")
-                    .foregroundStyle(.secondary)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(store.isSuspended ? .copy("Focus filter paused") : .copy("Filtered by Focus"))
-                        .font(.footnote)
-                    FocusFilterConditions(filter: store.filter)
-                        .font(.caption2)
+            BannerLayout {
+                HStack(spacing: 8) {
+                    Image(systemName: "moon.fill")
                         .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(store.isSuspended ? .copy("Focus filter paused") : .copy("Filtered by Focus"))
+                            .font(.footnote)
+                        FocusFilterConditions(filter: store.filter)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
                 }
-                Spacer()
+            } actions: {
                 Button(store.isSuspended ? .copy("Apply") : .copy("Show All")) {
                     store.isSuspended.toggle()
                 }
                 .font(.footnote)
                 .buttonStyle(.borderless)
             }
-            .padding(.horizontal)
-            .padding(.vertical, 8)
-            // Chrome is left to the system material rather than painted here.
-            .background(.bar)
-            .accessibilityElement(children: .combine)
         }
     }
 }
