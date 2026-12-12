@@ -358,30 +358,39 @@ private struct ListDetailView: View {
     }
 }
 
-/// A row of tappable colour swatches, plus "no colour".
+/// Tappable colour swatches, plus "no colour". They sit on their own line under the label and
+/// wrap: nine 44 pt targets do not fit beside the label on a phone, and at large text sizes
+/// not even on their own line.
 private struct ColorSwatchPicker: View {
     @Binding var selection: String?
     let palette: [String]
+    @ScaledMetric private var diameter: CGFloat = 22
 
     var body: some View {
-        LabeledContent(.copy("Color")) {
-            HStack(spacing: 10) {
-                swatch(hex: nil, color: .gray.opacity(0.3))
+        VStack(alignment: .leading, spacing: 4) {
+            Text(.copy("Color"))
+            WrappingHStack {
+                ColorSwatch(hex: nil, selection: $selection, diameter: diameter)
                 ForEach(palette, id: \.self) { hex in
-                    swatch(hex: hex, color: Color(hex: hex) ?? .gray)
+                    ColorSwatch(hex: hex, selection: $selection, diameter: diameter)
                 }
             }
         }
     }
+}
 
-    @ViewBuilder
-    private func swatch(hex: String?, color: Color) -> some View {
+private struct ColorSwatch: View {
+    let hex: String?
+    @Binding var selection: String?
+    let diameter: CGFloat
+
+    var body: some View {
         Button {
             selection = hex
         } label: {
             Circle()
                 .fill(color)
-                .frame(width: 22, height: 22)
+                .frame(width: diameter, height: diameter)
                 .overlay {
                     if selection == hex {
                         Image(systemName: "checkmark")
@@ -389,9 +398,60 @@ private struct ColorSwatchPicker: View {
                             .foregroundStyle(.white)
                     }
                 }
+                // The tap target stays at least 44 pt however small the swatch is drawn.
+                .frame(width: targetSize, height: targetSize)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(hex.map { Text(verbatim: $0) } ?? Text(.copy("No Color")))
+    }
+
+    private var color: Color {
+        guard let hex else { return .gray.opacity(0.3) }
+        return Color(hex: hex) ?? .gray
+    }
+
+    private var targetSize: CGFloat {
+        max(44, diameter + 8)
+    }
+}
+
+/// Left-to-right rows that break to a new line when the next subview would overflow.
+private struct WrappingHStack: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let frames = Self.frames(for: subviews, maxWidth: proposal.width ?? .infinity)
+        return CGSize(
+            width: frames.map(\.maxX).max() ?? 0,
+            height: frames.map(\.maxY).max() ?? 0
+        )
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let frames = Self.frames(for: subviews, maxWidth: bounds.width)
+        for (subview, frame) in zip(subviews, frames) {
+            subview.place(
+                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                proposal: ProposedViewSize(frame.size)
+            )
+        }
+    }
+
+    private static func frames(for subviews: LayoutSubviews, maxWidth: CGFloat) -> [CGRect] {
+        var frames: [CGRect] = []
+        var origin = CGPoint.zero
+        var rowHeight: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if origin.x > 0, origin.x + size.width > maxWidth {
+                origin.x = 0
+                origin.y += rowHeight
+                rowHeight = 0
+            }
+            frames.append(CGRect(origin: origin, size: size))
+            origin.x += size.width
+            rowHeight = max(rowHeight, size.height)
+        }
+        return frames
     }
 }
 

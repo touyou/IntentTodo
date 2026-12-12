@@ -28,17 +28,19 @@ private struct MissedFeedbackRow: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "exclamationmark.bubble")
-                .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.footnote)
-                Text(message)
-                    .font(.caption2)
+        BannerLayout {
+            HStack(spacing: 8) {
+                Image(systemName: "exclamationmark.bubble")
                     .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title)
+                        .font(.footnote)
+                    Text(message)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             }
-            Spacer()
+        } actions: {
             if let settingsURL {
                 Button(.copy("Open Settings")) {
                     openURL(settingsURL)
@@ -48,16 +50,11 @@ private struct MissedFeedbackRow: View {
                 .buttonStyle(.borderless)
             }
             Button(role: .close, action: onDismiss) {
-                Image(systemName: "xmark")
+                Label(.copy("Dismiss"), systemImage: "xmark")
+                    .labelStyle(.iconOnly)
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel(.copy("Dismiss"))
         }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-        // Chrome is left to the system material rather than painted here.
-        .background(.bar)
-        .accessibilityElement(children: .combine)
     }
 
     private var title: LocalizedStringResource {
