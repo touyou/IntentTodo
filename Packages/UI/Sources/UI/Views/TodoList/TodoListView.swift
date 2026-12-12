@@ -59,6 +59,7 @@ public struct TodoListView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(NavigationModel.self) private var navigationModel
     @Environment(\.modelContext) private var modelContext
     @Environment(\.requestReview) private var requestReview
@@ -119,17 +120,31 @@ public struct TodoListView: View {
         // wake-up all need the same answer, and each read re-runs the whole filter.
         let visibleTodos = filteredTodos
         let graceExpiry = viewModel.nextCompletionGraceExpiry(in: visibleTodos, now: graceNow)
+        // Pinned, two banners at accessibility sizes can be taller than the screen. A scroll
+        // view of their own fights the list for the navigation bar, so they join the list.
+        let bannersScrollWithList = dynamicTypeSize.isAccessibilitySize
+        let banners = TodoListBanners(focusFilterStore: focusFilterStore, missedFeedback: missedFeedback)
         // One `NavigationSplitView` covers iPhone, iPad and Mac: at compact width it
         // collapses into push navigation on its own. visionOS has its own view.
         return NavigationSplitView(columnVisibility: $columnVisibility) {
             Group {
                 if visibleTodos.isEmpty {
-                    TodoListEmptyView(
+                    let emptyView = TodoListEmptyView(
                         filter: viewModel.filter,
                         searchText: viewModel.searchText,
                         isNarrowed: viewModel.isNarrowedByListOrTag,
                         isStoreEmpty: todoItems.isEmpty
                     )
+                    if bannersScrollWithList {
+                        ScrollView {
+                            VStack(spacing: 0) {
+                                banners
+                                emptyView
+                            }
+                        }
+                    } else {
+                        emptyView
+                    }
                 } else {
                     TodoListSidebar(
                         todos: visibleTodos,
@@ -143,7 +158,12 @@ public struct TodoListView: View {
                         searchTerm: viewModel.searchText,
                         organize: organize,
                         onReorder: persistReorder,
-                        onRequestDeletion: requestDeletion
+                        onRequestDeletion: requestDeletion,
+                        banners: {
+                            if bannersScrollWithList {
+                                banners
+                            }
+                        }
                     )
                 }
             }
@@ -154,11 +174,10 @@ public struct TodoListView: View {
             // Outside the list, not in it: the banners have to stay visible when the list
             // is empty — which is exactly when a Focus filter is the explanation.
             .safeAreaInset(edge: .top, spacing: 0) {
-                VStack(spacing: 0) {
-                    FocusFilterBanner(store: focusFilterStore)
-                    // The writer can be an extension process, so there is nothing to
-                    // subscribe to: re-read on appear and on foregrounding.
-                    MissedFeedbackBanner(model: missedFeedback)
+                if !bannersScrollWithList {
+                    VStack(spacing: 0) {
+                        banners
+                    }
                 }
             }
             .onAppear {
@@ -233,9 +252,7 @@ public struct TodoListView: View {
             // The default sidebar width is too narrow for a todo row.
             .navigationSplitViewColumnWidth(min: 260, ideal: 320, max: 480)
             #if os(iOS)
-            // WWDC 2026: shrink the nav bar as the person scrolls the list down.
-            // `.onScrollDown` is iOS-only, so it's gated; older OSes keep the bar.
-            .modifier(NavigationBarMinimizeOnScroll())
+            .modifier(ListNavigationBarBehavior())
             #endif
         } detail: {
             Group {
@@ -356,7 +373,21 @@ public struct TodoListView: View {
 
 // MARK: - Sidebar
 
-private struct TodoListSidebar: View {
+/// The Focus filter and missed-feedback banners. Pinned above the list, or its first rows
+/// at accessibility sizes.
+private struct TodoListBanners: View {
+    let focusFilterStore: TodoFocusFilterStore
+    let missedFeedback: MissedFeedbackModel
+
+    var body: some View {
+        FocusFilterBanner(store: focusFilterStore)
+        // The writer can be an extension process, so there is nothing to
+        // subscribe to: re-read on appear and on foregrounding.
+        MissedFeedbackBanner(model: missedFeedback)
+    }
+}
+
+private struct TodoListSidebar<Banners: View>: View {
     let todos: [TodoAppEntity]
     @Binding var selection: TodoAppEntity?
     let isReorderable: Bool
@@ -369,12 +400,18 @@ private struct TodoListSidebar: View {
     /// Asks the list to confirm deleting a todo. Called from the Mac's Delete key and
     /// row context menu.
     let onRequestDeletion: (TodoAppEntity) -> Void
+    /// Rows above the todos. Empty unless the banners scroll with the list.
+    @ViewBuilder let banners: Banners
 
     var body: some View {
         // No explicit `.animation(value:)`: `@Query` delta detection already animates row
         // insertion and removal, and building an id array per body evaluation cost more
         // than it bought.
         List(selection: $selection) {
+            banners
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             // `.reorderable()` (WWDC 2026) turns any container into a drag-to-reorder
             // one. It's 27+ only, so gate it; on older OSes (or non-manual sort) the
             // rows render exactly as before.
@@ -541,11 +578,17 @@ where ItemID == String, CollectionID == ReorderableSingleCollectionIdentifier {
 // MARK: - Toolbar minimize (WWDC 2026)
 
 #if os(iOS)
-/// Minimizes the navigation bar as the person scrolls down. `.onScrollDown` is
-/// iOS-only and 27+, so this gates it and no-ops on older OSes.
-private struct NavigationBarMinimizeOnScroll: ViewModifier {
+/// WWDC 2026: shrinks the navigation bar as the person scrolls the list down.
+/// `.onScrollDown` is iOS-only and 27+, so this gates it and no-ops on older OSes.
+private struct ListNavigationBarBehavior: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     func body(content: Content) -> some View {
-        if #available(iOS 27, *) {
+        if dynamicTypeSize.isAccessibilitySize {
+            // Minimizing takes the title and toolbar away and slides the text under the
+            // clock, and a large title collapsing over the banner rows looks like overlap.
+            content.navigationBarTitleDisplayMode(.inline)
+        } else if #available(iOS 27, *) {
             content.toolbarMinimizationBehavior(.onScrollDown, for: .navigationBar)
         } else {
             content
