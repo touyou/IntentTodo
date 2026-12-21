@@ -31,12 +31,19 @@ public struct TodoCheckbox: View {
                 .contentTransition(.symbolEffect(.replace))
         }
         .buttonStyle(.plain)
-        .sensoryFeedback(trigger: todo.isCompleted) { wasCompleted, isCompleted in
-            !wasCompleted && isCompleted ? .success : nil
+        // Keyed by id as well: the detail column reuses this view when another todo is
+        // selected, and switching to a completed todo is not a completion.
+        .sensoryFeedback(trigger: CompletionState(id: todo.id, isCompleted: todo.isCompleted)) { old, new in
+            old.id == new.id && !old.isCompleted && new.isCompleted ? .success : nil
         }
         .accessibilityIdentifier("checkbox_\(todo.id)")
         .accessibilityLabel(todo.isCompleted ? .copy("Mark as incomplete") : .copy("Mark as complete"))
     }
+}
+
+private struct CompletionState: Equatable {
+    let id: String
+    let isCompleted: Bool
 }
 
 // MARK: - Preview
