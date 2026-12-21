@@ -102,6 +102,9 @@ private struct WatchTodoDetailHeaderSection: View {
                     .foregroundStyle(todo.isCompleted ? .green : .secondary)
             }
             .buttonStyle(.plain)
+            .sensoryFeedback(trigger: todo.isCompleted) { wasCompleted, isCompleted in
+                !wasCompleted && isCompleted ? .success : nil
+            }
 
             Text(todo.title)
                 .font(.headline)

@@ -31,6 +31,9 @@ public struct TodoCheckbox: View {
                 .contentTransition(.symbolEffect(.replace))
         }
         .buttonStyle(.plain)
+        .sensoryFeedback(trigger: todo.isCompleted) { wasCompleted, isCompleted in
+            !wasCompleted && isCompleted ? .success : nil
+        }
         .accessibilityIdentifier("checkbox_\(todo.id)")
         .accessibilityLabel(todo.isCompleted ? .copy("Mark as incomplete") : .copy("Mark as complete"))
     }
