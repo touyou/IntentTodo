@@ -3,6 +3,7 @@
 // Rescheduled as a whole from `TodoService.dataDidChange()`, so no intent has to know about
 // them, and on foregrounding so todos synced from another device are picked up too.
 
+import AppIntents
 import Domain
 import Foundation
 import os.log
