@@ -150,6 +150,28 @@
         }
       }
     },
+    "Due tomorrow at %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明日 %@ が期限です"
+          }
+        }
+      }
+    },
+    "This todo is due now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期限になりました"
+          }
+        }
+      }
+    },
     "Which todos to show: all, incomplete, completed, or favorites" : {
       "extractionState" : "manual",
       "localizations" : {
