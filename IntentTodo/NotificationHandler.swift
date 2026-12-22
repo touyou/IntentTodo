@@ -14,6 +14,8 @@ final class NotificationHandler: NSObject, UNUserNotificationCenterDelegate {
 
     /// Injected by `IntentTodoApp.init()`; written to when a notification is tapped.
     @MainActor var navigationModel: NavigationModel?
+    /// Injected by `IntentTodoApp.init()`; resolves the todo a due-date reminder points at.
+    @MainActor var todoService: TodoService?
 
     private override init() {}
 
@@ -50,6 +52,10 @@ final class NotificationHandler: NSObject, UNUserNotificationCenterDelegate {
 
         if isAddTodoAction {
             navigationModel?.showAddTodo()
+        } else if let todoId = userInfo[DueDateReminders.todoIdKey] as? String,
+                  let todo = todoService?.todo(id: todoId) {
+            navigationModel?.navigateToRoot()
+            navigationModel?.showDetail(for: todo)
         }
     }
 }

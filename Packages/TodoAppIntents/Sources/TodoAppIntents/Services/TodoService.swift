@@ -575,12 +575,15 @@ public final class TodoService {
     /// 2. Asks the system to refetch App Shortcut parameter suggestions. Parameterised
     ///    phrases stop matching when the suggestions are stale, so this fires on every
     ///    entity add, remove or rename. [Apple: wwdc2023-10102 9:24]
+    /// 3. Reschedules the due-date reminders, which depend on titles, due dates and
+    ///    completion alike.
     ///
     /// Internal rather than private so the list and tag operations in
     /// `TodoService+Organize.swift` reach the same single exit point.
     static func dataDidChange() {
         WidgetReloader.reloadAllWidgets()
         AppShortcutParameterUpdater.notifyEntitiesChanged()
+        DueDateReminders.refresh()
     }
 
     private func resolve(todoId: String) throws -> TodoItem {

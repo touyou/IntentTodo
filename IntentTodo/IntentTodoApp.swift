@@ -108,6 +108,8 @@ struct IntentTodoApp: App {
         #if os(iOS) || os(visionOS) || os(macOS)
         MainActor.assumeIsolated {
             NotificationHandler.shared.navigationModel = navigation
+            NotificationHandler.shared.todoService = todoService
+            DueDateReminders.register(todoService)
             WhatsNew.prepareOnLaunch()
             TipJar.shared.startObservingTransactions()
         }
@@ -161,6 +163,8 @@ struct IntentTodoApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     guard phase == .active else { return }
                     Task { await TodoFocusFilterStore.shared.syncFromSystem() }
+                    // Picks up due dates synced from another device while in the background
+                    DueDateReminders.refresh()
                 }
                 .onOpenURL { url in
                     handleURL(url)
@@ -259,6 +263,7 @@ struct IntentTodoApp: App {
                 // `requestAuthorization` also returns true when permission was already
                 // granted, which makes this the per-launch point to clear stale records.
                 MissedFeedback.clear(.notification)
+                DueDateReminders.refresh()
             } else {
                 // Denied leaves controls and widgets with no way to report failures. No
                 // nagging here; `MissedFeedback` surfaces it if something is actually lost.
