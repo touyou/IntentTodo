@@ -85,7 +85,32 @@ struct WhatsNewSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            WhatsNewReleaseContent(release: release)
+            ScrollView {
+                VStack(spacing: 32) {
+                    VStack(spacing: 12) {
+                        Text(.copy("What's New in Intento"))
+                            .font(.largeTitle.bold())
+                            .multilineTextAlignment(.center)
+                        Text(.copy("Version \(release.version)"))
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                        Text(release.greeting)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    VStack(alignment: .leading, spacing: 24) {
+                        ForEach(release.items) { item in
+                            WhatsNewRow(item: item)
+                        }
+                    }
+                }
+                .padding(.horizontal, 32)
+                .padding(.top, 48)
+                .padding(.bottom, 24)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+            }
             Button {
                 dismiss()
             } label: {
@@ -98,39 +123,6 @@ struct WhatsNewSheet: View {
             .frame(maxWidth: 496)
             .padding(.horizontal, 32)
             .padding(.bottom, 24)
-        }
-    }
-}
-
-private struct WhatsNewReleaseContent: View {
-    let release: WhatsNew.Release
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 32) {
-                VStack(spacing: 12) {
-                    Text(.copy("What's New in Intento"))
-                        .font(.largeTitle.bold())
-                        .multilineTextAlignment(.center)
-                    Text(.copy("Version \(release.version)"))
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                    Text(release.greeting)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                }
-                VStack(alignment: .leading, spacing: 24) {
-                    ForEach(release.items) { item in
-                        WhatsNewRow(item: item)
-                    }
-                }
-            }
-            .padding(.horizontal, 32)
-            .padding(.top, 48)
-            .padding(.bottom, 24)
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
         }
     }
 }
@@ -158,13 +150,14 @@ private struct WhatsNewRow: View {
     }
 }
 
-/// About → What's New. Picking a version pushes it onto the same stack, since About already
-/// sits inside the Settings sheet and a second sheet would stack on top of it.
+/// About → What's New. Picking a version shows its sheet again.
 struct WhatsNewHistoryView: View {
+    @State private var selection: WhatsNew.Release?
+
     var body: some View {
         List(WhatsNew.releases) { release in
-            NavigationLink {
-                WhatsNewReleaseView(release: release)
+            Button {
+                selection = release
             } label: {
                 WhatsNewHistoryRow(release: release)
             }
@@ -173,18 +166,9 @@ struct WhatsNewHistoryView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-    }
-}
-
-private struct WhatsNewReleaseView: View {
-    let release: WhatsNew.Release
-
-    var body: some View {
-        WhatsNewReleaseContent(release: release)
-            .navigationTitle(Text(.copy("Version \(release.version)")))
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
+        .sheet(item: $selection) { release in
+            WhatsNewSheet(release: release)
+        }
     }
 }
 
@@ -192,24 +176,11 @@ private struct WhatsNewHistoryRow: View {
     let release: WhatsNew.Release
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(.copy("Version \(release.version)"))
-                    .font(.headline.monospacedDigit())
-                // The item titles hint at what each release holds before it is opened.
-                HStack(spacing: 0) {
-                    ForEach(Array(release.items.enumerated()), id: \.element.id) { index, item in
-                        if index > 0 { Text(verbatim: " · ") }
-                        Text(item.title)
-                    }
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(.rect)
+        // The list shows only the version; the items are read after opening it.
+        Text(.copy("Version \(release.version)"))
+            .font(.headline.monospacedDigit())
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
     }
 }
 #endif
