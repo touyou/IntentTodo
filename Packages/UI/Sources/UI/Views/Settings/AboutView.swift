@@ -20,6 +20,7 @@ struct AboutView: View {
                 ) {
                     Label(.copy("Share Intento"), systemImage: "square.and.arrow.up")
                 }
+                .aboutRowButtonStyle()
             } header: {
                 Text(.copy("Feedback"))
             }
@@ -84,6 +85,17 @@ private struct AboutHeaderSection: View {
         } footer: {
             Text(.copy("Everything this app can do is an App Intent, so Siri, Shortcuts, widgets, controls and Spotlight all reach the same actions."))
         }
+    }
+}
+
+extension View {
+    /// A macOS Form draws Button and ShareLink with a bezel; this matches them to the Link rows.
+    func aboutRowButtonStyle() -> some View {
+        #if os(macOS)
+        buttonStyle(.link)
+        #else
+        self
+        #endif
     }
 }
 
