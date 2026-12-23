@@ -52,7 +52,7 @@ private struct TipRow: View {
                 }
             }
         }
-        .aboutRowButtonStyle()
+        .settingsRowButtonStyle()
         .disabled(jar.isPurchasing)
     }
 }

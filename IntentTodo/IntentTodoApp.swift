@@ -190,11 +190,10 @@ struct IntentTodoApp: App {
         // would have no store.
         #if os(macOS)
         Settings {
-            NavigationStack {
-                SettingsView()
-            }
-            .modelContainer(modelContainer)
+            MacSettingsView()
+                .modelContainer(modelContainer)
         }
+        .windowResizability(.contentSize)
         #endif
     }
 
