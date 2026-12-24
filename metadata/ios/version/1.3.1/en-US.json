@@ -4,5 +4,5 @@
   "marketingUrl": "https://github.com/touyou/IntentTodo",
   "promotionalText": "Say it and it's on the list. Add, complete and snooze from Siri, widgets, Control Center, the Lock Screen, Apple Watch and Spotlight — the app itself is optional.",
   "supportUrl": "https://github.com/touyou/IntentTodo/issues",
-  "whatsNew": "Thanks for using Intento. A small update this time.\n• The release history lists versions only; open one to read what changed\n• The note in tag management is no longer cut off"
+  "whatsNew": "Thanks for using Intento. A small fix this time.\n• The note in tag management now shows in full instead of being cut off"
 }
