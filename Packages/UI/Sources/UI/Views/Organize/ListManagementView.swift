@@ -237,7 +237,7 @@ private struct DuplicateListsSection: View {
         } header: {
             Label(.copy("Possible Duplicates"), systemImage: "exclamationmark.triangle")
         } footer: {
-            Text(.copy("These names differ only in capitalisation or accents. Tap one to merge them into a single list."))
+            Text(.copy("These names differ only in capitalisation or accents. Select one to merge them into a single list."))
         }
         .confirmationDialog(
             Text(.copy("Keep which list?")),

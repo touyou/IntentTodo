@@ -6,6 +6,9 @@ import Domain
 import SwiftData
 import SwiftUI
 import TodoAppIntents
+#endif
+
+#if os(iOS) || os(visionOS)
 
 /// The app's settings.
 ///
@@ -23,8 +26,8 @@ import TodoAppIntents
 /// 4. **About** — a pushed screen (`AboutView`) with the build, feedback and the legal links.
 /// 5. **Diagnostics** — debug and TestFlight builds only. See `DiagnosticsAvailability`.
 ///
-/// `ShortcutsLink` does not exist in the macOS SDK, so that one section is conditional; the
-/// rest of the screen is shared, and macOS reaches it through the standard Settings scene.
+/// macOS shows the same sections as tabs instead (`MacSettingsView`), without the Shortcuts
+/// one: `ShortcutsLink` does not exist in the macOS SDK.
 public struct SettingsView: View {
     public init() {}
 
@@ -40,43 +43,12 @@ public struct SettingsView: View {
 private struct SettingsForm: View {
     let organize: TodoOrganizeSnapshot?
 
-    /// Statistics are read straight off the query: every field below is a scalar, which
-    /// stays readable even for the deleted object a `@Query` result can hold for one frame.
-    @Query private var todos: [TodoItem]
-
-    #if os(iOS) || os(visionOS)
     @Environment(\.dismiss) private var dismiss
-    #endif
 
     var body: some View {
         Form {
-            Section {
-                NavigationLink {
-                    ListManagementView()
-                } label: {
-                    LabeledContent {
-                        Text(verbatim: organize.map { "\($0.lists.count)" } ?? "")
-                    } label: {
-                        Label(.copy("Lists"), systemImage: "folder")
-                    }
-                }
-                .accessibilityIdentifier("manageListsLink")
+            ManageSection(organize: organize)
 
-                NavigationLink {
-                    TagManagementView()
-                } label: {
-                    LabeledContent {
-                        Text(verbatim: organize.map { "\($0.tags.count)" } ?? "")
-                    } label: {
-                        Label(.copy("Tags"), systemImage: "number")
-                    }
-                }
-                .accessibilityIdentifier("manageTagsLink")
-            } header: {
-                Text(.copy("Manage"))
-            }
-
-            #if os(iOS) || os(visionOS)
             Section {
                 ShortcutsLink()
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -84,9 +56,8 @@ private struct SettingsForm: View {
             } header: {
                 Text(.copy("Siri & Shortcuts"))
             }
-            #endif
 
-            StatisticsSection(todos: todos, organize: organize)
+            StatisticsSection(organize: organize)
 
             Section {
                 NavigationLink {
@@ -101,12 +72,7 @@ private struct SettingsForm: View {
                 DiagnosticsSection()
             }
         }
-        #if os(macOS)
-        .formStyle(.grouped)
-        .frame(minWidth: 460, minHeight: 440)
-        #endif
         .navigationTitle(.copy("Settings"))
-        #if os(iOS) || os(visionOS)
         .toolbar {
             // Nothing here is confirmed — settings apply as they change — so this is the
             // close seat, not the confirming one.
@@ -123,15 +89,56 @@ private struct SettingsForm: View {
                 .accessibilityIdentifier("settingsDoneButton")
             }
         }
-        #endif
+    }
+}
+#endif
+
+#if os(iOS) || os(visionOS) || os(macOS)
+
+// MARK: - Manage
+
+struct ManageSection: View {
+    let organize: TodoOrganizeSnapshot?
+    @Environment(\.settingsSectionShowsHeader) private var showsHeader
+
+    var body: some View {
+        Section {
+            SettingsSubscreenLink(sheetMinHeight: 360) {
+                ListManagementView()
+            } label: {
+                LabeledContent {
+                    Text(verbatim: organize.map { "\($0.lists.count)" } ?? "")
+                } label: {
+                    Label(.copy("Lists"), systemImage: "folder")
+                }
+            }
+            .accessibilityIdentifier("manageListsLink")
+
+            SettingsSubscreenLink(sheetMinHeight: 360) {
+                TagManagementView()
+            } label: {
+                LabeledContent {
+                    Text(verbatim: organize.map { "\($0.tags.count)" } ?? "")
+                } label: {
+                    Label(.copy("Tags"), systemImage: "number")
+                }
+            }
+            .accessibilityIdentifier("manageTagsLink")
+        } header: {
+            if showsHeader { Text(.copy("Manage")) }
+        }
     }
 }
 
 // MARK: - Statistics
 
-private struct StatisticsSection: View {
-    let todos: [TodoItem]
+struct StatisticsSection: View {
     let organize: TodoOrganizeSnapshot?
+
+    /// Statistics are read straight off the query: every field below is a scalar, which
+    /// stays readable even for the deleted object a `@Query` result can hold for one frame.
+    @Query private var todos: [TodoItem]
+    @Environment(\.settingsSectionShowsHeader) private var showsHeader
 
     private var completed: Int { todos.count { $0.isCompleted } }
     private var favorites: Int { todos.count { $0.isFavorite } }
@@ -151,7 +158,7 @@ private struct StatisticsSection: View {
                 }
             }
         } header: {
-            Text(.copy("Your Todos"))
+            if showsHeader { Text(.copy("Your Todos")) }
         }
     }
 }
@@ -200,8 +207,9 @@ private struct StatisticFigure: View {
 /// The audience is whoever is debugging this build, and `DiagnosticsAvailability` keeps the
 /// section out of App Store builds entirely — putting it through the string catalogs would
 /// be work with no reader.
-private struct DiagnosticsSection: View {
+struct DiagnosticsSection: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.settingsSectionShowsHeader) private var showsHeader
 
     /// The last action's outcome, so a tap that did something is distinguishable from one
     /// that silently didn't.
@@ -221,7 +229,7 @@ private struct DiagnosticsSection: View {
 
     var body: some View {
         Section {
-            NavigationLink {
+            SettingsSubscreenLink {
                 QueryCallLogView()
             } label: {
                 Text(verbatim: "Query Calls")
@@ -234,6 +242,7 @@ private struct DiagnosticsSection: View {
             } label: {
                 Text(verbatim: "Reload Widgets and Controls")
             }
+            .settingsRowButtonStyle()
 
             Button {
                 AppShortcutParameterUpdater.notifyEntitiesChanged()
@@ -241,6 +250,7 @@ private struct DiagnosticsSection: View {
             } label: {
                 Text(verbatim: "Refresh App Shortcut Parameters")
             }
+            .settingsRowButtonStyle()
 
             Button {
                 let service = TodoService.swiftDataBacked(container: modelContext.container)
@@ -251,6 +261,7 @@ private struct DiagnosticsSection: View {
             } label: {
                 Text(verbatim: "Reindex Spotlight")
             }
+            .settingsRowButtonStyle()
 
             LabeledContent {
                 Text(verbatim: bundleIdentifier)
@@ -268,7 +279,7 @@ private struct DiagnosticsSection: View {
                 Text(verbatim: "App Group")
             }
         } header: {
-            Text(verbatim: "Diagnostics")
+            if showsHeader { Text(verbatim: "Diagnostics") }
         } footer: {
             Text(verbatim: footer)
         }
@@ -277,9 +288,11 @@ private struct DiagnosticsSection: View {
 
 // MARK: - Preview
 
+#if !os(macOS)
 #Preview {
     NavigationStack {
         SettingsView()
     }
 }
+#endif
 #endif

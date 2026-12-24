@@ -161,6 +161,7 @@ struct WhatsNewHistoryView: View {
             } label: {
                 WhatsNewHistoryRow(release: release)
             }
+            .settingsRowButtonStyle()
         }
         .navigationTitle(Text(.copy("What's New")))
         #if os(iOS)
