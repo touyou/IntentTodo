@@ -20,6 +20,8 @@ extension View {
 /// A settings row that opens another screen: pushed on iOS and visionOS, a sheet with its own
 /// navigation stack on macOS, where the settings window has nothing to push onto.
 struct SettingsSubscreenLink<Destination: View, RowLabel: View>: View {
+    /// macOS only: the sheet's minimum height.
+    var sheetMinHeight: CGFloat = 520
     @ViewBuilder let destination: () -> Destination
     @ViewBuilder let label: () -> RowLabel
 
@@ -54,7 +56,7 @@ struct SettingsSubscreenLink<Destination: View, RowLabel: View>: View {
                         }
                     }
             }
-            .frame(minWidth: 480, minHeight: 520)
+            .frame(minWidth: 480, minHeight: sheetMinHeight)
         }
         #else
         NavigationLink(destination: destination, label: label)

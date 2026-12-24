@@ -103,7 +103,7 @@ struct ManageSection: View {
 
     var body: some View {
         Section {
-            SettingsSubscreenLink {
+            SettingsSubscreenLink(sheetMinHeight: 360) {
                 ListManagementView()
             } label: {
                 LabeledContent {
@@ -114,7 +114,7 @@ struct ManageSection: View {
             }
             .accessibilityIdentifier("manageListsLink")
 
-            SettingsSubscreenLink {
+            SettingsSubscreenLink(sheetMinHeight: 360) {
                 TagManagementView()
             } label: {
                 LabeledContent {
