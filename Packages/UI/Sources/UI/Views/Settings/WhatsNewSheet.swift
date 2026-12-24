@@ -161,6 +161,7 @@ struct WhatsNewHistoryView: View {
             } label: {
                 WhatsNewHistoryRow(release: release)
             }
+            .settingsRowButtonStyle()
         }
         .navigationTitle(Text(.copy("What's New")))
         #if os(iOS)
@@ -176,24 +177,11 @@ private struct WhatsNewHistoryRow: View {
     let release: WhatsNew.Release
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(.copy("Version \(release.version)"))
-                    .font(.headline.monospacedDigit())
-                // The item titles hint at what each release holds before it is opened.
-                HStack(spacing: 0) {
-                    ForEach(Array(release.items.enumerated()), id: \.element.id) { index, item in
-                        if index > 0 { Text(verbatim: " · ") }
-                        Text(item.title)
-                    }
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(.rect)
+        // The list shows only the version; the items are read after opening it.
+        Text(.copy("Version \(release.version)"))
+            .font(.headline.monospacedDigit())
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
     }
 }
 #endif

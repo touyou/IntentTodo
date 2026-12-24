@@ -1849,12 +1849,12 @@
         }
       }
     },
-    "Tap a tag to rename it everywhere. To see the todos carrying one, filter the list by tag." : {
+    "Select a tag to rename it everywhere. To see the todos carrying one, filter the list by tag." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "タグをタップすると、すべてのやることで名前を変更できます。そのタグが付いたやることを見るには、一覧をタグで絞り込みます。"
+            "value" : "タグを選ぶと、すべてのやることで名前を変更できます。そのタグが付いたやることを見るには、一覧をタグで絞り込みます。"
           }
         }
       }
@@ -1899,12 +1899,12 @@
         }
       }
     },
-    "These names differ only in capitalisation or accents. Tap one to merge them into a single list." : {
+    "These names differ only in capitalisation or accents. Select one to merge them into a single list." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "これらの名前は大文字小文字またはアクセントだけが違います。タップすると1つのリストに統合できます。"
+            "value" : "これらの名前は大文字小文字またはアクセントだけが違います。選ぶと1つのリストに統合できます。"
           }
         }
       }

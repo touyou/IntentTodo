@@ -127,7 +127,10 @@ private struct TagRows: View {
                     }
                 }
             } footer: {
-                Text(.copy("Tap a tag to rename it everywhere. To see the todos carrying one, filter the list by tag."))
+                Text(.copy("Select a tag to rename it everywhere. To see the todos carrying one, filter the list by tag."))
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

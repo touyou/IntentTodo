@@ -356,7 +356,7 @@ wwdc2022-10169 / 10170 と wwdc2023-10102** で、2024 以降のセッション�
 > explore all of them**." — wwdc2022-10170 `20:19`
 
 探索の導線であって主要動線ではないので、一覧の一等地ではなく設定画面に置く。macOS には型自体が
-無いため、**そのセクションだけ `#if os(iOS) || os(visionOS)`**（設定画面自体は Mac にもある）。
+無いため、Mac の設定（`MacSettingsView`）にはこのセクションが無い。
 Mac の導線は Shortcuts アプリ側の一覧。
 
 置き場を動かしても**アプリ内では何も壊れて見えない**経路なので、到達可能性は UI テストで押さえる
@@ -388,12 +388,17 @@ Mac の導線は Shortcuts アプリ側の一覧。
 
 | セクション | 中身 | なぜ設定にあるか |
 |---|---|---|
-| Manage | リスト / タグの管理画面への `NavigationLink` | 上記のとおり閲覧と分ける |
+| Manage | リスト / タグの管理画面への行（`SettingsSubscreenLink`） | 上記のとおり閲覧と分ける |
 | Siri & Shortcuts | `ShortcutsLink` | 上記のとおり探索の導線 |
 | About | バージョン (ビルド) | 「動かない」の切り分けが、配布経路を通ったビルドかどうかで変わる |
 | Diagnostics | Query Calls / 各種再読み込み / App Group パス | 下記のとおり debug と TestFlight だけ |
 
-**macOS も同じ画面を使う。** `Settings` シーンとして宣言するので ⌘, で開く。シーンは
+**macOS は同じセクションをタブに分けて出す**（`MacSettingsView`。Graphica・Patchday と同じ構成）。
+設定ウィンドウは画面を積む場所ではないので、押し込みは使わず、奥の画面は自分の
+`NavigationStack` を持つシートで開く（`SettingsSubscreenLink`。iOS / visionOS では `NavigationLink`）。
+ウィンドウはペインの中身ぴったりの大きさになる。
+
+`Settings` シーンとして宣言するので ⌘, で開く。シーンは
 `WindowGroup` の environment を継承しないので、**`.modelContainer(modelContainer)` を明示的に
 付け直す**（付け忘れると管理画面の `@Query` に store が無く、リストが 0 件に見える）。
 

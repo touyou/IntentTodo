@@ -1,51 +1,57 @@
-// The build, feedback, the privacy policy and the legal notice, pushed from Settings.
+// The build, feedback, the privacy policy and the legal notice: pushed from Settings, a tab on macOS.
 
 #if os(iOS) || os(visionOS) || os(macOS)
 import Domain
 import SwiftUI
 import TodoAppIntents
 
+#if !os(macOS)
 struct AboutView: View {
     var body: some View {
         Form {
-            AboutHeaderSection()
-
-            Section {
-                AboutLinkRow(title: .copy("Rate Intento"), systemImage: "star", destination: AboutLinks.writeReview)
-                AboutLinkRow(title: .copy("Feedback & Bug Reports"), systemImage: "envelope", destination: AboutLinks.support)
-                ShareLink(
-                    item: AboutLinks.appStore,
-                    subject: Text(verbatim: "Intento"),
-                    message: Text(.copy("Intento is a to-do list you can reach from anywhere: Siri, Shortcuts, widgets and Spotlight."))
-                ) {
-                    Label(.copy("Share Intento"), systemImage: "square.and.arrow.up")
-                }
-            } header: {
-                Text(.copy("Feedback"))
-            }
-
-            TipJarSection()
-
-            Section {
-                if !WhatsNew.releases.isEmpty {
-                    NavigationLink {
-                        WhatsNewHistoryView()
-                    } label: {
-                        Label(.copy("What's New"), systemImage: "sparkles")
-                    }
-                }
-                AboutLinkRow(title: .copy("Developer"), systemImage: "person", destination: AboutLinks.developer)
-            }
-
-            Section {
-                AboutLinkRow(title: .copy("Privacy Policy"), systemImage: "hand.raised", destination: AboutLinks.privacy)
-                AboutLinkRow(title: .copy("Legal Notice (Japan)"), systemImage: "building.columns", destination: AboutLinks.legalNotice)
-            }
+            AboutSections()
         }
-        #if os(macOS)
-        .formStyle(.grouped)
-        #endif
         .navigationTitle(.copy("About"))
+    }
+}
+#endif
+
+struct AboutSections: View {
+    var body: some View {
+        AboutHeaderSection()
+
+        Section {
+            AboutLinkRow(title: .copy("Rate Intento"), systemImage: "star", destination: AboutLinks.writeReview)
+            AboutLinkRow(title: .copy("Feedback & Bug Reports"), systemImage: "envelope", destination: AboutLinks.support)
+            ShareLink(
+                item: AboutLinks.appStore,
+                subject: Text(verbatim: "Intento"),
+                message: Text(.copy("Intento is a to-do list you can reach from anywhere: Siri, Shortcuts, widgets and Spotlight."))
+            ) {
+                Label(.copy("Share Intento"), systemImage: "square.and.arrow.up")
+            }
+            .settingsRowButtonStyle()
+        } header: {
+            Text(.copy("Feedback"))
+        }
+
+        TipJarSection()
+
+        Section {
+            if !WhatsNew.releases.isEmpty {
+                SettingsSubscreenLink {
+                    WhatsNewHistoryView()
+                } label: {
+                    Label(.copy("What's New"), systemImage: "sparkles")
+                }
+            }
+            AboutLinkRow(title: .copy("Developer"), systemImage: "person", destination: AboutLinks.developer)
+        }
+
+        Section {
+            AboutLinkRow(title: .copy("Privacy Policy"), systemImage: "hand.raised", destination: AboutLinks.privacy)
+            AboutLinkRow(title: .copy("Legal Notice (Japan)"), systemImage: "building.columns", destination: AboutLinks.legalNotice)
+        }
     }
 }
 
