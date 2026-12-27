@@ -838,12 +838,14 @@ Python から ICU 照合は再現できないので、並べ替えが必要な�
 タイトルの文字（受け取れる相手には担当者 / 場所）が渡る。
 
 - **`.dragConfiguration` を省くと iOS では他のアプリに落とせない**。Apple の `OperationsOutsideApp` は
-  既定を「iOS ではアプリの外へのドラッグを許可しない」としている。アプリ内の `.move` も明示が要る
+  既定を「iOS ではアプリの外へのドラッグを許可しない」としている。アプリ内は既定でコピーが許される
 - **アプリ内の移動は id で決める**。`TodoAppEntity` の `Transferable` は書き出し専用で、ドロップ先が
   entity として受け取る形は無い。`DropSession.localSession?.draggedItemIDs(for:)` から id を取れば、
   独自の UTType を宣言せずに済む。他のアプリから来た文字は id を持たないので `.forbidden` で断る
 - **id は重なっている間に `onDropSessionUpdated` で控え、ドロップの処理では控えた id を使う**。
   `draggedItemIDs(for:)` が返すのは「いまドラッグ中のもの」で、ドロップの処理が走る時点でも取れるとは書かれていない
+- **ドロップは `.copy` で受ける**。UIKit は、ドラッグ元が許していない `.move` を `.cancel` として扱い、
+  ドロップの処理を呼ばない（Apple の `UIDropOperation.move`）。リストへ入れるだけなら元の側で消すものも無い
 - **`.draggable(_:)` が id を運ぶのは 27.3 から**（`Identifiable` 版）。deployment target 27.0 では
   `containerItemID:` + `dragContainer` の組を使う
 - **移す先は `TodoListsBrowseView` の行**（「すべて」以外）。一覧とリストは同時に出ていないことがあるので、

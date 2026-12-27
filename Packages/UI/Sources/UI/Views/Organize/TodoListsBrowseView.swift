@@ -163,27 +163,42 @@ private struct ListDestinationRow: View {
         .springLoadingBehavior(.disabled)
         // `String` only because the todo offers its title as text. Which todo it is comes
         // from the session, which knows it for drags that started in this app.
-        .dropDestination(for: String.self, isEnabled: filter.filingListID != nil) { _, _ in
-            logger.debug("Drop on a list: \(draggedTodoIDs.count) todo(s)")
+        .dropDestination(for: String.self, isEnabled: filter.filingListID != nil) { texts, _ in
+            logger.debug("Drop on a list: \(draggedTodoIDs.count) todo(s), \(texts.count) text(s)")
             file(todoIDs: draggedTodoIDs)
             draggedTodoIDs = []
         }
-        // Text dragged in from another app carries no todo id, so it is turned away.
+        // Text dragged in from another app carries no todo id, so it is turned away. A todo is
+        // taken as a copy, the one operation every drag allows: UIKit turns a move the drag
+        // does not allow into a cancel, and the row it came from has nothing to remove.
         .dropConfiguration { session in
-            guard !todoIDs(in: session).isEmpty else { return DropConfiguration(operation: .forbidden) }
-            return DropConfiguration(operation: session.suggestedOperations.contains(.move) ? .move : .copy)
+            DropConfiguration(operation: session.localSession == nil ? .forbidden : .copy)
         }
         .onDropSessionUpdated { session in
             switch session.phase {
-            case .entering, .active:
+            case .entering:
                 draggedTodoIDs = todoIDs(in: session)
                 isDropTargeted = !draggedTodoIDs.isEmpty
+                let operations = session.suggestedOperations
+                logger.debug("""
+                Drag entered a list: \(draggedTodoIDs.count) todo(s), \(session.itemsCount) item(s), \
+                local \(session.localSession != nil), \
+                copy \(operations.contains(.copy)), move \(operations.contains(.move))
+                """)
+            case .active:
+                // Written only when it changes, so holding still does not redraw the row.
+                let ids = todoIDs(in: session)
+                if !ids.isEmpty, ids != draggedTodoIDs { draggedTodoIDs = ids }
+                if isDropTargeted == draggedTodoIDs.isEmpty { isDropTargeted.toggle() }
             case .exiting:
                 draggedTodoIDs = []
                 isDropTargeted = false
             case .ended(let operation):
                 // The ids stay: the action may still be waiting for the transfer.
-                logger.debug("Drag ended on a list: \(String(describing: operation), privacy: .public)")
+                logger.debug("""
+                Drag ended on a list: \(String(describing: operation), privacy: .public), \
+                \(draggedTodoIDs.count) todo(s), local \(session.localSession != nil)
+                """)
                 isDropTargeted = false
             default:
                 isDropTargeted = false

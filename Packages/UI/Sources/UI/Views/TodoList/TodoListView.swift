@@ -445,13 +445,8 @@ private struct TodoListSidebar<Banners: View>: View {
         .dragContainer(for: TodoAppEntity.self, itemID: \.id) { ids in
             todos.filter { ids.contains($0.id) }
         }
-        // The defaults only copy, and on iOS keep the drag inside the app.
-        .dragConfiguration(
-            DragConfiguration(
-                operationsWithinApp: .init(allowMove: true),
-                operationsOutsideApp: .init(allowCopy: true)
-            )
-        )
+        // The default keeps the drag inside the app on iOS.
+        .dragConfiguration(DragConfiguration(operationsOutsideApp: .init(allowCopy: true)))
         #if os(macOS)
         // ⌫ / ⌦ on the focused list. Routed through the responder chain rather than a
         // plain-key `keyboardShortcut`, which would swallow backspace in the search
