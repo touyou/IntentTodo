@@ -1,37 +1,28 @@
 # Packaging and target layout
 
-## `AppIntentsPackage`: declare it in the package **and** in every consuming target
+## `AppIntentsPackage`: only across a dynamic boundary
 
-```swift
-// In the package that owns the intents
-public struct TodoIntentsPackage: AppIntentsPackage {
-    public init() {}
-}
-```
+**Keep the intents package statically linked and declare no `AppIntentsPackage`.** SwiftPM packages in
+Xcode are static by default, and static linking already merges the package's extracted metadata into every
+target that links it. Declare `AppIntentsPackage` when the intents live in a framework or a dynamic
+library, which is the case it exists for:
 
-```swift
-// One per consuming target: app, widget extension, Live Activity extension, watch app
-struct MyAppIntentsPackage: AppIntentsPackage {
-    static var includedPackages: [any AppIntentsPackage.Type] { [TodoIntentsPackage.self] }
-}
-```
+> "You should use App Intents Package when referencing code not compiled into a static library."
+> [Apple: wwdc2025-244 24:00]
 
-[Apple: wwdc2025-244 23:29–24:00 — "You **must** register each target as an App Intents Package to ensure proper indexing and validation."]
+The sentence just before it, "You must register each target as an App Intents Package to ensure proper
+indexing and validation" (23:29), reads like a rule for every app. It is the framework case, and so is the
+example on the `AppIntentsPackage` page [Apple].
 
-The worry this raises is duplicate registration breaking Shortcuts routing. It does not [measured 2026-08-12]:
+### What the declaration costs a static package
 
-1. Every bundle's `Metadata.appintents` counts are **identical** with and without the declarations.
-2. The full AppIntentsTesting suite is green with them declared — the same infrastructure Siri, Shortcuts and Spotlight use.
-3. The Shortcuts app was checked on device: the action list and parameter display are intact.
+With `includedPackages` declared in the app and its extensions, a shipping app disappeared from Shortcuts,
+Spotlight and Siri: no action, not even the app's name. Installs from Xcode worked, in Debug and in Release;
+only TestFlight and App Store installs failed. Removing the declarations and shipping again brought
+everything back [measured 2026-09, Intento, TestFlight builds before and after].
 
-**Still unverified: App Shortcut *phrase* routing through Siri.** AppIntentsTesting looks intents up by type name, so it structurally cannot exercise the phrase path; that check is manual by design (`app-intents-testing`). If it ever breaks, deleting the per-target files is the fallback.
-
-### What the declaration actually does — aggregation follows linkage, not declarations
-
-Reason 1 above is identical *because static linking has already merged the metadata*, not because
-"duplicate registration was avoided". Extraction runs per target, and a statically linked
-dependency's extracted metadata lands in the consuming target's `extract.actionsdata` with **no
-declaration anywhere** [measured 2026-09-11, SDK 27 / tools 27A266a]:
+The build shows nothing wrong. The declaration adds one file, `extract.packagedata`, holding the **mangled
+type names** of the listed packages, and leaves `extract.actionsdata` as it was [measured 2026-09-11, SDK 27]:
 
 | bundle | `AppIntentsPackage` declared | `extract.packagedata` | `actions` / `entities` / `queries` |
 |---|---|---|---|
@@ -39,22 +30,22 @@ declaration anywhere** [measured 2026-09-11, SDK 27 / tools 27A266a]:
 | a UI package depending on it | **no** | **file absent** | 24 / 5 / 4 |
 | the app | yes, with `includedPackages` | `{"includes":["14TodoAppIntents0aC7PackageV"]}` | 24 / 7 / 4 |
 
-So the declaration writes exactly one thing: `extract.packagedata`, holding the **mangled type names**
-of the packages listed in `includedPackages` (`14TodoAppIntents0aC7PackageV` demangles to
-`TodoAppIntents.TodoIntentsPackage`). `extract.actionsdata` is unaffected. The same session says so,
-with a condition the quote above omits:
+Those names are resolved at run time, and symbol stripping applies only to distributed builds, so a failed
+lookup that takes the whole bundle with it fits the symptom [inferred]. The cause itself is not inferred.
 
-> "You should use App Intents Package when referencing code not compiled into a static library."
-> [wwdc2025-244 24:00]
+So:
 
-That is the case the `includes` list exists for — naming a target across a **dynamic** boundary
-(framework, dynamic library). SwiftPM in Xcode links statically by default, so in a package-based app
-the declarations are inert until some product becomes dynamic.
-
-**Practical consequence: never try to fix "a type is missing from the metadata" by adding or removing
-`includedPackages`.** Check target membership and how the dependency is linked. Keep the per-target
-declarations anyway — they match Apple's documented step, cost nothing, and start carrying weight the
-moment a dependency goes dynamic.
+- **"It works from Xcode and is gone after TestFlight" → look here first.** Run the metadata inspector
+  (`app-intents-testing`) on the app inside the `.xcarchive` you uploaded
+  (`Products/Applications/MyApp.app`): it warns about an `extract.packagedata` with a non-empty `includes`.
+  In the source, `audit` reports it as `app-intents-package-static-link`.
+- **To fix it, delete every `AppIntentsPackage` type**: the one in the package and the one in each target.
+  Keep the `import` and the linking. Then confirm on a TestFlight install.
+- **"A type is missing from the metadata" is a different problem**, and `includedPackages` does not fix it.
+  Check target membership and how the dependency is linked.
+- **When a product does become dynamic**, declare the package there and in each consumer
+  ([templates](templates.md)), then install that build from TestFlight before relying on it. That
+  combination has not been measured here.
 
 ## Will restructuring orphan already-saved shortcuts? (`persistentIdentifier`)
 
@@ -103,7 +94,7 @@ scheme changes.
 
 ## `AppShortcutsProvider` must be in the app target
 
-Intents, entities, enums and queries are aggregated from packages into the app's unified metadata. **`autoShortcuts` is not** — and this is independent of the `includedPackages` question above [measured 2026-07-08; re-confirmed 2026-08-12]:
+Intents, entities, enums and queries are aggregated from packages into the app's unified metadata. **`autoShortcuts` is not** — and this is independent of the `AppIntentsPackage` question above [measured 2026-07-08; re-confirmed 2026-08-12]:
 
 | Key | package `.appintents` | app `MyApp.app/Metadata.appintents` |
 |---|---|---|
@@ -117,7 +108,7 @@ The system reads only the app bundle's unified metadata, so `autoShortcuts: 0` m
 Check it directly with the metadata inspector in `app-intents-testing`:
 
 ```bash
-python3 scripts/inspect_appintents_metadata.py --find MyProject
+python3 ../app-intents-testing/scripts/inspect_appintents_metadata.py --find MyProject
 ```
 
 `audit_intents.py` also catches the placement statically (`shortcuts-provider-placement`).
@@ -128,7 +119,6 @@ Each extension target holds only:
 
 - the `@main` bundle declaration,
 - `Info.plist` / entitlements,
-- its `AppIntentsPackage` declaration,
 - a dependency-registration shim.
 
 Views, view models and intents live in packages so they stay previewable, reusable and testable.
@@ -174,13 +164,15 @@ public enum SharedModelContainer {
     public static func createContainer() throws -> ModelContainer {
         guard let url = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier) else {
-            return try ModelContainer(for: schema)
+            throw ConfigurationError.appGroupUnavailable(appGroupIdentifier)
         }
         let config = ModelConfiguration(schema: schema, url: url.appending(path: "MyApp.store"))
         return try ModelContainer(for: schema, configurations: [config])
     }
 }
 ```
+
+Throw when the container is missing rather than opening a default store: a widget on a different file renders and edits data the app never sees ([templates](templates.md)).
 
 Same for preferences: `UserDefaults(suiteName:)`, never `.standard`. The App Group capability must be added to every target by hand in Xcode. **watchOS is a different device — App Groups do not reach it**; use CloudKit or Watch Connectivity.
 

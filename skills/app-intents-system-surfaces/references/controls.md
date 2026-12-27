@@ -160,7 +160,8 @@ extension TodoCountControl {
             // Throw on failure — `try? … ?? 0` would render a confident lie ("all done").
             try await MainActor.run {
                 let descriptor = FetchDescriptor<TodoItem>(predicate: #Predicate { !$0.isCompleted })
-                return try sharedWidgetModelContainer.mainContext.fetchCount(descriptor)
+                // A fresh context: the extension's long-lived mainContext can return stale rows.
+                return try ModelContext(sharedWidgetModelContainer).fetchCount(descriptor)
             }
         }
     }

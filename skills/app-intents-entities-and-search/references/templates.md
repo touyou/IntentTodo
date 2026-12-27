@@ -209,3 +209,46 @@ extension WatchTodoAppEntity: Transferable { … }
 extension TodoAppEntity: Transferable { … }
 #endif
 ```
+
+## A value Siri's model writes: `@AppEntity(.generable)` (27.3+)
+
+Apple's flight search [Apple: Bringing custom actions and content to Siri; GenerableEntity]. The code is Apple's shape plus the platform guard; it has not been built here.
+
+```swift
+#if !os(watchOS) && !os(tvOS)
+@available(iOS 27.3, macOS 27.3, visionOS 27.3, *)   // omit on a 27.3-only target
+@AppEntity(.generable)
+struct FlightSearch: TransientAppEntity {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Flight Search"
+
+    @Property(title: "Origin", description: "IATA code of the departure airport")
+    var origin: String
+    @Property(title: "Destination", description: "IATA code of the arrival airport")
+    var destination: String
+    @Property(title: "Date", description: "The day to depart")
+    var date: Date
+    @Property(title: "Cabin", description: "The cabin class to search")
+    var cabin: CabinClass                              // an AppEnum
+
+    var displayRepresentation: DisplayRepresentation { "\(origin) → \(destination)" }
+    init() {}
+}
+
+@available(iOS 27.3, macOS 27.3, visionOS 27.3, *)
+@AppIntent(.tool)
+struct SearchFlights: AppIntent {
+    static let title: LocalizedStringResource = "Search Flights"
+    static let description = IntentDescription("Finds flights for a route and date.")
+
+    @Parameter(title: "Search", description: "The route and date to search")
+    var search: FlightSearch
+
+    func perform() async throws -> some ReturnsValue<[FlightEntity]> {
+        .result(value: try await FlightService.search(search))
+    }
+}
+#endif
+```
+
+- The descriptions tell the model what to write, so name the format ("IATA code"), not only the meaning.
+- Tools work only where the Siri AI Developer Preview does. For App Store users, give the same search ordinary parameters (an airport entity, a `Date`) in an intent with an App Shortcut, or open your search screen with `.system.searchInApp`.

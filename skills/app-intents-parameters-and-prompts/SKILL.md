@@ -43,11 +43,11 @@ Consequences:
 **Why this hides so well:** the build is green, the intent still resolves the parameter, and Siri still works if you name the value out loud. Only opening the Shortcuts app shows it — so check the metadata instead:
 
 ```bash
-python3 ../app-intents-testing/scripts/inspect_appintents_metadata.py --find MyProject -v
-# actionConfiguration.actionSummary.wrapper.otherParameterIdentifiers  ← the trailing block
+python3 ../app-intents-testing/scripts/inspect_appintents_metadata.py --find MyProject
+# "parameters missing from parameterSummary"
 ```
 
-Diff that list against the intent's `@Parameter` declarations and the gap is mechanical to find. [measured 2026-08-29 — eleven parameters across two intents were absent from the editor]
+It compares each action's parameters with everything its `actionSummary` mentions. [measured 2026-08-29 — eleven parameters across two intents were absent from the editor]
 
 ## ⚠️ System value types break voice training when used as a `@Parameter`
 

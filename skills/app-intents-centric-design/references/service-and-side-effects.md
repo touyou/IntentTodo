@@ -19,7 +19,7 @@ One `@MainActor final class` per domain, holding the repository. Intents call it
 
 The payoff: the service is unit-testable with a mock repository and no `AppDependencyManager`, and the intent file stays short enough to read in one screen.
 
-Use `container.mainContext`, not a fresh `ModelContext(container)` per call — a new context does not see unsaved state from the other one.
+In the process that writes, use `container.mainContext`, not a fresh `ModelContext(container)` per call — a new context does not see unsaved state from the other one. An extension that only reads is the opposite case: its long-lived `mainContext` can keep returning old rows, so widget timelines and control values open a fresh context (`app-intents-system-surfaces`).
 
 This replaces `MyRouter.shared` / `Dependencies.shared` singletons, which silently break across processes and cannot be substituted in tests. Registration is per process: `app-intents-execution-and-processes`.
 

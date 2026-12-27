@@ -52,7 +52,9 @@ Failures here are almost always silent, so the symptom rarely names the cause.
 | An action worked but a control or widget still shows the old value | reload fan-out | this skill, [side-effects](references/service-and-side-effects.md) |
 | Nothing was said or shown after the action | wrong feedback channel for that caller | `app-intents-ui-and-feedback` |
 | Everything is translated except the intent's own words | intent copy is not auto-extracted | `app-intents-localization` |
-| Siri never calls an action it should (27.3+) | not a tool, a primary-domain schema intent, or metadata the model cannot read | `app-intents-system-surfaces`, then `app-intents-testing` (analyzer) |
+| Siri never calls an action it should (27.3+) | an external TestFlight or App Store build (tools are ignored there), not a tool or a primary-domain schema intent, or metadata the model cannot read | `app-intents-system-surfaces`, then `app-intents-testing` (analyzer) |
+| Works when installed from Xcode, gone from Shortcuts after TestFlight / App Store | `AppIntentsPackage` over a static package | `app-intents-execution-and-processes` (packaging) |
+| Siri shows an item with only a title and subtitle, and you want your own design | no card snippet on the entity (27.3+) | `app-intents-ui-and-feedback` (snippets) |
 | Build is green, feature does not exist | any of the above | `app-intents-testing` |
 
 ## Start at the smallest level that is true for this project
@@ -62,7 +64,7 @@ Three of the eleven rules below exist only because of a second *process*; a one-
 | Level | The project has | Rules that apply |
 |---|---|---|
 | **0** | one app target | all but 4, 6, 10 |
-| **1** | + widget / control / Live Activity | + 4, 6, 10 — the three that cost real work |
+| **1** | + widget / control / Live Activity | + 4, 6, 10 |
 | **2** | + a second platform | + availability guards (`app-intents-execution-and-processes`) |
 | **3** | + Spotlight / schemas / Visual Intelligence | + entity-surface quality (`app-intents-entities-and-search`) |
 
@@ -77,9 +79,9 @@ Eleven rules that are cheap to follow and expensive to discover. **From** is the
 | 1 | 0 | Every user-visible action is an `AppIntent`; UI triggers it with `Button(intent:)` | Logic that lives only in a view model is invisible to Siri, Shortcuts, widgets and controls forever, and out of reach of AppIntentsTesting (`app-intents-testing`) | [actions-and-intents](references/actions-and-intents.md) |
 | 2 | 0 | One action = one intent, regardless of caller | Per-caller clones drift; the entity re-resolves from its `id` before `perform()` anyway | [actions-and-intents](references/actions-and-intents.md) |
 | 3 | 0 | Intents stay thin; a `@MainActor` service owns persistence + side effects | Keeps `perform()` retriable and the logic testable without `AppDependencyManager` | [side-effects](references/service-and-side-effects.md) · audit `swiftdata-in-intent` |
-| 4 | 1 | Register `@Dependency` in **every** process that may execute the intent | Process choice is a heuristic, not a rule; an unregistered dependency traps at runtime with a green build | `app-intents-execution-and-processes` |
+| 4 | 1 | Register `@Dependency` in **every** process that may execute the intent | Process choice is a heuristic, not a rule; an unregistered dependency makes the run fail silently, with a green build | `app-intents-execution-and-processes` |
 | 5 | 0 | `AppShortcutsProvider` lives in the app target, never in a package | `autoShortcuts` is the one key not aggregated from packages: shortcuts silently never register | `app-intents-execution-and-processes` · audit `shortcuts-provider-placement` |
-| 6 | 1 | Declare `AppIntentsPackage` in the package **and** in every consuming target with `includedPackages` | Apple's documented indexing/validation step | `app-intents-execution-and-processes` · audit `app-intents-package-registration` |
+| 6 | 1 | Link the shared intents package statically, with no `AppIntentsPackage` declaration; declare it only for a framework or dynamic library | Static linking merges the metadata by itself, and the declaration has removed an app from Shortcuts and Siri in TestFlight / App Store installs only | `app-intents-execution-and-processes` · audit `app-intents-package-static-link` |
 | 7 | 0 | Never call `intent.perform()` yourself | `@Dependency` is only injected on system dispatch; a manual call is zero-initialised and crashes | `app-intents-ui-and-feedback` · audit `manual-perform` |
 | 8 | 0 | Keep runtime prompts out of in-app/widget `Button(intent:)` paths | From an in-app or widget button they fail with no error UI — *nothing happens* | `app-intents-parameters-and-prompts` · audit `interactive-intent-from-button` |
 | 9 | 0 | Pick the feedback channel from the **caller**, not from the intent | Controls present neither dialog nor snippet; UI buttons present neither | `app-intents-ui-and-feedback` · audit `control-feedback` |
@@ -146,17 +148,18 @@ For a beta SDK or a conflict between a sample and its declaration, use [source v
 
 ## Scripts
 
-Four scripts across these skills. All are standard-library Python and work in any project, whether or not the skills are installed.
+Five scripts across these skills. All are standard-library Python and work in any project, whether or not the skills are installed. Commands are written relative to the skill's own directory: run them from your project root with the script's full path, so that `.` means your project.
 
 | Script | Lives in | Answers |
 |---|---|---|
 | `audit_intents.py` | this skill (`scripts/`) | 24 static rules, which system surfaces the project reaches, and which of the app's actions no intent reaches |
 | `inspect_appintents_metadata.py` | `app-intents-testing` | what the build actually told the system |
+| `dump_query_call_log.py` | `app-intents-testing` | which queries the system called, once the app records them |
 | `inspect_donation_stream.py` | `app-intents-testing` | did a run get donated (simulator only, verification only) |
 | `check_intent_copy_localization.py` | `app-intents-localization` | which intent copy is missing from the String Catalogs |
 
 ```bash
-# 24 static rules: provider placement, package registration, interactive-intent misuse,
+# 24 static rules: provider placement, package linkage, interactive-intent misuse,
 # manual perform(), reload coverage, control feedback, donation placement, Spotlight key
 # collisions, localization keys, locale-sensitive matching, platform guards, test shape…
 python3 scripts/audit_intents.py . --fail-on error

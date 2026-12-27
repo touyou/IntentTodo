@@ -436,39 +436,46 @@ def r_shortcuts_placement(files: list[SwiftFile]) -> Iterable[Finding]:
             )
 
 
-@rule("app-intents-package-registration", "Every target that consumes a shared intents package needs its own AppIntentsPackage with includedPackages")
-def r_package_registration(files: list[SwiftFile]) -> Iterable[Finding]:
-    base_modules: set[str] = set()
-    declaring_targets: set[str] = set()
+def package_is_dynamic(root: str, f: SwiftFile) -> bool:
+    """True when the manifest that owns `f` declares a dynamic library product."""
+    root, d = os.path.abspath(root), os.path.dirname(os.path.abspath(f.abspath))
+    while True:
+        manifest = os.path.join(d, "Package.swift")
+        if os.path.isfile(manifest):
+            text = open(manifest, encoding="utf-8", errors="replace").read()
+            return re.search(r"type\s*:\s*\.dynamic\b", blank_noncode(text)) is not None
+        if d == root or os.path.dirname(d) == d:
+            return False
+        d = os.path.dirname(d)
+
+
+@rule("app-intents-package-static-link", "includedPackages is for dynamically linked code — a static package needs no AppIntentsPackage")
+def r_package_static_link(files: list[SwiftFile]) -> Iterable[Finding]:
+    static_packages: set[str] = set()
     for f in files:
-        for d in f.decls:
-            if "AppIntentsPackage" not in d.conformances:
-                continue
-            declaring_targets.add(f.target)
-            if f.module and "includedPackages" not in f.code:
-                base_modules.add(f.module)
-    if not base_modules:
-        return
-    entry_targets: dict[str, SwiftFile] = {}
-    for f in files:
-        if f.is_package or f.is_test:
+        if not f.is_package or f.is_test:
             continue
-        if re.search(r"^\s*@main\b", f.code, re.M):
-            entry_targets.setdefault(f.target, f)
-    for target, f in sorted(entry_targets.items()):
-        imports_intents = any(
-            g.target == target and any(g.has(rf"^\s*import\s+{m}\b") for m in base_modules)
-            for g in files
-        )
-        if imports_intents and target not in declaring_targets:
+        for d in f.decls:
+            if "AppIntentsPackage" in d.conformances and not package_is_dynamic(os.sep, f):
+                static_packages.add(d.name)
+    if not static_packages:
+        return
+    for f in files:
+        if f.is_test:
+            continue
+        for line, _ in f.find(r"\bincludedPackages\b"):
+            block = "\n".join(f.code_lines[line - 1 : line + 8])
+            named = sorted(n for n in static_packages if re.search(rf"\b{n}\.self\b", block))
+            if not named:
+                continue
             yield Finding(
-                "app-intents-package-registration", "warn", f.path, 1,
-                f"Target '{target}' links {'/'.join(sorted(base_modules))} but declares no AppIntentsPackage.",
-                "Apple's documented step (wwdc2025-244 23:29): register EACH consuming target as an "
-                "AppIntentsPackage with `includedPackages: [YourPackage.self]` so indexing and "
-                "validation cover it. It is required across a dynamic boundary and inert for a "
-                "statically linked package, so do not read this as the cause of missing metadata. "
-                f"See app-intents-execution-and-processes/references/packaging.md",
+                "app-intents-package-static-link", "warn", f.path, line,
+                f"includedPackages names {', '.join(named)}, which is linked statically.",
+                "Static linking already merges the package's metadata, so the declaration adds only "
+                "extract.packagedata. In a shipped app that file kept every intent out of Shortcuts, Siri "
+                "and Spotlight after a TestFlight / App Store install, while installs from Xcode worked. "
+                "Remove the declarations unless the package is a dynamic library or framework. "
+                "See app-intents-execution-and-processes/references/packaging.md",
             )
 
 
@@ -765,6 +772,8 @@ def r_conditional_assert(files: list[SwiftFile]) -> Iterable[Finding]:
             m = re.match(r"(?:\}\s*else\s+)?if\b.*?\b(waitForExistence|exists)\b", s)
             if not m:
                 continue
+            if re.match(r"(?:\}\s*else\s+)?if\s*!", s) and len(re.findall(r"\b(?:waitForExistence|exists)\b", s)) == 1:
+                continue  # `if !x.exists { recover }` acts on absence; it hides no assertion
             window = "\n".join(f.code_lines[i : i + 8])
             if "XCTFail" in window:
                 continue  # the else-branch fails explicitly: that is a real assertion
@@ -996,7 +1005,11 @@ SURFACES: list[tuple[str, str, str, str]] = [
      "userActivity + appEntityIdentifier, or .appEntityIdentifier(forSelectionType:)", "onscreen"),
     ("Visual Intelligence", r"\bIntentValueQuery\b",
      "one IntentValueQuery over SemanticContentDescriptor; entities must be openable", "onscreen"),
-    ("Schema domain", r"@App(?:Intent|Entity|Enum)\s*\(\s*schema\s*:",
+    ("Siri tools (27.3+, Developer Preview)", r"\bToolIntent\b|@AppIntent\s*\(\s*\.tool\b",
+     "ToolIntent on actions no primary-domain schema covers", "siritools"),
+    ("Entity cards in Siri (27.3+)", r"\bSnippetRepresentableEntity\b",
+     "SnippetRepresentableEntity returning a CardSnippet", "snippets"),
+    ("Schema domain", r"@App(?:Intent|Entity|Enum)\s*\((?:\s*\.\w+\s*,)?\s*schema\s*:",
      "adopt a domain that GENUINELY matches; check the tier first", "schema"),
     ("Open semantics", r"\bOpenIntent\b",
      "OpenIntent on the main entity - prerequisite for Spotlight/VI results", "catalog"),
@@ -1036,6 +1049,7 @@ REF_FILES = {
     "onscreen":    "app-intents-system-surfaces/references/visual-intelligence-and-onscreen.md",
     "packaging":   "app-intents-execution-and-processes/references/packaging.md",
     "ui":          "app-intents-ui-and-feedback/references/ui-integration.md",
+    "siritools":   "app-intents-system-surfaces/references/siri-tools-and-app-skills.md",
     "snippets":    "app-intents-ui-and-feedback/references/snippets.md",
     "entities":    "app-intents-entities-and-search/references/entity-surface.md",
     "spotlight":   "app-intents-entities-and-search/references/spotlight.md",

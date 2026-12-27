@@ -25,7 +25,7 @@ Stop at the artifact the person actually needs. A retrofit conversation often en
 
 ## Before the first question
 
-Never open with "what does your app do" if the code can answer it.
+If there is code, let it answer "what does your app do" before you ask. The paths are relative to this skill's directory; run from the project root with the script's full path, so that `.` is the project.
 
 ```bash
 python3 ../app-intents-centric-design/scripts/audit_intents.py . --gap

@@ -1,6 +1,6 @@
 ---
 name: app-intents-testing
-description: Find out whether App Intents actually work, given that they fail with no error at all. Use when the build succeeds but a feature never appears in Shortcuts, Siri or Spotlight, when an action shows up but its parameters or values are missing, when you want automated tests for intents instead of checking by hand, when writing AppIntentsTesting or XCUITest cases for intents, when a test passes but the feature is visibly broken, when you need to see what the build actually told the system, when running the Siri Metadata Analyzer (sirimetadataanalyzer) or SiriEvaluations, or when you are trying to settle a question like "does that surface support this?" without guessing.
+description: Find out whether App Intents actually work, given that they fail with no error at all. Use when the build succeeds but a feature never appears in Shortcuts, Siri or Spotlight, when it works from Xcode and is gone in TestFlight or the App Store, when an action shows up but its parameters or values are missing, when you want automated tests for intents instead of checking by hand, when writing AppIntentsTesting or XCUITest cases for intents, when a test passes but the feature is visibly broken, when you need to see what the build actually told the system, when running the Siri Metadata Analyzer (sirimetadataanalyzer) or SiriEvaluations, or when you are trying to settle a question like "does that surface support this?" without guessing.
 license: MIT
 ---
 
@@ -30,7 +30,7 @@ Assumes the rules in `app-intents-centric-design`.
 - **`xcrun sirimetadataanalyzer <App>.app`** reads the *built* metadata, needs no device, and exits `0` whenever it could run, so count the findings in its JSON. It only looks at intents that are tools (`ToolIntent`, `app-intents-system-surfaces`): **with zero tools it reports a single `SMA109` and checks nothing else**, so a clean run on an app with no tools proves nothing. Run it in the development language too — with `--language ja` the English-only rules are skipped. A finding you decide to keep goes in a `--config` file with a reason, not in a different description. Details: [references/siri-metadata-analyzer.md](references/siri-metadata-analyzer.md).
 - **SiriEvaluations** drives the real Siri on a device (not the simulator) from a Swift Testing target whose deployment target is 27.3: scenarios of `UserTurn`s with `Calls` / `Finds` / `OnScreen` / `Loads` / `SiriResponse` expectations, graded into an evaluation report. It is the first automated route to rung 4. Siri is nondeterministic, so treat one failing paraphrase as a signal, not a verdict [Apple: Xcode 27.3 beta, `siri-evaluations` skill].
 
-Below the ladder sit two static checks that cost nothing:
+Below the ladder sit two static checks that cost nothing (paths are relative to this skill's directory; run from your project root with the script's full path, so that `.` is your project):
 
 ```bash
 python3 ../app-intents-centric-design/scripts/audit_intents.py .              # architectural rules
@@ -42,6 +42,8 @@ python3 scripts/inspect_appintents_metadata.py --find MyProject               # 
 
 **Cover every intent at rung 1.** For each intent, `run()` it and assert on what the system can now see: `result.value`, `entities(identifiers:)`, `suggestedEntities()`, `spotlightQuery(_:)`, and the screen through `XCUIApplication` where navigation is the point. When every action is an intent, the intent list is the app's whole public action surface — the one Siri, Shortcuts, widgets and agents use — so a suite that runs each intent covers what they can do. It is not the in-app `Button(intent:)` path; that one stays a UI test. Service logic and its edge cases stay in fast unit tests, and on watchOS (where `run()` fails) those are the only automated layer.
 
+**The whole ladder has to be climbed once on a distributed build.** For tools of Siri's model that means internal TestFlight; elsewhere the system ignores them. A local build with correct metadata and passing tests does not show that the system reads the app after a TestFlight install: one app passed every rung from Xcode and shipped with no intents at all [measured 2026-09, Intento]. After a change to packaging, linking or signing, install from TestFlight and open the Shortcuts app.
+
 **Before doing anything by hand, ask what could be a test instead.** Manual checks do not catch regressions; tests do. A surprising amount of what looks like it needs a device — entity id resolution, suggestions, Spotlight indexing, transient entity values, onscreen annotations, tri-state parameter clearing — is reachable from AppIntentsTesting.
 
 ## Symptom → rung
@@ -50,6 +52,7 @@ python3 scripts/inspect_appintents_metadata.py --find MyProject               # 
 |---|---|
 | Ordinary action absent from the Shortcuts action list | rung 0 — check `actions`, discoverability and package aggregation |
 | Preconfigured App Shortcut or its phrases absent | rung 0 — check `autoShortcuts`, then SSU assets and phrase routing |
+| Everything works from Xcode, the app is missing from Shortcuts after TestFlight / App Store | the distributed build — look for `extract.packagedata` in it (`app-intents-execution-and-processes`, packaging) |
 | Action present, fields missing | rung 0 — `actionSummary.wrapper` (`app-intents-parameters-and-prompts`) |
 | Shortcuts cannot filter on a value | rung 0 — the entity's property count |
 | Schema conformance seems not to apply | rung 0 — `assistantDefinedSchemas`, and check for two types claiming one schema |

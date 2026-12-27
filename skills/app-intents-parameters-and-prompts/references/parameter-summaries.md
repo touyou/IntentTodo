@@ -39,10 +39,10 @@ Only the last one, or the metadata, tells you.
 ### Verify against the built metadata
 
 ```bash
-python3 ../app-intents-testing/scripts/inspect_appintents_metadata.py --find MyProject -v
+python3 ../app-intents-testing/scripts/inspect_appintents_metadata.py --find MyProject
 ```
 
-Look at `actionConfiguration.actionSummary.wrapper`:
+It lists, per action, the parameters that `parameterSummary` never mentions. To read it yourself, open `extract.actionsdata` at `actionConfiguration.actionSummary.wrapper`:
 
 ```json
 "otherParameterIdentifiers": [

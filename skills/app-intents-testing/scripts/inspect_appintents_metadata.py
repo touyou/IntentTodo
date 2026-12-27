@@ -25,6 +25,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import sys
 from dataclasses import dataclass, field
 
@@ -106,6 +107,35 @@ class Bundle:
                 out.append(name)
         return sorted(out)
 
+    def hidden_parameters(self) -> list[tuple[str, list[str]]]:
+        """(action, parameters its parameterSummary never mentions).
+
+        The summary nests conditional branches, so any mention inside it counts. An action
+        without a summary is skipped: the allowlist only exists once one is written.
+        """
+        out = []
+        for name, a in sorted(self.actions().items()):
+            summary = (a.get("actionConfiguration") or {}).get("actionSummary")
+            if not summary:
+                continue
+            text = json.dumps(summary)
+            hidden = [
+                p["name"] for p in (a.get("parameters") or [])
+                if isinstance(p.get("name"), str)
+                and not re.search(rf"\b{re.escape(p['name'])}\b", text)
+            ]
+            if hidden:
+                out.append((name, hidden))
+        return out
+
+    def package_includes(self) -> list[str]:
+        """Types listed by an `AppIntentsPackage` declaration (mangled names)."""
+        try:
+            with open(os.path.join(os.path.dirname(self.path), "extract.packagedata"), encoding="utf-8") as fh:
+                return json.load(fh).get("includes") or []
+        except (OSError, ValueError, AttributeError):
+            return []
+
     def entity_rows(self) -> list[dict]:
         rows = []
         for name, e in sorted(self.entities().items()):
@@ -115,7 +145,7 @@ class Bundle:
             rows.append({
                 "name": name,
                 "properties": len(e.get("properties") or []),
-                "property_names": [p.get("identifier") for p in (e.get("properties") or [])],
+                "property_names": [p.get("identifier") or "?" for p in (e.get("properties") or [])],
                 "transient": bool(e.get("transient")),
                 "query": e.get("defaultQueryIdentifier"),
                 "system_protocols": protos,
@@ -265,6 +295,15 @@ def run_checks(bundles: list[Bundle]) -> list[Check]:
                 ))
         if not (b.is_app or b.is_appex):
             continue
+        includes = b.package_includes()
+        if includes:
+            checks.append(Check(
+                "warn", b.label,
+                f"extract.packagedata lists {', '.join(map(str, includes))}.",
+                "An AppIntentsPackage declaration put it there. If those packages are linked statically, "
+                "remove the declarations: they add nothing, and a shipped app with them was missing from "
+                "Shortcuts, Siri and Spotlight in TestFlight / App Store installs only.",
+            ))
         for row in b.entity_rows():
             if row["properties"] == 0:
                 checks.append(Check(
@@ -398,6 +437,11 @@ def print_report(bundles: list[Bundle], checks: list[Check], verbose: bool) -> N
             names = ", ".join(row["property_names"][:6])
             more = "…" if len(row["property_names"]) > 6 else ""
             print(f"     {row['name']}: {row['properties']} props ({names}{more}){suffix}")
+        hidden = b.hidden_parameters()
+        if hidden:
+            print("   parameters missing from parameterSummary (not editable in Shortcuts):")
+            for name, params in hidden:
+                print(f"     {name}: {', '.join(params)}")
         if b.auto_shortcuts():
             print("   app shortcuts:")
             for s in b.auto_shortcuts():
@@ -468,6 +512,7 @@ def main(argv: list[str]) -> int:
                         {"kind": k, "type": n, "schema": s} for k, n, s in b.schemas()
                     ],
                     "not_discoverable": b.not_discoverable(),
+                    "hidden_parameters": dict(b.hidden_parameters()),
                     "modules": b.modules(),
                 }
                 for b in bundles

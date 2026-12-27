@@ -6,12 +6,12 @@ The expensive rules exist because of a *second process* or a *second platform*. 
 
 | Level | You have | New constraints | Verify with |
 |---|---|---|---|
-| **0** | one app target, no packages | rules 1, 2, 3, 5, 7, 8, 9 | Shortcuts app |
+| **0** | one app target, no packages | rules 1, 2, 3, 5, 7, 8, 9, 11 | Shortcuts app |
 | **1** | + widget / control / Live Activity | + rules 4, 6, 10 — packaging, per-process registration, reload fan-out | + metadata inspector, AppIntentsTesting |
 | **2** | + a second platform | availability guards (`app-intents-execution-and-processes`) | + one build per destination |
 | **3** | + system understanding (Spotlight, schemas, Visual Intelligence) | entity surface quality (`app-intents-entities-and-search`) | + Spotlight, Siri by hand |
 
-Rule numbers refer to the non-negotiables table in `SKILL.md`. Level 0 already owes seven of the eleven, but six of them are free if the first intent is written the way this file shows — the three that arrive with the first extension are the ones that take real work.
+Rule numbers refer to the non-negotiables table in `SKILL.md`. Level 0 already owes eight of the eleven, but most of them are free if the first intent is written the way this file shows — the three that arrive with the first extension are the ones that take real work.
 
 ## Level 0 — one action, reachable from outside the app
 
@@ -108,8 +108,8 @@ Adding one widget, control or Live Activity changes the architecture, because a 
 
 What you now owe:
 
-1. **Move intents, entities and the service into a Swift package** so the app and the extension share one definition. Declare `AppIntentsPackage` in the package and, with `includedPackages`, in every consuming target — rule 6.
-2. **Register dependencies in the extension's entry point too** (`WidgetBundle.init()`), or pin the intent with `allowedExecutionTargets` — rule 4. Process choice is a heuristic, and the failure is a runtime trap on a green build.
+1. **Move intents, entities and the service into a Swift package** so the app and the extension share one definition. Keep it statically linked, which is the default, and declare no `AppIntentsPackage` — rule 6.
+2. **Register dependencies in the extension's entry point too** (`WidgetBundle.init()`), or pin the intent with `allowedExecutionTargets` — rule 4. Process choice is a heuristic, and the run fails silently on a green build.
 3. **Reload timelines *and* controls from the service's `defer`** — rule 10 ([service-and-side-effects](service-and-side-effects.md)).
 4. **One App Group store**, or the widget renders a different database than the app.
 5. **Rule 9 grows teeth**: controls show neither dialog nor snippet, so failure needs a notification or nothing distinguishes it from "nothing happened".
@@ -119,7 +119,7 @@ Items 1, 2 and 4 are in `app-intents-execution-and-processes`; 5 and 6 in `app-i
 
 Pick the *one* surface where your action is genuinely wanted — `app-intents-system-surfaces` maps action shapes to surfaces. Shipping one good control beats three widgets nobody adds.
 
-**Exit criterion:** the metadata inspector shows the intent in both bundles, the surface updates after a mutation from a *different* caller, and an AppIntentsTesting case covers id resolution.
+**Exit criterion:** the metadata inspector shows the intent in both bundles, a TestFlight install still lists the actions in Shortcuts, the surface updates after a mutation from a *different* caller, and an AppIntentsTesting case covers id resolution.
 
 ## Level 2 — a second platform
 

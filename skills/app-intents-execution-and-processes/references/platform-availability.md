@@ -1,6 +1,6 @@
 # Platform and availability
 
-One intent surface, five platforms. This is where the surface area for OS-specific failures lives.
+One intent surface, every Apple platform. This is where the surface area for OS-specific failures lives.
 
 ## Availability matrix
 
@@ -12,9 +12,12 @@ This table combines SDK availability and previously measured build behaviour. Th
 | `TargetContentProvidingIntent` / `onAppIntentExecution` | ✅ | ❌ | ❌ | ✅ | `#if os(iOS) \|\| os(visionOS)` |
 | `UISceneAppIntent` (`_AppIntents_UIKit`) | ✅ | ❌ (no framework) | ❌ (framework, no type) | ✅ | `#if canImport(_AppIntents_UIKit) && !os(watchOS)` |
 | `@Property(indexingKey:)` | ✅ 18.4+ | ✅ 15.4+ | ❌ | ✅ 2.4+ | `#if os(iOS) \|\| os(macOS) \|\| os(visionOS)` |
-| **App Schema — all 23 domains** | ✅ (iOS 27+ for `.reminders`) | ✅ | ❌ | ✅ (except `.assistant`, `.visualIntelligence`) | distinct type names, not `#if` on one name |
+| **App Schema — every domain** (`video` is iOS / tvOS / visionOS 27.3+) | ✅ (iOS 27+ for `.reminders`) | ✅ | ❌ | ✅ (except `.assistant`, `.visualIntelligence`) | distinct type names, not `#if` on one name |
 | `VisualIntelligence` | ✅ device; ❌ **simulator** | ✅ | ❌ | ❌ (framework present on device SDK!) | `#if canImport(VisualIntelligence) && !os(visionOS)` |
 | `CoreSpotlight` | ✅ | ✅ | ❌ | ✅ | `#if canImport(CoreSpotlight)` |
+| `ToolIntent` / `@AppIntent(.tool)` | ✅ 27.3+ | ✅ 27.3+ | ❌ | ✅ 27.3+ | `#if !os(watchOS) && !os(tvOS)` + `@available` |
+| `GenerableEntity` / `@AppEntity(.generable)` | ✅ 27.3+ | ✅ 27.3+ | ❌ | ✅ 27.3+ | as `ToolIntent`, which is what takes one |
+| `SnippetRepresentableEntity` / `CardSnippet` | ✅ 27.3+ | ✅ 27.3+ | ✅ 27.3+ | ✅ 27.3+ | `@available` |
 | `ActivityKit` / Live Activities | ✅ | ❌ | ❌ | ❌ | `#if os(iOS)` |
 | `ControlCenter.reloadAllControls()` | ✅ | ✅ | ✅ | ❌ | `#if !os(visionOS)` |
 | `Button(role:intent:)` | ✅ | ✅ | ❌ | ✅ | drop `role:` on watchOS |
@@ -41,7 +44,7 @@ Rules:
 
 ## watchOS
 
-- **No App Schema, in any domain.** All 23 are `@available(watchOS, unavailable)` — this is not a `.reminders` quirk and changing domain does not help. The reason is the feature's scope: "The new Siri AI is available on iPhone, iPad, Mac, and visionOS" [Apple: WWDC 2026 Apple Intelligence Group Lab 35:34], and App Schema is how you hand vocabulary to that Siri. The `.assistant` and `.visualIntelligence` gaps follow the same line exactly.
+- **No App Schema, in any domain.** All of them are `@available(watchOS, unavailable)` — this is not a `.reminders` quirk and changing domain does not help. The reason is the feature's scope: "The new Siri AI is available on iPhone, iPad, Mac, and visionOS" [Apple: WWDC 2026 Apple Intelligence Group Lab 35:34], and App Schema is how you hand vocabulary to that Siri. The `.assistant` and `.visualIntelligence` gaps follow the same line exactly.
   - **The fix is a differently *named* type, not `#if` around one name.** A same-named watch twin silently deletes the iOS entity's schema and properties from the shipping metadata. Full mechanism in `app-intents-entities-and-search`.
   - A macro-annotated declaration **cannot be split with `#if`** between the attribute and the body (`Expected '}' in struct`), so the type gets written twice either way.
   - Intents that only make sense with a schema (an in-app search intent, say) can be excluded wholesale with `#if !os(watchOS)`. No functionality is lost: watchOS does not route those experiences.

@@ -16,11 +16,11 @@ Claude Code / Codex / Gemini CLI / GitHub Copilot / Cursor で同じファイル
 |---|---|
 | **app-intents-centric-design** | アプリの機能を Siri / ショートカットから使えるようにしたい。既存アプリに後付けしたい。何を Intent にすべきか。設計をレビューしてほしい |
 | **app-intents-design-session** | 何を Intent にすべきか一緒に考えてほしい / 既存の App Intents を棚卸ししたい / 画面ベースの機能一覧をアクションに落としたい / どのアクションにウィジェットやコントロールを与えるか / 名前と Siri の言い回しを決めたい |
-| **app-intents-system-surfaces** | ウィジェットにボタンを付けたい / コントロールセンターに出したい / Dynamic Island / Apple Watch / Action ボタン / カメラで検索 / 集中モード。「どこに出すべき？」 |
-| **app-intents-execution-and-processes** | ウィジェットのボタンが動かない / `Failed to retrieve dependency` / アプリが勝手に開く・開かない / パッケージに置いたら Shortcuts に出ない / 複数プラットフォーム対応 |
-| **app-intents-ui-and-feedback** | アプリ内ボタンから実行したい / 押しても何も起きない / 確認ダイアログが出ない / 実行後に画面遷移したい / Siri に喋らせたい / 通知が来ない |
+| **app-intents-system-surfaces** | ウィジェットにボタンを付けたい / コントロールセンターに出したい / Dynamic Island / Apple Watch / Action ボタン / カメラで検索 / 集中モード。「どこに出すべき？」 / Siri に自前の操作を呼ばせたい（`ToolIntent`）/ 購入や削除を Siri に任せてよいか / アプリの Siri 用スキル（`Skills.skillsbundle`） |
+| **app-intents-execution-and-processes** | ウィジェットのボタンが動かない / `Failed to retrieve dependency` / アプリが勝手に開く・開かない / パッケージに置いたら Shortcuts に出ない / TestFlight・App Store で入れたときだけ Shortcuts から消える / 複数プラットフォーム対応 |
+| **app-intents-ui-and-feedback** | アプリ内ボタンから実行したい / 押しても何も起きない / 確認ダイアログが出ない / 実行後に画面遷移したい / Siri に喋らせたい / Siri が見せるカードを自分のデザインにしたい（`CardSnippet`）/ 通知が来ない |
 | **app-intents-parameters-and-prompts** | パラメータを追加したい / Shortcuts の編集画面にパラメータが出ない / ユーザーに選ばせたい・確認を取りたい / 値を空にできない / 場所や写真をパラメータにしたい |
-| **app-intents-entities-and-search** | データを Entity にしたい / Shortcuts が値を読めない・絞り込めない / Spotlight に出したい / Siri の読み上げが変 / 大量データ / App Schema（reminders 等）に適合したい |
+| **app-intents-entities-and-search** | データを Entity にしたい / Shortcuts が値を読めない・絞り込めない / Spotlight に出したい / Siri の読み上げが変 / 大量データ / App Schema（reminders 等）に適合したい / Siri に見せる前に認証を求めたい |
 | **app-intents-testing** | ちゃんと動いているか確かめたい / ビルドは緑なのに機能が存在しない / テストを書きたい / テストは緑なのに壊れている |
 | **app-intents-localization** | 多言語対応したい / Intent の文言だけ英語のまま / String Catalog に出てこない / Siri のフレーズを訳したい / 訳文に英語が混じる |
 
@@ -31,7 +31,10 @@ Claude Code / Codex / Gemini CLI / GitHub Copilot / Cursor で同じファイル
 検証ベースは **iOS 27 / Xcode 27 RC（27A266a）で実行して測ったもの**。
 宣言（`[Apple SDK]`）については **Xcode 27.2 正式版（27B52）の swiftinterface まで再確認済み**で、
 27.2 で増えたもの（`caseDisplayRepresentations` の既定実装 / `@UnionValue` の `default:`・`size:` /
-`ValueRepresentation` の `init(importing:)`）は該当箇所に注記してある。記述には根拠ラベル
+`ValueRepresentation` の `init(importing:)`）は該当箇所に注記してある。
+**Siri のツール（27.3）は Xcode 27.3 beta（27C5020n）と RC（27C47）でビルド・メタデータ・アナライザまで測った**
+（実機の Siri から呼ばれるところは未確認）。`CardSnippet` と App Schema の領域の表は Apple の資料を
+2026-12-27 に読んだもので、実行はしていない。記述には根拠ラベル
 （`[Apple]` / `[Apple SDK]` / `[measured]` / `[inferred]`）が付いているので、SDK が上がったら `[measured]` を
 優先的に再確認すればよい。
 
@@ -45,8 +48,8 @@ skills/
 ├── app-intents-centric-design/          # 入口: 11 ルール・レベル判定・症状の振り分け
 │   ├── SKILL.md
 │   ├── scripts/audit_intents.py         # 24 ルールの静的監査 + サーフェス到達状況
-│   └── references/{adoption-levels, actions-and-intents,
-│                   service-and-side-effects, templates}.md
+│   └── references/{adoption-levels, actions-and-intents, service-and-side-effects,
+│                   source-verification, templates}.md
 ├── app-intents-design-session/             # 対話でユースケース → Intent 集合を導く進行役
 │   └── references/{interview, gap-analysis, artifacts}.md
 ├── app-intents-system-surfaces/
@@ -97,7 +100,7 @@ python3 app-intents-testing/scripts/inspect_appintents_metadata.py --find MyProj
 python3 app-intents-testing/scripts/inspect_appintents_metadata.py path/to/MyApp.app -v
 
 # Intent コピーが catalog から漏れていないか（ビルド後）
-python3 app-intents-localization/scripts/check_intent_copy_localization.py
+python3 app-intents-localization/scripts/check_intent_copy_localization.py --name MyApp --catalog MyApp/Localizable.xcstrings
 
 # システムが query を呼んだ記録（アプリ側に QueryCallLog 相当を入れてから。DEBUG 限定）
 python3 app-intents-testing/scripts/dump_query_call_log.py --group group.com.example.App --empty-only

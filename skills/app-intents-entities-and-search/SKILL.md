@@ -1,6 +1,6 @@
 ---
 name: app-intents-entities-and-search
-description: Model your app's content so the system can find it, refer to it and understand what it is. Use when turning your data into something Siri and Shortcuts can act on, when the Shortcuts app cannot filter or read your values, when a parameter picker or "Find X where…" action is empty, when you want your content to appear in Spotlight or in meaning-based search, when Siri reads a value aloud badly or fails to match what someone typed, when handling hundreds or thousands of items in one action, when sharing content with other apps or across devices, or when you want Siri to understand your app by category — reminders, notes, mail, media and the other App Schema domains — rather than by the words you happened to choose.
+description: Model your app's content so the system can find it, refer to it and understand what it is. Use when turning your data into something Siri and Shortcuts can act on, when the Shortcuts app cannot filter or read your values, when a parameter picker or "Find X where…" action is empty, when you want your content to appear in Spotlight or in meaning-based search, when Siri reads a value aloud badly or fails to match what someone typed, when handling hundreds or thousands of items in one action, when Siri should build a value from what the person said (a flight search, a time window), when an entity holds data that needs Face ID or must stay hidden from Siri, when sharing content with other apps or across devices, or when you want Siri to understand your app by category — reminders, notes, mail, media and the other App Schema domains — rather than by the words you happened to choose.
 license: MIT
 ---
 
@@ -54,7 +54,7 @@ Details, `displayRepresentation` rules and query choice: [entity-surface](refere
 | `EnumerableEntityQuery` | `allEntities()` — the full list in the Shortcuts picker | loads everything; wrong for large stores |
 | `EntityPropertyQuery` | "Find X where…" with `properties` / `sortingOptions` / `comparators` | you execute the predicate; the framework only parses it [Apple] |
 | `IndexedEntityQuery` | system-driven Spotlight reindex | [spotlight](references/spotlight.md) |
-| `IntentValueQuery` | Visual Intelligence input; may return a `@UnionValue`, *can* use `@Dependency` | `app-intents-system-surfaces` |
+| `IntentValueQuery` | the system hands over a value to match (a camera image, a `video` request); may return a `@UnionValue`, *can* use `@Dependency` | `app-intents-system-surfaces` |
 
 Three things that go wrong here:
 
@@ -70,7 +70,7 @@ Queries *can* use `@Dependency`; entities cannot (`app-intents-execution-and-pro
 
 ## App Schema in one paragraph
 
-A schema is how you stop relying on your own wording: Siri knows the action *is* "create a reminder" and can route sentences you never thought of. Three tiers (full Siri understanding / Shortcuts-only / single-purpose), three all-or-nothing domain groups, and one hard platform fact: **App Schema does not exist on watchOS or tvOS in any domain**, and the watch workaround has a trap that silently deletes properties from your iOS metadata. Details: [schema-domains](references/schema-domains.md).
+A schema is how you stop relying on your own wording: Siri knows the action *is* "create a reminder" and can route sentences you never thought of. Three tiers (full Siri understanding / Shortcuts-only / single-purpose), use-case groups that have to be adopted whole, and one hard platform fact: **App Schema does not exist on watchOS in any domain** (on tvOS only `video`, from 27.3), and the watch workaround has a trap that silently deletes properties from your iOS metadata. Details: [schema-domains](references/schema-domains.md).
 
 ## What Siri's model reads from an entity (27.3+)
 
@@ -78,8 +78,9 @@ When an entity is a tool's parameter or result, Siri's model reads its `displayR
 
 - **`@Property(title:description:authenticationPolicy:visibility:)`** (and the same on `@ComputedProperty` / `@DeferredProperty`) arrive in 27.3 on every platform. `visibility: .internal` keeps a property for the app and its extensions only; never combine it with `indexingKey:`.
 - **None of these arguments build on an entity that also ships before 27.3**, because a stored property cannot be marked newer than its type: `'init(title:description:authenticationPolicy:visibility:)' is only available in iOS 27.3 or newer`. Until the deployment target reaches 27.3, make titles carry the meaning ("Closing Time (Local)"), spell formats out in the tool parameter's description, and do not expose a sensitive property you cannot yet hide. The analyzer keeps reporting `SMA203` for these; that is expected, not a regression.
-- **`@AppEntity(.generable)`** (`GenerableEntity: TransientAppEntity`) is for a plain value the model writes from the request and a tool acts on, such as a plan, a draft or a time window. Every property must be a value type, an `AppEnum` or another generable entity; an app-owned entity inside one is a build error that stops the target's metadata export. Move it to its own intent parameter. Not for search criteria, and not for anything the app stores.
-- `AppEntity` also gained `static var authenticationPolicy` in 27.3, with a default implementation.
+- **`@AppEntity(.generable)`** (`GenerableEntity: TransientAppEntity`) is for a plain value the model writes from the request and a tool acts on, such as a plan, a draft or a time window. Every property must be a value type, an `AppEnum` or another generable entity; an app-owned entity inside one is a build error that stops the target's metadata export. Move it to its own intent parameter. Apple's own example is search criteria: a `FlightSearch` with origin, destination, date and cabin, passed to a tool that queries the airline's server [Apple: GenerableEntity]. Code and gating: [templates](references/templates.md). For an item the app already stores, use the entity itself and let Siri find it.
+- **Private data** can ask for authentication before Siri shows it: `static let authenticationPolicy` on the entity, or `authenticationPolicy:` on one property (both 27.3). Whether an entity that also ships before 27.3 can carry the static one has not been built here; until you have, keep the value off the entity and return it from an intent of its own. `.requiresAuthentication` asks that the person is authenticated and `.requiresLocalDeviceAuthentication` that this device is unlocked, so neither promises a fresh Face ID scan on an unlocked phone; a value that needs one belongs in the app behind LocalAuthentication [inferred]. The property's policy covers Siri's own responses only; an intent that returns the value sets its own `authenticationPolicy`, which works on every release [Apple: Bringing custom actions and content to Siri].
+- **How the item looks** when Siri shows it is a card snippet on the entity (`SnippetRepresentableEntity`): `app-intents-ui-and-feedback`, snippets.
 
 ## Fast decisions
 
@@ -103,6 +104,6 @@ When an entity is a tool's parameter or result, Siri's model reads its `displayR
 | [entity-surface](references/entity-surface.md) | minimal surface, `displayRepresentation` as display + speech + match input, `AppEnum`, queries in full, naming |
 | [property-macros](references/property-macros.md) | `@Property` / `@ComputedProperty` / `@DeferredProperty`, the `Hashable` breakage, the ambient store |
 | [spotlight](references/spotlight.md) | `IndexedEntity`, `indexingKey:` vs `attributeSet` and the collision, incremental indexing, client-state batching, forcing a reindex |
-| [schema-domains](references/schema-domains.md) | the three tiers, all-or-nothing groups, adoption procedure, the watchOS absence and the type-name collision that deletes metadata |
+| [schema-domains](references/schema-domains.md) | the three tiers, use-case groups, adoption procedure, the watchOS absence and the type-name collision that deletes metadata |
 | [entity-shapes-and-scale](references/entity-shapes-and-scale.md) | `TransientAppEntity`, `SyncableEntity`, `@UnionValue`, `Transferable`, `EntityCollection` / `LongRunningIntent` / `CancellableIntent` |
 | [templates](references/templates.md) | entity + query, transient entity, union value, bulk intent |

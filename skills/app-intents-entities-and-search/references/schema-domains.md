@@ -12,19 +12,27 @@ Not every domain buys Siri understanding. Check the tier before promising anythi
 
 | Tier | What adoption buys | Domains |
 |---|---|---|
-| **Apple Intelligence + Siri** | Siri understands the concept; phrases are the system's, not yours | mail, messages, clock, calendar, reminders, notes, photos, maps, camera, audio, phone, files, system (open / search / searchInApp) |
-| **Shortcuts only** | actions appear in the Shortcuts app with a standard shape — **not** discoverable by Apple Intelligence and Siri | books, browser, journaling, presentation, reader, spreadsheet, whiteboard, word processor |
+| **Primary** (Apple Intelligence + Siri) | Siri understands the concept; phrases are the system's, not yours | audio, calendar, camera, clock, mail, maps, messages, notes, phone, photos, reminders, system (open / search / searchInApp), video (27.3+) |
+| **Shortcuts only** | actions appear in the Shortcuts app with a standard shape — **not** discoverable by Apple Intelligence and Siri. A tool can add Siri where the preview is active (`app-intents-system-surfaces`) | books, browser, files, journaling, presentation, reader, spreadsheet, whiteboard, word processor |
 | **Single-purpose** | integrates one specific system surface outside Siri | visual intelligence (camera results), assistant (Japan side-button conversational apps) |
 
-[Apple: app-schema-domains — the Shortcuts-only tier is stated explicitly: "Schemas in these domains work with the Shortcuts app but don't make your conforming types discoverable by Apple Intelligence and Siri"]
+[Apple: app-schema-domains, checked 2026-12-27 — the Shortcuts-only tier is stated explicitly: "Schemas in these domains work with the Shortcuts app but don't make your conforming types discoverable by Apple Intelligence and Siri"]
 
-That table is what the SDK docs listed on 2026-08-21, and domains are added every cycle. **Re-derive it with `DocumentationSearch` on `app-schema-domains` before telling anyone a domain does not exist.**
+Domains are added every cycle, and one can move between tiers. **Re-derive the table with `DocumentationSearch` on `app-schema-domains` before telling anyone a domain does not exist.** `video` is documented for iOS, tvOS and visionOS on its API pages, while the iOS 27.3 release notes also name macOS; build for macOS before promising it there.
 
-## All-or-nothing domains
+## Use-case groups: adopt the whole group
 
-**mail, clock, messages** require every schema in the group once you adopt one. Xcode validates this at build time. [Apple]
+Some schemas form a **use-case group**, and Siri needs every schema in the group: "To integrate your app with Apple Intelligence and bring it to Siri AI, adopt all the schemas in a group." Xcode reports a build **warning** for each one missing [Apple]. The group is the unit, not the domain:
 
-Consequence for planning: these three are not incremental. Do not adopt `.messages.sendMessage` "to try it" — budget the whole group or none of it. Every other domain can be adopted one schema at a time.
+| Domain | Groups |
+|---|---|
+| mail | composing, forwarding, replying — three separate groups |
+| messages | sending: `draftMessage` + `sendMessage` |
+| clock | alarms: `updateAlarm` + `dismissAlarm` |
+| video | playback: `playContent` + an `IntentValueQuery` that finds the content (the same protocol as the camera query, with a different input) |
+| audio, maps | listed by Apple as having groups; read the domain page |
+
+So `.messages.sendMessage` on its own "to try it" is not enough for Siri, but composing mail can ship without replying. Schemas outside a group can be adopted one at a time.
 
 ## Procedure
 
@@ -41,13 +49,13 @@ Consequence for planning: these three are not incremental. Do not adopt `.messag
 |---|---|
 | generates | the schema conformance, required properties' `@Property`, `typeDisplayRepresentation` (delete your hand-written one) |
 | does **not** generate | `Hashable` / `Equatable`, your query, your `perform()`, an initialiser |
-| cannot be split with `#if` | a macro-annotated declaration cannot have `#if` between the attribute and the body — you write the whole type twice [measured] |
+| `#if` around the macro line | works for an **intent**: `#if !os(watchOS)` / `@AppIntent(schema: …)` / `#endif` above one `struct` [measured, Xcode 27]. An **entity or enum** needs a second type with its own name on watchOS, for the reason below |
 
 "The generated init clashes with mine" is a common worry and not a real one: the macro adds conformances, not initialisers.
 
-## ⚠️ watchOS / tvOS have no App Schema, and the workaround has a trap
+## ⚠️ watchOS has no App Schema, and the workaround has a trap
 
-**All 23 domains are `@available(watchOS, unavailable)` / `@available(tvOS, unavailable)`.** Not a `.reminders` quirk — every domain, no exceptions, confirmed by scanning the SDK swiftinterfaces for iPhoneOS / MacOSX / WatchOS / AppleTVOS / XROS [measured, Xcode 27 beta 6]. `.assistant` is iOS-only and `.visualIntelligence` also excludes visionOS.
+**Every domain is `@available(watchOS, unavailable)`**, and every domain but `video` (27.3+) is unavailable on tvOS too. Not a `.reminders` quirk: the 23 domains of the 27.0 SDK were confirmed by scanning the SDK swiftinterfaces for iPhoneOS / MacOSX / WatchOS / AppleTVOS / XROS [measured, Xcode 27 beta 6]. `.assistant` is iOS-only and `.visualIntelligence` also excludes visionOS.
 
 The reason is the feature's scope, not an oversight:
 

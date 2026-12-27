@@ -30,7 +30,7 @@ Conforming to one of these tells the system *what kind of action* it is, which i
 | Protocol | Meaning | Note |
 |---|---|---|
 | `OpenIntent` | open the associated entity | prerequisite for Spotlight results and Visual Intelligence results; `var target: Target where Target: AppEntity`, use `.foreground(.immediate)` |
-| `DeleteIntent` (`: SystemIntent`) | delete entities | takes an **array**; a single-entity delete cannot conform — make a separate bulk intent |
+| `DeleteIntent` (`: SystemIntent`) | delete entities | takes an **array**; a single-entity delete cannot conform — make a separate bulk intent. From 27.3 it can declare `target` instead, as a `Set` or an `EntityCollection` [Apple] |
 | `SetValueIntent` | set a value absolutely | what `ControlWidgetToggle` requires |
 | `ShowInAppSearchResultsIntent` | take the person to search results, with `StringSearchScope` | pairs with the `.system.searchInApp` schema |
 | `AudioPlaybackIntent` / `AudioStartingIntent` / `AudioRecordingIntent` | this action changes audio state | the system avoids interrupting with dialogue |
@@ -53,7 +53,8 @@ All of them are `SystemIntent` refinements — conform directly, no schema macro
 | `FileEntity` | the entity *is* a document or file | before hand-rolling a path-carrying entity |
 | `IndexedEntity` | should be findable in Spotlight | index incrementally on mutation |
 | `SyncableEntity` | the same object across a person's devices | free if `id` is already stable |
-| `OwnershipProvidingEntity` | shared / owned content where the system should know who owns it | not exercised here |
+| `OwnershipProvidingEntity` | shared or public content | the system adds that context when it asks to confirm a destructive or sensitive action [Apple]; not exercised here |
+| `SnippetRepresentableEntity` | the item should have its own card in Siri (27.3+) | `app-intents-ui-and-feedback`, snippets |
 | `@UnionValue` enum | one value that may be several entity types | required for a multi-type value query |
 
 Details in `app-intents-entities-and-search`.
@@ -70,7 +71,7 @@ A shortcut for the first pass. One row is usually enough to start.
 | Document / notes editor | `FileEntity` / document entity + `OpenIntent` | Spotlight index, then a Shortcuts-tier domain |
 | Utility with one switch | control (`SetValueIntent`) | `UniqueAppEntity` for its settings |
 | Content library / catalogue | Spotlight index + `OpenIntent` | `EntityPropertyQuery` for "Find X where…" |
-| Communication | the `.messages` / `.mail` domain — **all-or-nothing** | onscreen entities |
+| Communication | the `.messages` / `.mail` domain — adopt a whole use-case group (`app-intents-entities-and-search`) | onscreen entities |
 
 ## When a surface is not in this file
 

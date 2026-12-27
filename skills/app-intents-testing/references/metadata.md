@@ -26,8 +26,11 @@ print({k:len(v) for k,v in d.items() if isinstance(v,(list,dict))})"
 | an entity's schema/properties disappeared after adding a platform | compare per-target inputs: a same-named fallback can replace the earlier entry wholesale, leaving only one merged type (`app-intents-entities-and-search`) |
 | `actionSummary.wrapper.otherParameterIdentifiers` shorter than the `@Parameter` list | inspect the full summary, including inline parameters and conditional branches; the trailing-block count alone is not the full allowlist (`app-intents-parameters-and-prompts`) |
 | an action present in the package bundle but missing from the app bundle | target membership, or the dependency is linked dynamically without an `includedPackages` entry. A statically linked dependency merges with no declaration at all, so adding `includedPackages` is not the fix by itself (`app-intents-execution-and-processes`) |
+| `extract.packagedata` with a non-empty `includes` in an app whose packages are linked statically | an `AppIntentsPackage` declaration that can hide the whole app from Shortcuts and Siri once it is distributed (`app-intents-execution-and-processes`, packaging) |
 | a value type printed as a dotted system entity name (`GeoToolbox.PlaceDescriptorEntity`) | fine on an entity `@Property`; on an App-Shortcut-registered intent's `@Parameter` it breaks SSU training |
 | `com.apple.appintents.entity.Syncable` next to an entity | `SyncableEntity` landed |
+
+**Correct metadata in a local build is not proof for the distributed one.** Repeat the reading, and open the Shortcuts app, on a TestFlight install.
 
 None of these break the build, produce a warning, or show up in `XcodeRefreshCodeIssuesInFile`.
 

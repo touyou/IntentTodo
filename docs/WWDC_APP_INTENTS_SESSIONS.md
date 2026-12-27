@@ -459,12 +459,14 @@ WWDC のセッションではなく、27.3 beta と同時に出た開発者プ�
 | `xcrun sirimetadataanalyzer` | ビルド済みメタデータを Siri のモデルが読める形か静的に検査（SMA1xx〜7xx）。27.3 のツールチェーンにだけある |
 | `SiriEvaluations` | Swift Testing から実機の Siri にシナリオを発話させ、Intent 呼び出し・entity・skill・返答を採点（実機のみ、テストターゲットは 27.3 以上） |
 
-### SDK にあるが説明が無いもの（27.3 beta）
+### SDK にあり、Xcode 27.3 beta のスキルに説明が無かったもの
+
+`SnippetRepresentableEntity` と video ドメインは、12 月の [App Intents updates](https://developer.apple.com/documentation/updates/appintents) で説明が出た（2026-12-27 確認）。
 
 | API | 概要 |
 |-----|------|
 | `@AppIntent(schema: .video.*)` / `@AppEntity(schema: .video.*)` / `@AppEnum(schema: .video.*)` | 新しい video ドメイン（addToWatchList / removeFromWatchList / playContent / playTrailer、movie / tvShow / tvSeason / tvEpisode / freeformVideo / image / contentCreator / person、videoContentType / imageType / personRole）。iOS / tvOS / visionOS 27.3、macOS 不可 |
-| `SnippetRepresentableEntity` / `EntitySnippetContent` / `EntitySnippetContentBuilder` | entity 単位で標準スニペットを宣言する仕組みと見られる |
+| `SnippetRepresentableEntity` / `EntitySnippetContent` / `EntitySnippetContentBuilder` | entity にカード（`CardSnippet`）を持たせる。Siri の返答や会話の履歴で、既定の `DisplayRepresentation` の代わりに出る。27.3、全プラットフォーム。[Presenting an entity as a card snippet](https://developer.apple.com/documentation/appintents/presenting-an-entity-as-a-card-snippet) |
 | `DeleteIntent.Target`（`AppEntityCollectionValue` = `Array` / `Set` / `EntityCollection`） | 削除対象をコレクション型で受ける。`entities` は既定実装に移った |
 | `EntityCollectionSearchCriteria<Entity>` | `EntityCollection` を `SearchCriteria` として渡す。宣言は 27.3 SDK からだが可用性は anyAppleOS 27.0 |
 

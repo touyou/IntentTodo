@@ -1,6 +1,6 @@
 ---
 name: app-intents-ui-and-feedback
-description: Run App Intents from your own app's UI and tell the person what happened. Use when wiring a SwiftUI button to an intent, when tapping a button does nothing at all and no error appears, when a confirmation prompt never shows up, when you want an intent to navigate somewhere or open a specific screen (including from a cold launch), when you need Siri to say something back or read a result aloud, when you want to show a small interactive result view, when a notification never arrives, or when an action clearly succeeded but nothing visible changed on screen or in Control Center.
+description: Run App Intents from your own app's UI and tell the person what happened. Use when wiring a SwiftUI button to an intent, when tapping a button does nothing at all and no error appears, when a confirmation prompt never shows up, when you want an intent to navigate somewhere or open a specific screen (including from a cold launch), when you need Siri to say something back or read a result aloud, when you want to show a small interactive result view (a snippet), when you want to design the card Siri shows for one of your items (CardSnippet, 27.3+), when a notification never arrives, or when an action clearly succeeded but nothing visible changed on screen or in Control Center.
 license: MIT
 ---
 
@@ -112,6 +112,7 @@ Full matrix, how the control row was settled, dialog writing and notification co
 | Confirm before a destructive action, via Siri | `requestConfirmation` inside `perform()` | a SwiftUI sheet |
 | Navigate somewhere after an intent runs | `@Dependency` on a navigation model, written in `perform()` | `onAppIntentExecution` if you need cold-start reliability or macOS/watchOS |
 | Show a result the person can act on | `snippetIntent:` returning a `SnippetIntent` | a dialog with a long sentence |
+| Design how one of your items looks in Siri (27.3+) | `SnippetRepresentableEntity` + `CardSnippet` on the entity | a `SnippetIntent`, which shows one action's result |
 | Open an entity from anywhere | `OpenIntent` | a custom URL scheme |
 | Close the sheet an intent was submitted from | write dismissal state in `perform()` | `dismiss()` in the button action — it fires even when the intent fails |
 
@@ -121,5 +122,5 @@ Full matrix, how the control row was settled, dialog writing and notification co
 |---|---|
 | [ui-integration](references/ui-integration.md) | `Button(intent:)` rules, intent → UI navigation, the pending-value handshake, `onAppIntentExecution` vs `@Dependency`, view structure |
 | [feedback-channels](references/feedback-channels.md) | the matrix and how it was settled, routing, writing dialogs, notifications that carry context, silent-channel failures |
-| [snippets](references/snippets.md) | `SnippetIntent`, buttons inside a snippet, re-running on every press, where snippets do and do not render |
+| [snippets](references/snippets.md) | `SnippetIntent` vs an entity's `CardSnippet`, buttons inside a snippet, re-running on every press, where snippets do and do not render |
 | [templates](references/templates.md) | navigation intent (cold-start safe), confirmation pair, snippet |

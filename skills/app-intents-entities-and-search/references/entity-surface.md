@@ -98,7 +98,7 @@ That keeps Siri and the app saying the same words. Keeping a second copy in a UI
 | `EnumerableEntityQuery` | `allEntities()` — the full list in the Shortcuts picker | loads everything; wrong for large stores |
 | `EntityPropertyQuery` | "Find X where…" with `properties` / `sortingOptions` / `comparators` | you execute the predicate; the framework only parses it [Apple] |
 | `IndexedEntityQuery` | system-driven Spotlight reindex | [spotlight](spotlight.md) |
-| `IntentValueQuery` | Visual Intelligence input; may return a `@UnionValue`, *can* use `@Dependency` | `app-intents-system-surfaces` |
+| `IntentValueQuery` | the system hands over a value to match (a camera image, a `video` request); may return a `@UnionValue`, *can* use `@Dependency` | `app-intents-system-surfaces` |
 
 `suggestedEntities()` is what fills parameter pickers. Returning an empty default means "no suggestions" — users see an empty picker and assume the app is broken. If it is cheap, implement it.
 

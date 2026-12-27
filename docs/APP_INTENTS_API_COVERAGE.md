@@ -278,10 +278,10 @@ Siri AI Developer Preview（iOS / macOS / visionOS 27.3）で、**スキーマ�
 | `@Property(authenticationPolicy:)` / `AppEntity.authenticationPolicy` | プロパティ / entity 単位の認証 | ⏸ | 認証が要るデータが無い |
 | `IntentDescription(_:searchKeywords:)` | ツール検索に使われるキーワード | ✅ | 既存（iOS 16 からある）。ツールの多くが既に持っている |
 | `Skills.skillsbundle`（app skills） | Siri が実行時に読むタスクの手引き | ✅ | `IntentTodo/Skills.skillsbundle`（同期フォルダなのでプロジェクトファイルの編集は不要） |
-| `SnippetRepresentableEntity` / `EntitySnippetContent` | entity 単位の標準スニペット | 🚫 | SDK にあるが説明が無い（27.3 beta）。ドキュメントが出たら判断する（#57） |
+| `SnippetRepresentableEntity` / `CardSnippet` / `EntitySnippetContent` | entity 単位のカード。Siri の返答や会話の履歴で既定の表示の代わりに出る | ⬜ | Apple の説明が出た（[Presenting an entity as a card snippet](https://developer.apple.com/documentation/appintents/presenting-an-entity-as-a-card-snippet)、2026-12-27 確認）。**スキーマ適合の `TodoAppEntity` なら App Store 版の Siri でも対象**。事前に描画される静止画なので中身は entity のプロパティだけで作る。未実装・未計測 |
 | `DeleteIntent.Target`（`AppEntityCollectionValue`） | 削除対象を `EntityCollection` / `Set` でも受ける | ⏸ | `DeleteTodosIntent` は `[TodoAppEntity]` のままで要求を満たす（既定の `Target = [Entity]`） |
 | `EntityCollectionSearchCriteria` | `EntityCollection` を検索条件に | ⏸ | 宣言は 27.3 SDK から、可用性は anyAppleOS 27.0。使い道が見えるまで据え置き |
-| `@AppIntent(schema: .video.*)` ほか video ドメイン | 動画の再生・ウォッチリスト | 🚫 | 題材に動画が無い。iOS / tvOS / visionOS のみ（macOS 不可） |
+| `@AppIntent(schema: .video.*)` ほか video ドメイン | 動画の再生・ウォッチリスト | 🚫 | 題材に動画が無い。API のページは iOS / tvOS / visionOS（iOS 27.3 のリリースノートは macOS も挙げている） |
 
 ---
 
