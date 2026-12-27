@@ -54,7 +54,7 @@ Most of these leave the build green, so the symptom rarely names the cause.
 | An action worked but a control or widget still shows the old value | reload fan-out | this skill, [side-effects](references/service-and-side-effects.md) |
 | Nothing was said or shown after the action | that surface has its own way to give feedback | `app-intents-ui-and-feedback` |
 | Everything is translated except the intent's own words | intent copy needs its keys in the app's catalog | `app-intents-localization` |
-| Siri never calls an action it should (27.3+) | an external TestFlight or App Store build (tools are ignored there), not a tool or a primary-domain schema intent, or metadata the model cannot read | `app-intents-system-surfaces`, then `app-intents-testing` (analyzer) |
+| Siri never calls an action it should (27.3+) | not yet a tool or a primary-domain schema intent, or metadata the model cannot read. If both are fine, check how the build was installed: Siri calls tools in development and internal TestFlight builds, and App Store installs are to follow (as of 2026-12-27, [Apple](https://developer.apple.com/documentation/appintents/siri-ai-developer-preview)) <!-- delete the install check once App Store installs call tools --> | `app-intents-system-surfaces`, then `app-intents-testing` (analyzer) |
 | Siri shows an item with only a title and subtitle, and you want your own design | no snippet: `SnippetIntent` for an action's result, `CardSnippet` on the entity for the item itself (27.3+) | `app-intents-ui-and-feedback` (snippets) |
 | Build is green, feature does not exist | any of the above | `app-intents-testing` |
 
@@ -119,7 +119,7 @@ When you are about to write something by hand, check here first: the framework u
 | let the system suggest an action | `donate()` where the UI action happens | the system donates Siri and Shortcuts runs itself ([side-effects](references/service-and-side-effects.md)) |
 | let people set a parameter in Shortcuts | list it in `parameterSummary` | the editor shows what the summary mentions (`app-intents-parameters-and-prompts`) |
 | show a runtime value as a title | `"\(entity.title)"` | `stringLiteral:` makes it a localization key (`app-intents-entities-and-search`) |
-| have Siri understand an app that fits no schema domain | `.system.searchInApp`, good entities, tools (27.3+) | a schema only helps when it describes what your app does (`app-intents-entities-and-search`) |
+| have Siri understand an app that fits no schema domain | tools (`ToolIntent`, 27.3+), good entities, `.system.searchInApp` | a schema only helps when it describes what your app does (`app-intents-entities-and-search`) |
 | build one schema type for iOS and watchOS | a plain entity with its own name on watchOS | schemas are not available there (`app-intents-entities-and-search`) |
 | add keywords beside `@Property(indexingKey:)` | `attributeSet` keys that no `indexingKey:` maps | each key then has one source (`app-intents-entities-and-search`) |
 | match what someone typed in `entities(matching:)` | `localizedStandardContains(_:)` | it handles case, diacritics and kana (`app-intents-entities-and-search`) |
@@ -184,7 +184,7 @@ The baseline is **the current release: Xcode 27.3 and Apple's documentation for 
 - **[measured]**: observed on Xcode 27.3 with a shipping to-do app.
 - **[inferred]**: reasoning, marked so that you can check it before building on it.
 
-When you update these skills for a new release, go back to Apple's pages and drop what no longer holds. A problem seen only on an older release or a beta does not belong here, and neither does a warning about something nobody has seen on the current one: it would keep people away from an API that works.
+When you update these skills for a new release, go back to Apple's pages and drop what no longer holds. A problem seen only on an older release or a beta does not belong here, and neither does a warning about something nobody has seen on the current one: it would keep people away from an API that works. When Apple documents a limit that is about to lift, lead with what to build now. Keep the limit only where someone tests or debugs, with the date you checked and a note to delete it.
 
 Two habits when you settle a question yourself:
 

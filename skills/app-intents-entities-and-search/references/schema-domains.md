@@ -13,7 +13,7 @@ Not every domain buys Siri understanding. Check the tier before promising anythi
 | Tier | What adoption buys | Domains |
 |---|---|---|
 | **Primary** (Apple Intelligence + Siri) | Siri understands the concept; phrases are the system's, not yours | audio, calendar, camera, clock, mail, maps, messages, notes, phone, photos, reminders, system (open / search / searchInApp), video (27.3+) |
-| **Shortcuts only** | actions appear in the Shortcuts app with a standard shape — **not** discoverable by Apple Intelligence and Siri. A tool can add Siri where the preview is active (`app-intents-system-surfaces`) | books, browser, files, journaling, presentation, reader, spreadsheet, whiteboard, word processor |
+| **Shortcuts only** | actions appear in the Shortcuts app with a standard shape — **not** discoverable by Apple Intelligence and Siri. `@AppIntent(.tool, schema:)` adds Siri from 27.3 (`app-intents-system-surfaces`) | books, browser, files, journaling, presentation, reader, spreadsheet, whiteboard, word processor |
 | **Single-purpose** | integrates one specific system surface outside Siri | visual intelligence (camera results), assistant (Japan side-button conversational apps) |
 
 [Apple: app-schema-domains — the Shortcuts-only tier is stated explicitly: "Schemas in these domains work with the Shortcuts app but don't make your conforming types discoverable by Apple Intelligence and Siri"]

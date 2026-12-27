@@ -112,7 +112,7 @@ Dialog writing, control status text and notification context: [feedback-channels
 | Confirm before a destructive action, via Siri | `requestConfirmation` inside `perform()` | a SwiftUI sheet |
 | Navigate somewhere after an intent runs | `onAppIntentExecution` (iOS, visionOS), or `@Dependency` on a navigation model (every platform) | a custom notification or URL |
 | Show a result the person can act on | `snippetIntent:` returning a `SnippetIntent` | a dialog with a long sentence |
-| Design how one of your items looks wherever Siri shows it (27.3+) | `SnippetRepresentableEntity` + `CardSnippet` on the entity. App Store users see it for schema entities; for others, also return a `SnippetIntent` from a "Show …" intent | a `SnippetIntent` alone, which covers one action's result |
+| Design how one of your items looks wherever Siri shows it (27.3+) | `SnippetRepresentableEntity` + `CardSnippet` on the entity, with a "Show …" intent that returns a `SnippetIntent` beside it | a `SnippetIntent` alone, which covers one action's result |
 | Open an entity from anywhere | `OpenIntent` | a custom URL scheme |
 | Close the sheet an intent was submitted from | write dismissal state in `perform()` | `dismiss()` in the button action — it fires even when the intent fails |
 

@@ -34,6 +34,7 @@ Starting at step 8 is the common failure: the intents end up mirroring the navig
 | Glanced at every day | Home widget | today's list, open count |
 | Changes often, at a glance | watchOS complication | next deadline, progress |
 | Repeated user-initiated action | Shortcuts / Siri | "add a todo", "mark it done" |
+| Something people would ask for in their own words | Siri's model: a schema, or `ToolIntent` (27.3+) | "log 20 minutes of reading" |
 | Continuously tracked state | Live Activity | item due within the hour |
 | Quick fire-and-forget | Control Center | quick add, complete the chosen item |
 | Physically natural trigger | Action button | create new item |
@@ -70,14 +71,14 @@ The surface dictates the API even when the intent is identical.
 
 ## Siri's model: schemas first, tools for the rest (27.3+)
 
-From iOS / macOS / visionOS 27.3, Siri's model can call an app's own intents as **tools** in the middle of a request [Apple: Bringing custom actions and content to Siri]. This is the **Siri AI Developer Preview**: tools work only in development-signed builds and for internal TestFlight testers. With external TestFlight testers or on the App Store, the system ignores them and Siri understands only actions that fit a schema domain. The code itself can ship in those builds: it is additive, and Siri works with the app there as it does without it [Apple: Siri AI Developer Preview].
+From iOS / macOS / visionOS 27.3, Siri's model can call an app's own intents as **tools** in the middle of a request, in whatever words the person uses [Apple: Bringing custom actions and content to Siri]. **Adopt `ToolIntent` now, in the version you ship.** The API carries no Beta label, and Apple says you can include it in the version you submit to the App Store today. Siri already calls the tools in development builds and for internal TestFlight testers [Apple: Siri AI Developer Preview]; App Store users are next, from spring 2027 [Apple News: Siri AI is now open to all developers, 2026-11-03]. Starting now means your titles, descriptions and choice of tools have been tried with real requests by then.
 
-**Where the preview is active, adding any tool makes the app's App Shortcuts unavailable to Siri**; they stay in Spotlight and on the Action button [Apple: Bringing custom actions and content to Siri]. Before the first tool, list the App Shortcuts and make sure each one's action is reachable as a tool or a schema intent (for one that buys, as the tool for the step before), and keep the App Shortcuts themselves.
+**Ship tools and App Shortcuts together.** Tools answer requests in people's own words; App Shortcuts serve Spotlight, the Action button and fixed phrases on every release. Where Siri uses your tools it takes them in place of the App Shortcut phrases [Apple: Bringing custom actions and content to Siri], so give each App Shortcut's action a tool or a schema intent too (for one that buys, a tool for the step before).
 
 The surface order is:
 
 1. **An action that matches a schema in a primary domain** (`reminders`, `messages`, `notes`, `system`, …) adopts the schema with `@AppIntent(schema:)`. Siri already handles it. **Adding `ToolIntent` to it is a build error that stops the whole target's App Intents metadata export**: `'ToolIntent' can't be adopted by an intent that conforms to '.reminders.createReminder' because the schema is in a primary domain`, followed by "no AppIntents metadata have been exported".
-2. **Every other action a person would ask Siri for** becomes a tool, except the ones the person has to start (see purchases below). A new intent that only runs on 27.3 and later takes the macro, `@AppIntent(.tool)`, and an intent that adopts a Shortcuts-only schema takes `@AppIntent(.tool, schema: …)` [Apple]. For an intent that already ships on earlier releases, add the conformance in a gated extension and leave the type alone:
+2. **Every other action a person would ask Siri for** becomes a tool, except the ones the person has to start (see purchases below). A new intent that only runs on 27.3 and later takes the macro, `@AppIntent(.tool)`, and an intent that adopts a Shortcuts-only schema takes `@AppIntent(.tool, schema: …)` [Apple]. For an intent that also runs on earlier releases, new or already shipped, add the conformance in a gated extension and leave the type alone:
 
    ```swift
    #if !os(watchOS) && !os(tvOS)
@@ -129,7 +130,7 @@ Keep one parameter-free phrase per intent so Siri can ask for the value instead 
 
 **Phrase variations should vary the vocabulary, not the grammar.** `Snooze` / `Delay` add a recognition path; "snooze it" / "snooze this" do not. Translating them mechanically collapses the variations into one — see `app-intents-localization`.
 
-Give the slots to the actions people would say out loud, even when a widget or control offers them too: a phrase is how App Store users reach them with Siri. A pure "open the app" intent does not need one. System intents (`OpenIntent`, `DeleteIntent`) are understood semantically without a shortcut entry too.
+Give the slots to the actions people would say out loud, even when a widget or control offers them too: a phrase works on every release, next to the tool for the same action. A pure "open the app" intent does not need one. System intents (`OpenIntent`, `DeleteIntent`) are understood semantically without a shortcut entry too.
 
 `AppShortcutsProvider` also carries `static let shortcutTileColor: ShortcutTileColor`, which sets the background of every tile the Shortcuts app draws for the app. One line, and the default is a colour nobody chose.
 
@@ -141,7 +142,7 @@ Give the slots to the actions people would say out loud, even when a widget or c
 
 ## Before adding a surface
 
-For a widget, control, complication or Live Activity, three questions in order. (An intent for Siri and Shortcuts needs none of them: a rare action such as cancelling an order is a good one to say.)
+For a widget, control, complication or Live Activity, four questions in order. (An intent for Siri and Shortcuts needs none of them: a rare action such as cancelling an order is a good one to say.)
 
 1. **Is the action repeated?** A widget or control for a once-a-month action takes room that a daily one could use.
 2. **Can the surface show the truth?** A control needs a fixed target whose state the provider can read back; a widget needs data available in the extension's process.

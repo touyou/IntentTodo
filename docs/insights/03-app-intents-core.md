@@ -1120,7 +1120,10 @@ visual search の「More results」に対応する intent。`@Parameter var sema
 ### Siri のツール（`ToolIntent`）
 
 **Xcode 27.3 beta（27C5020n）/ iOS・macOS・visionOS 27.3 の Siri AI Developer Preview** で実測。
-プレビューが動くのは開発署名のビルドと TestFlight の内部テスターだけ。Siri 上での動作は未確認（#30）。
+**今の版に付けて App Store にも出す**。API に Beta 表示は無く、Apple は App Store 版に入れてよいと書いている。
+Siri が呼ぶのを試せるのは開発ビルドと TestFlight の内部テスターで、App Store 版でも Siri が呼ぶようになるのはこれから。Apple は 2027 年春に提出を開くと書いている
+（2026-12-27 に [Apple の資料](https://developer.apple.com/documentation/appintents/siri-ai-developer-preview)と
+[News](https://developer.apple.com/news/?id=gdk2umrf)で確認。開いたらこの文を消す）。Siri 上での動作は未確認（#30）。
 
 - **スキーマ外の Intent も Siri のモデルが「ツール」として呼べる**。Siri は会話の途中で Intent を選び、
   パラメータを会話から埋める。何を選ぶかは Intent の `title` / `description` と各パラメータの
