@@ -2,7 +2,8 @@
 
 **App Intents 中心設計**（アプリでできること全部を App Intent として定義し、そこから Siri /
 Shortcuts / ウィジェット / コントロール / Spotlight / Apple Intelligence に届ける）を実証する
-マルチプラットフォーム Todo アプリ。
+マルチプラットフォーム Todo アプリ。App Intents を中心に置くのは、Apple の公式の形に乗って
+Siri などの恩恵を最大限に受けるため。
 
 このファイルは**常に読み込まれる**ので、**目次と、読む前に知らないと事故るルールだけ**を置く。
 理由・実装形・落とし穴は各ドキュメントにあり、**同じ説明を 2 か所に置かない**。
@@ -10,12 +11,12 @@ Shortcuts / ウィジェット / コントロール / Spotlight / Apple Intellig
 ## 環境
 
 - iOS / iPadOS / macOS / watchOS / visionOS **27.0+**（`.reminders` 系 assistant schema が 27+ 限定のため
-  27 世代で揃えている）/ Xcode 27+ / Swift 6.0+
+  27 世代で揃えている）/ Xcode 27.3+ / Swift 6.0+
 - macOS は Catalyst ではなくネイティブ
 - ビルドは Xcode の `BuildProject`、速い確認は `XcodeRefreshCodeIssuesInFile`
 
 ```
-IntentTodo/            アプリターゲット（App.init で AppDependencyManager 登録 / AppShortcutsProvider は必ずここ）
+IntentTodo/            アプリターゲット（App.init で AppDependencyManager 登録 / AppShortcutsProvider）
 IntentTodoWidget/      ホーム画面ウィジェット + コントロールセンター
 IntentTodoLiveActivity/ ライブアクティビティ
 IntentTodoWatchApp/    watchOS アプリ + コンプリケーション
@@ -31,30 +32,32 @@ View・状態管理・データ取得は SPM 側に置く。詳細:
 
 App Intents は**無音で失敗する**（ビルド緑・診断ゼロ・機能だけが存在しない）。
 下は「知らずに触ると壊すが、壊れたことに気づけない」ものだけ。各行の詳細はリンク先にある。
+基準は今の最新版の Xcode（27.3）と Apple の今の資料。古い版だけの不具合は、直ったらここから消す。
 
 1. **アクションは App Intent として定義し、UI からも `Button(intent:)` で実行する。**
    手で `perform()` を呼ばない（`@Dependency` はシステム dispatch 経由でしか注入されない）
 2. **ビジネスロジックは `TodoService`**、Intent は宣言と接続点。データ変更の後処理は
    `TodoService.dataDidChange()` の 1 か所に集約する（Intent 側に書かない）
-3. **SwiftData を書き換える Intent と、App Shortcut に登録した Intent は `allowedExecutionTargets = [.main]`**。
-   それ以外の読み取り系は固定しない（`IntentExecutionTargetsTests` が宣言漏れを検出）。登録フレーズは
-   アプリにしかない `AppShortcutsProvider` で引くので、固定しないとアプリ未起動時に拡張へ回って Siri が失敗する
+3. **SwiftData を書き換える Intent は `allowedExecutionTargets = [.main]`**（ストアに書くのをアプリだけにする）。
+   読み取り系は固定しない。ただし App Shortcut に登録したものは、フレーズを引く `AppShortcutsProvider` が
+   アプリにあるので同じく `[.main]`（どちらも `IntentExecutionTargetsTests` が宣言漏れを検出）
 4. **`@Dependency` は使うプロセスごとに登録が必要**（`App.init()` / `WidgetBundle.init()` /
    watch アプリ）。登録漏れはクラッシュせず「何も起きない」になる
-5. **`AppShortcutsProvider` はアプリターゲット直下**（パッケージに置くと `autoShortcuts: 0` になり、
-   App Shortcut がビルドエラー無しで消える）
-6. **`requestConfirmation` / `requestChoice` を含む Intent をアプリ内 `Button(intent:)` から呼ばない**
-   （応答する面が無く、エラー表示も出ずに何も起きない。UI 側で確認して確認なし版を呼ぶ）
+5. **`AppShortcutsProvider` はアプリに 1 つ、App Shortcut は 10 個まで**。このリポジトリでは
+   `IntentTodo/TodoAppShortcuts.swift` に置いている。Apple はパッケージに置く形も案内しているので、移すときは
+   アプリのメタデータの `autoShortcuts` が同じ件数のままかを見る
+6. **確認は、人が見ている場所で出す**。Siri / Shortcuts には Intent の `requestConfirmation` / `requestChoice`、
+   アプリの中では `.confirmationDialog` で聞いてから、確認なし版を `Button(intent:)` で走らせる
+   （アプリ内のボタンから確認つきの Intent を走らせても、聞く画面が出ない）
 7. **`parameterSummary` は Shortcuts 編集画面の allowlist**。載せ忘れたパラメータは編集できない
    （**公開済み Intent のパラメータ名 / 型は変えない**。保存済みショートカットの結び付きが外れる。
    スキーマ要求と合わないときは別 Intent + `isAssistantOnly = true` で移行する）
-8. **App Shortcut に登録した Intent の `@Parameter` に system value 型を置かない**
-   （`PlaceDescriptor` / `LinkMetadata` / `AudioSearch` / `PHAsset`。SDK バグ FB24548956 で
-   音声理解の学習アセットが丸ごと消え、ローカルは `BUILD SUCCEEDED` のまま。
-   27.2 toolchain で直ったが、外す条件は [03-app-intents-core](docs/insights/03-app-intents-core.md) の `ValueRepresentation` 節）
-9. **App Schema は watchOS / tvOS に存在しない**。**entity / enum は watch 用に別の型名**を与える
-   （同じ型名だと iOS の出荷メタデータが watchOS スライスに上書きされる。FB24570185、Xcode 27.2 でも再現）。
-   **Intent は `#if !os(watchOS)` をマクロ行だけに掛ければよい**（型名は 1 つで上書きされない）
+8. **場所・リンク・写真・音声検索は system value 型で受ける**（`PlaceDescriptor` / `LinkMetadata` / `PHAsset` /
+   `AudioSearch`）。App Shortcut に登録した Intent でも同じで、Siri が他のアプリから値を受け取れ、場所は座標ごと渡る。
+   `AddTodoIntent.location` と `UpdateTodoIntent.locationName` はまだ `String`（#57）
+9. **App Schema は watchOS では使えない**（tvOS は 27.3 の `video` だけ）。**entity / enum は watch 用に、素の型を
+   別の型名で用意する**（メタデータは型名をキーにするので、名前を共有すると iOS 側の適合が残らない）。
+   **Intent は `#if !os(watchOS)` をマクロ行だけに掛ければよい**
 10. **UI コピーは `LocalizedStringResource`**。パッケージでは `.copy(_:)` を通す。
     文言を足したら 12 catalog 全部を埋める
 11. **プロジェクトファイル（`IntentTodo.xcodeproj/project.xcproj`）を直接編集しない**（`git checkout` での復元も含む）。
@@ -63,11 +66,11 @@ App Intents は**無音で失敗する**（ビルド緑・診断ゼロ・機能�
     **呼出元だけ変えて同じ Intent を走らせて**確定させる（肯定リストから推論しない）。
     ただし**そのメタデータもクリーンビルドで見る** — インクリメンタルビルドではパッケージ側の
     `*.appintents` が再生成されず、統合メタデータに古い値が混ざる（出力を手で消しても作り直されない）
-13. **`AppIntentsPackage` を宣言しない**（パッケージが静的リンクである限り）。宣言が足す
-    `extract.packagedata` はマングル名での実行時参照で、**TestFlight / App Store 配布だと
-    App Intents がバンドルごと読み込まれなくなる**（Xcode 経由のインストールでは再現しない）
-14. **生成物が正しいことは、配布したものが読まれることを意味しない**。ローカルビルドの
-    メタデータで出した「害が無い」は**未検証**として扱い、面に関わる変更は TestFlight まで通す
+13. **Intent を framework や動的ライブラリで共有するときは `AppIntentsPackage` を宣言し**、使うアプリと拡張の
+    `includedPackages` に並べる（Apple の公式の形）。静的リンクの Swift Package は宣言なしでまとまるので、
+    全部静的なこのリポジトリには宣言が無い
+14. **面に関わる変更は、最後に TestFlight で入れたもので確かめる**。ローカルのメタデータで分かるのは抽出の結果まで。
+    Siri / Shortcuts / Spotlight が実際に読んだかは、配布したもので見る
 
 ## ドキュメント運用
 
