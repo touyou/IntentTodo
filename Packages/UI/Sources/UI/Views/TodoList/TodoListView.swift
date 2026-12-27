@@ -362,7 +362,6 @@ public struct TodoListView: View {
             try service.reorderTodos(
                 orderedIDs: viewModel.manualOrder(applying: orderedIDs, to: all)
             )
-            reorderLogger.debug("Order saved")
         } catch {
             reorderLogger.error("Order not saved: \(String(reflecting: error))")
         }
@@ -434,7 +433,7 @@ private struct TodoListSidebar<Banners: View>: View {
                 ForEach(todos, id: \.id) { todo in
                     TodoListRow(todo: todo, searchTerm: searchTerm, organize: organize,
                                 showsMenu: showsRowMenu, onRequestDeletion: onRequestDeletion)
-                        // Not needed on the reorderable rows above, which already lift.
+                        // Not on the reorderable rows above, whose drag changes the order.
                         // `draggable(_:)` keeps the id for in-app drops only from 27.3.
                         .draggable(containerItemID: todo.id)
                         .tag(todo)
@@ -448,21 +447,7 @@ private struct TodoListSidebar<Banners: View>: View {
         .appEntityIdentifier(forSelectionType: TodoAppEntity.self) { todo in
             EntityIdentifier(for: TodoAppEntity.self, identifier: todo.id)
         }
-        .modifier(ReorderContainer(enabled: isReorderable, todos: todos, onReorder: onReorder))
-        // Reordering stays inside the list; this is what a row carries when it leaves it. The
-        // one-id form, as Apple pairs with a reorder container: the other is for selections.
-        .dragContainer(for: TodoAppEntity.self, itemID: \.id) { (id: TodoAppEntity.ID) in
-            todos.filter { $0.id == id }
-        }
-        // Setting this replaces what `.reorderable()` relies on by itself, and a reorder is a
-        // move, so without `allowMove` the rows lift but never land. Outside the app only a
-        // copy is offered; the default on iOS offers nothing.
-        .dragConfiguration(
-            DragConfiguration(
-                operationsWithinApp: .init(allowMove: isReorderable),
-                operationsOutsideApp: .init(allowCopy: true)
-            )
-        )
+        .modifier(ListDragBehavior(isReorderable: isReorderable, todos: todos, onReorder: onReorder))
         #if os(macOS)
         // ⌫ / ⌦ on the focused list. Routed through the responder chain rather than a
         // plain-key `keyboardShortcut`, which would swallow backspace in the search
@@ -558,27 +543,30 @@ private struct RowMenu<MenuContent: View>: ViewModifier {
     }
 }
 
-// MARK: - Reorder wiring (WWDC 2026 reorderable containers)
+// MARK: - Drag wiring (WWDC 2026 reorderable and drag containers)
 
-/// Attaches `.reorderContainer(for:itemID:)` to the list when manual reordering is
-/// active and the OS supports it. Kept as a `ViewModifier` so the `#available`
-/// gate lives in one place and the list body stays readable.
-private struct ReorderContainer: ViewModifier {
-    let enabled: Bool
+/// What dragging a row does: change the manual order, or carry the todo to a list or
+/// another app.
+///
+/// One or the other. With a `dragContainer` around it, the reorder container reports the
+/// order from before the drag, so the row moves on screen and nothing is saved.
+private struct ListDragBehavior: ViewModifier {
+    let isReorderable: Bool
     let todos: [TodoAppEntity]
     let onReorder: ([String]) -> Void
 
     func body(content: Content) -> some View {
-        if #available(iOS 27, macOS 27, visionOS 27, *), enabled {
+        if isReorderable {
             content.reorderContainer(for: TodoAppEntity.self, itemID: \.id) { difference in
-                let order = difference.newOrder(from: todos)
-                reorderLogger.debug(
-                    "Reordered \(difference.sources.count) todo(s), order changed \(order != todos.map(\.id))"
-                )
-                onReorder(order)
+                onReorder(difference.newOrder(from: todos))
             }
         } else {
             content
+                .dragContainer(for: TodoAppEntity.self, itemID: \.id) { (id: TodoAppEntity.ID) in
+                    todos.filter { $0.id == id }
+                }
+                // The default keeps the drag inside the app on iOS.
+                .dragConfiguration(DragConfiguration(operationsOutsideApp: .init(allowCopy: true)))
         }
     }
 }

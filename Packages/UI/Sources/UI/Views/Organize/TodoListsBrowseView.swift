@@ -6,12 +6,9 @@
 // destructive actions sit in the path of ordinary browsing.
 
 #if os(iOS) || os(visionOS) || os(macOS)
-import os.log
 import SwiftData
 import SwiftUI
 import TodoAppIntents
-
-private let logger = Logger(subsystem: "dev.touyou.IntentTodo", category: "ListDrop")
 
 /// Picks the list the todo list is narrowed to, and takes todos dropped on a list.
 struct TodoListsBrowseView: View {
@@ -163,8 +160,7 @@ private struct ListDestinationRow: View {
         .springLoadingBehavior(.disabled)
         // `String` only because the todo offers its title as text. Which todo it is comes
         // from the session, which knows it for drags that started in this app.
-        .dropDestination(for: String.self, isEnabled: filter.filingListID != nil) { texts, _ in
-            logger.debug("Drop on a list: \(draggedTodoIDs.count) todo(s), \(texts.count) text(s)")
+        .dropDestination(for: String.self, isEnabled: filter.filingListID != nil) { _, _ in
             file(todoIDs: draggedTodoIDs)
             draggedTodoIDs = []
         }
@@ -179,12 +175,6 @@ private struct ListDestinationRow: View {
             case .entering:
                 draggedTodoIDs = todoIDs(in: session)
                 isDropTargeted = !draggedTodoIDs.isEmpty
-                let operations = session.suggestedOperations
-                logger.debug("""
-                Drag entered a list: \(draggedTodoIDs.count) todo(s), \(session.itemsCount) item(s), \
-                local \(session.localSession != nil), \
-                copy \(operations.contains(.copy)), move \(operations.contains(.move))
-                """)
             case .active:
                 // Written only when it changes, so holding still does not redraw the row.
                 let ids = todoIDs(in: session)
@@ -193,14 +183,8 @@ private struct ListDestinationRow: View {
             case .exiting:
                 draggedTodoIDs = []
                 isDropTargeted = false
-            case .ended(let operation):
-                // The ids stay: the action may still be waiting for the transfer.
-                logger.debug("""
-                Drag ended on a list: \(String(describing: operation), privacy: .public), \
-                \(draggedTodoIDs.count) todo(s), local \(session.localSession != nil)
-                """)
-                isDropTargeted = false
             default:
+                // The ids stay: the action may still be waiting for the transfer.
                 isDropTargeted = false
             }
         }

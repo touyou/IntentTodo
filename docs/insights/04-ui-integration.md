@@ -833,14 +833,16 @@ Python から ICU 照合は再現できないので、並べ替えが必要な�
 
 ## 行のドラッグは entity をそのまま運び、移す先は id で決める
 
-一覧の行は `.draggable(containerItemID:)` + `.dragContainer(for: TodoAppEntity.self, itemID:)` で
-ドラッグできる。運ぶ中身は `TodoAppEntity` の `Transferable` がそのまま使われるので、他のアプリには
+一覧の行は、手動ソート以外のときに `.draggable(containerItemID:)` +
+`.dragContainer(for: TodoAppEntity.self, itemID:)` でドラッグできる。運ぶ中身は `TodoAppEntity` の `Transferable` がそのまま使われるので、他のアプリには
 タイトルの文字（受け取れる相手には担当者 / 場所）が渡る。
 
 - **`.dragConfiguration` を省くと iOS では他のアプリに落とせない**。Apple の `OperationsOutsideApp` は
   既定を「iOS ではアプリの外へのドラッグを許可しない」としている。アプリ内は既定でコピーだけが許される
-- **手動ソート中は `operationsWithinApp` に `allowMove: true` を渡す**。並べ替えは move なので、
-  `.dragConfiguration` をコピーだけで付けると、行は持ち上がるのに順番が変わらない
+- **手動ソート中は `.draggable` も `.dragContainer` も付けず、ドラッグは並べ替えだけにする**。Apple の記事は
+  `.reorderContainer` の外側に `.dragContainer` を置く形を示しているが、27.3 の `List` では
+  `ReorderDifference` を当てても順番が動かす前と同じになり、画面だけ動いて保存されない。代わりに、手動ソート中は
+  リストや他のアプリへドラッグできない（`ListDragBehavior`）
 - **アプリ内の移動は id で決める**。`TodoAppEntity` の `Transferable` は書き出し専用で、ドロップ先が
   entity として受け取る形は無い。`DropSession.localSession?.draggedItemIDs(for:)` から id を取れば、
   独自の UTType を宣言せずに済む。他のアプリから来た文字は id を持たないので `.forbidden` で断る
@@ -853,9 +855,6 @@ Python から ICU 照合は再現できないので、並べ替えが必要な�
 - **移す先は `TodoListsBrowseView` の行**（「すべて」以外）。一覧とリストは同時に出ていないことがあるので、
   フォルダボタンに `.springLoadingBehavior(.enabled)` を付け、ドラッグしたまま重ねると開くようにする。
   行のほうは `.disabled`（重ねただけでリストが選ばれないように）
-- **手動ソート中は `.draggable` を付けない**。`.reorderable()` の行はそのまま持ち上がり、一覧の外へ
-  出たときの中身は `.reorderContainer` の外側に置いた同じ `.dragContainer` が渡す。`.dragContainer` は
-  id を 1 つ受け取る形を使う（Apple が `.reorderContainer` と組み合わせている形。配列の形は複数選択用）
 - ドロップは `Button(intent:)` に載らないので、並べ替えと同じく `TodoService.move(todoIDs:toListID:)` を
   直接呼び、Siri の同じ操作に当たる `UpdateTodoIntent(todo:list:)` を donate する
 
