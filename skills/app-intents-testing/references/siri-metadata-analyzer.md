@@ -1,6 +1,6 @@
 # Siri Metadata Analyzer (rung 0.5)
 
-`sirimetadataanalyzer` reads an app's **built** App Intents metadata and reports how well Siri's model can use its tools. It ships in the Xcode 27.3 toolchain (not in 27.2), needs no device and no simulator run, and takes seconds. Measured with Xcode 27.3 beta (27C5020n) and RC (27C47); on the RC the JSON reports `rulesetVersion: "2027.0-draft"` and `analyzerVersion: "0.1"`, so expect rules to move.
+`sirimetadataanalyzer` reads an app's **built** App Intents metadata and reports how well Siri's model can use its tools. It ships with Xcode 27.3, needs no device and no simulator run, and takes seconds. The JSON reports `rulesetVersion: "2027.0-draft"` and `analyzerVersion: "0.1"`, so expect rules to move.
 
 ## Running it
 
@@ -12,7 +12,7 @@ xcrun sirimetadataanalyzer path/to/MyApp.app --config analyzer.json
 ```
 
 - It also accepts an extension's `Metadata.appintents` directly (widget, Live Activity, watch app).
-- Exit status: `0` whenever the analysis ran, findings or not; `1` it could not run. Since the RC a finding carries no severity (only `rule`, `subject`, `message`, `anchor`), so a CI gate counts the findings in the JSON instead of reading the exit status.
+- Exit status: `0` whenever the analysis ran, findings or not; `1` it could not run. A finding carries no severity, so a CI gate counts the findings in the JSON instead of reading the exit status.
 - **Build first, cleanly.** It reads build output; after a failed build it reads the previous one.
 - The product name is the `.app` name, not the scheme name. Look it up with `xcodebuild -showBuildSettings` (`FULL_PRODUCT_NAME`).
 
@@ -20,7 +20,7 @@ xcrun sirimetadataanalyzer path/to/MyApp.app --config analyzer.json
 
 - **It analyses tools only.** An app with 34 intents and no `ToolIntent` got exactly one finding, `SMA109 No tools` (info), and an empty toolbox in the JSON. Description, property and schema-overlap rules had nothing to look at. Add the tools first, then measure.
 - **Localised runs skip rules.** With `--language ja`: "English-only checks skipped: SMA105, SMA204, SMA205, SMA603; limited: SMA206, SMA605". Run the development language as well as the translations.
-- It does not see overlapping jobs between your own tools, vague skill descriptions, or Swift type names in a skill body [Apple: Xcode 27.3 beta, `siri-app-integration` skill].
+- It does not see overlapping jobs between your own tools, vague skill descriptions, or Swift type names in a skill body [Apple: Xcode 27.3, `siri-app-integration` skill].
 - A clean run proves the metadata's shape, not that Siri picks the right tool. That is rung 4 (SiriEvaluations).
 
 ## Findings seen on a real app

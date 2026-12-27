@@ -1,6 +1,6 @@
 # Siri tools and app skills (27.3+)
 
-Measured with Xcode 27.3 beta (27C5020n) and RC (27C47) on a to-do app with 34 intents: builds, metadata and the analyzer, not Siri calling the tools on a device. Apple's own guidance is [Bringing custom actions and content to Siri](https://developer.apple.com/documentation/appintents/bringing-custom-actions-and-content-to-siri) and the `siri-app-integration` skill that Xcode 27.3 exports (`xcrun agent skills export <dir>`); this file records what held up when applied to a real app, and the decisions it forced.
+Tried with Xcode 27.3 on a to-do app with 34 intents: builds, metadata and the analyzer. Siri calling the tools on a device is for you to try. Apple's own guidance is [Bringing custom actions and content to Siri](https://developer.apple.com/documentation/appintents/bringing-custom-actions-and-content-to-siri) and the `siri-app-integration` skill that Xcode 27.3 exports (`xcrun agent skills export <dir>`); this file records what held up when applied to a real app, and the decisions it forced.
 
 ## Which intents become tools
 
@@ -29,7 +29,7 @@ Apple draws the line at effects "that a person needs to start explicitly, such a
 | spends or commits the person's money (order, pay, transfer, book with a fee) | no | a tool for the step before: fill the cart, read out the total, open the checkout for the person to finish |
 | undoes a commitment (cancel an order, a booking, a subscription) | yes while it is free and still possible | `requestConfirmation` that says what is cancelled and what comes back. When a fee applies or it is too late, open the screen instead |
 
-The table's grouping is [inferred] from that sentence and from Apple's schemas, which cover sending and deleting but no purchase. How `requestConfirmation` looks when Siri's model calls the tool has not been measured here; try each one on a device.
+The table's grouping is [inferred] from that sentence and from Apple's schemas, which cover sending and deleting but no purchase. Try the confirmations with Siri on a device.
 
 An App Shortcut whose action you keep from Siri ("Place my order") loses its Siri phrase where the preview is active. The step-before tool is what covers it there; the shortcut itself stays for Spotlight, the Action button and builds outside the preview. Apple's article on app skills sketches a shopping skill that runs up to confirming the purchase, so the checkout can be part of a conversation; what stays with the person is the act that charges.
 
@@ -38,7 +38,7 @@ Record the excluded intents and the reason next to the conformances, so the next
 
 ## Adopting
 
-A new intent that exists only on 27.3 and later takes the macro. If the target also supports earlier releases, mark the type `@available` as well (not built here with the macro). In a target shared with watchOS or tvOS, wrap it in the same `#if` as the extension below:
+A new intent that exists only on 27.3 and later takes the macro. If the target also supports earlier releases, mark the type `@available` as well. In a target shared with watchOS or tvOS, wrap it in the same `#if` as the extension below:
 
 ```swift
 @AppIntent(.tool)
@@ -69,8 +69,8 @@ extension SnoozeTodoIntent: ToolIntent {}
 
 - Gated extensions, not `@available` on the type: the intents keep working in Shortcuts and Spotlight on earlier releases.
 - The built metadata changes in exactly one place per tool: `com.apple.link.systemProtocol.ToolIntent` is added to `systemProtocols`. Identity, parameters and saved shortcuts are untouched.
-- **Toolchain:** the type does not exist in the 27.2 SDK, so this file does not build on Xcode 27.2. `#if compiler(>=…)` cannot separate the two (both Swift 6.4.2); `#if canImport(AppIntents, _version: 301.2)` can. Prefer building with 27.3 or later over shipping an underscored guard.
-- **Shipping:** the code can go to external testers and the App Store. The system ignores it there, and Siri works with the app as it does outside the preview [Apple]. That implies App Shortcuts stay available to Siri in those builds [inferred].
+- **Toolchain:** build with Xcode 27.3 or later.
+- **Shipping:** the code can go to external testers and the App Store. The system ignores it there, and Siri works with the app as it does outside the preview [Apple]. 
 - **What App Store users get meanwhile:** App Shortcuts, schema intents and `.system.searchInApp`. The last one opens your own search screen and sits next to a search tool without duplicating it: the tool returns results, the schema shows them. Say so in the tool's description.
 
 ## Metadata Siri reads

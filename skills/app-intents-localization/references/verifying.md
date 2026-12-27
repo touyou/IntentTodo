@@ -1,6 +1,6 @@
 # Verifying localization
 
-Nothing here fails the build, so every check has to be run deliberately.
+The build does not check translations, so run these.
 
 ## The checker script
 
@@ -12,7 +12,7 @@ Reads the keys the system will look up out of the built `Metadata.appintents` an
 
 It exits non-zero for missing keys only, so read the `UNTRANSLATED` rows too, or pass `--fail-on untranslated` in CI. Right after you add a language, name it with `--locale de`: a catalog that has no German yet does not reveal that you want it. After a clean build into your own `-derivedDataPath`, pass the bundle with `--app` instead of `--name`.
 
-What it **cannot** see: `IntentDialog` strings, which are built inside `perform()` and never reach the metadata, and the text Xcode extracts by itself: `parameterSummary` sentences and Siri phrases are never *missing*, but can still be untranslated, so look at those in the catalogs. For dialogs, take stock of those with the temporary-package-catalog trick ([intent-copy](intent-copy.md)).
+What it **cannot** see: `IntentDialog` strings, which are built inside `perform()` and never reach the metadata, and the text Xcode extracts by itself: `parameterSummary` sentences and Siri phrases are never *missing*, but can still be untranslated, so look at those in the catalogs. For dialogs, take stock of those with a temporary package catalog ([intent-copy](intent-copy.md)).
 
 ## Exporting
 
@@ -64,6 +64,6 @@ Comparing against a resource in a test has the same hazard: pin its locale expli
 
 ## What still needs a device
 
-- **Whether the system really reads the main-bundle `Localizable` table for intent copy.** That the identically-shaped `shortTitle` and `parameterSummary` keys *do* render in the translated language is strong evidence, but it is inference — open the Shortcuts app in that language and read one intent title.
+- **How the words read in the Shortcuts app** in that language.
 - **How Siri pronounces things.** A dialog can be grammatical and still be read badly (`app-intents-entities-and-search`).
 - **Whether the translated phrases route.** Phrase routing is not automatable at all (`app-intents-testing`).

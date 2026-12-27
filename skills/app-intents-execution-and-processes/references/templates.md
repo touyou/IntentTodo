@@ -87,31 +87,10 @@ struct MyWidgetBundle: WidgetBundle {
 
 Registered here for read-only intents, entity resolution during timeline rendering, and snippet bodies — writing intents are pinned to `[.main]` and never run in this process.
 
-## `AppIntentsPackage` set — dynamic libraries and frameworks only
-
-Skip this for a statically linked Swift package, which is the default: its metadata merges without a declaration, and declaring one has removed an app from Shortcuts and Siri in distributed builds ([packaging](packaging.md)).
+## `AppShortcutsProvider` — next to its intents, one per app
 
 ```swift
-// In the framework or dynamic package that owns the intents
-public struct TodoIntentsPackage: AppIntentsPackage {
-    public init() {}
-}
-```
-
-```swift
-// One per target that links it: app, widget extension, Live Activity extension, watch app
-import AppIntents
-import TodoAppIntents
-
-struct MyAppIntentsPackage: AppIntentsPackage {
-    static var includedPackages: [any AppIntentsPackage.Type] { [TodoIntentsPackage.self] }
-}
-```
-
-## `AppShortcutsProvider` — app target only
-
-```swift
-// MyApp/MyAppShortcuts.swift  ← NOT in a package: autoShortcuts is not aggregated
+// MyAppShortcuts.swift, in the app or in the package that holds these intents
 import AppIntents
 import TodoAppIntents
 

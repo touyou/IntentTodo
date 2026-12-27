@@ -30,37 +30,25 @@ Button(intent: ToggleTodoCompletionIntent(todo: entity)) {
 }
 ```
 
-### The measurement behind it
+It works from a cold start too: a Live Activity button runs its `LiveActivityIntent` in the app's process [Apple: LiveActivityIntent], and the entity is resolved there.
 
-The usual reason for splitting an intent per caller is fear of entity pre-resolution running somewhere hostile. Wiring an entity-parameter intent straight to a Live Activity lock-screen button [measured 2026-08-12, iOS 27 / Xcode 27 beta 5 simulator]:
+### When two intents are right
 
-| Case | `entities(for:)` ran in | `perform()` ran in | crash |
-|---|---|---|---|
-| app running + `LiveActivityIntent` | main app | main app | none |
-| app killed (cold start) + `LiveActivityIntent` | main app | main app | none |
-| app killed + plain `AppIntent` | main app | main app | none |
-
-Note the contrast measured in the same session: during **widget timeline rendering**, `entities(for:)` runs in the *widget extension* process. "Entity resolution always happens in the app" is false in general — it is specific to Live Activity buttons. See `app-intents-execution-and-processes`.
-
-### The only legitimate reasons to split
-
-Split on **behaviour**, never on which process calls you.
+Split on **behaviour**, not on which surface calls you.
 
 | Pair | Why they are different actions |
 |---|---|
-| `SnoozeTodoIntent` / `QuickSnoozeTodoIntent` | The first asks with `requestChoice`. A Live Activity button runs in the background with no surface to answer on, so the second applies a fixed 30 minutes. |
-| `DeleteTodoIntent` / `DeleteTodoImmediatelyIntent` | The first asks with `requestConfirmation`. In-app buttons cannot present that, so the UI confirms with `.confirmationDialog` and calls the second. |
-| `ToggleTodoCompletionIntent` / `SetTodoCompletionIntent` | Toggle vs absolute set. `ControlWidgetToggle` hands you the destination state via `SetValueIntent`, which a flipping toggle cannot express. |
+| `SnoozeTodoIntent` / `QuickSnoozeTodoIntent` | The first asks how long with `requestChoice`. The second applies a fixed 30 minutes, for a one-tap button on a Live Activity. |
+| `DeleteTodoIntent` / `DeleteTodoImmediatelyIntent` | The first confirms with `requestConfirmation`. The second runs after the app's own `.confirmationDialog`, so the person is asked once. |
+| `ToggleTodoCompletionIntent` / `SetTodoCompletionIntent` | Toggle vs absolute set. `ControlWidgetToggle` hands you the destination state via `SetValueIntent`. |
 
-All three splits exist because of **whether the caller can be asked a question**, not because of which process it runs in. Details of the interactive half are in `app-intents-parameters-and-prompts`.
-
-Internal-only twins get `isDiscoverable = false` and stay out of App Shortcuts.
+An intent that exists only for one button gets `isDiscoverable = false` and stays out of App Shortcuts. The asking half is in `app-intents-parameters-and-prompts`.
 
 ### Merge intents that differ only by a value
 
 Prefer a parameter over a new type: `ShowTodosIntent(filter: TodoFilterType)` beats four `ShowXTodosIntent` types, and it protects the 10-slot App Shortcut budget (`app-intents-system-surfaces`).
 
-The merged parameter must then appear in `parameterSummary`, or Shortcuts users can reach only the default — a merge that hides the distinction is worse than the four types it replaced (`app-intents-parameters-and-prompts`).
+The merged parameter must then appear in `parameterSummary`, so that Shortcuts users can choose the value (`app-intents-parameters-and-prompts`).
 
 ## Retiring an intent
 
@@ -73,6 +61,6 @@ Same discipline as `AppEnum` raw values (`app-intents-entities-and-search`): the
 - Intents: imperative verb + object + `Intent` — `AddTodoIntent`, `ToggleFavoriteIntent`, `SnoozeTodoIntent`.
 - Entities: noun + `AppEntity` — `TodoAppEntity`, `CategoryAppEntity`.
 - Enums: domain noun — `TodoSortOrder`, `AppScreenTarget`.
-- Non-interactive twins: name the behaviour, not the caller — `QuickSnoozeTodoIntent`, `DeleteTodoImmediatelyIntent`. Never `…FromWidgetIntent`; the caller is not the difference.
+- One-tap versions: name the behaviour, not the caller — `QuickSnoozeTodoIntent`, `DeleteTodoImmediatelyIntent`. The caller is not the difference, so a name like `…FromWidgetIntent` says too little.
 
 Consistent naming makes the Shortcuts gallery and Siri training data legible without extra annotation.

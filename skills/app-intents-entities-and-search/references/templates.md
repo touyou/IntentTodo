@@ -175,13 +175,12 @@ public struct CompleteTodosIntent: AppIntent, LongRunningIntent, CancellableInte
 }
 ```
 
-## watchOS fallback for a schema type
+## watchOS counterpart of a schema type
 
 ```swift
 // TodoAppEntity.swift
 #if os(watchOS)
-/// No App Schema exists on watchOS. A DIFFERENT TYPE NAME is required: a same-named twin
-/// wins the metadata merge in the iOS app and deletes the schema there.
+/// App Schema is not available on watchOS, so this is a plain entity with its own name.
 public struct WatchTodoAppEntity: AppEntity, Identifiable, Hashable {
     public var id: String
     // Spell these out: the macro is not here to supply them.

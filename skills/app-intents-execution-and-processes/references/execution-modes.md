@@ -30,9 +30,9 @@ public static var supportedModes: IntentModes { [.background, .foreground(.dynam
 | Usually silent, occasionally needs the user | `[.background, .foreground(.dynamic)]` |
 | Optimistically background, escalate on the way out | `[.background, .foreground(.deferred)]` |
 
-The exact semantics of `.deferred` (when exactly the system foregrounds) are not spelled out in Apple's documentation [inferred + measured 2026-04-15]: it behaved as "background first, guaranteed foreground before `perform()` returns". Verify before depending on the timing.
+`.deferred` "ensures the transition of the app to the foreground": call `continueInForeground(_:alwaysConfirm:)` at the moment you choose, or the system opens the app at the end of `perform()`. `.dynamic` leaves the choice to you: without that call, the intent finishes in the background [Apple: IntentModes.ForegroundMode].
 
-`.foreground(.dynamic)` is genuinely useful only when the *same* action sometimes needs the person and sometimes does not. If every run of an intent ends up foregrounding, it wanted `.immediate` all along; if none does, it wanted `.background`. It is easy to adopt for symmetry and then never exercise the escalating branch.
+`.foreground(.dynamic)` is genuinely useful only when the *same* action sometimes needs the person and sometimes does not. If every run of an intent ends up foregrounding, it wanted `.immediate` all along; if none does, it wanted `.background`. 
 
 ## Escalating from inside `perform()`
 
@@ -65,7 +65,7 @@ Dedicated "open the app" intents stay `.foreground(.immediate)`. Do not make the
 
 ## `systemContext` does not tell you who called
 
-The beta 6 public interface exposes `currentMode`, `isVoiceOnly`, `locale` and `preciseTimestamp` [Apple SDK: `IntentSystemContext` and its extensions]. There is **no invocation-source property**, so `perform()` cannot branch on "was this Siri or a button". Two consequences:
+The public interface exposes `currentMode`, `isVoiceOnly`, `locale` and `preciseTimestamp` [Apple SDK: `IntentSystemContext` and its extensions]. There is **no invocation-source property**, so `perform()` cannot branch on "was this Siri or a button". Two consequences:
 
 - Donations cannot be made caller-conditionally from inside `perform()` (`app-intents-centric-design`).
 - Feedback must be chosen by *design* — return everything that any caller might use, and accept that some callers drop it (`app-intents-ui-and-feedback`).
@@ -74,7 +74,7 @@ On watchOS, `systemContext` additionally carries a precise Action-button start t
 
 ## Modes are not processes
 
-A frequent and expensive confusion:
+They answer different questions:
 
 - `.background` does **not** mean "runs in the extension".
 - `.foreground(.immediate)` does mean the app is brought forward, and therefore that `perform()` runs there.
@@ -82,9 +82,9 @@ A frequent and expensive confusion:
 
 [Apple: wwdc2026-345 15:59–16:55]. Matrix in `SKILL.md`, registration consequences in [dependencies-and-registration](dependencies-and-registration.md).
 
-## Control Center caveat
+## From Control Center
 
-Calling `continueInForeground()` from a control-invoked intent is **unverified** [inferred]. Controls are designed for actions that complete in place; if you need to take the person somewhere, use a `.foreground(.immediate)` launch intent from `ControlWidgetButton` instead (`app-intents-system-surfaces`).
+A control's action completes in place. To take the person into the app, use a `.foreground(.immediate)` launch intent in `ControlWidgetButton` (`app-intents-system-surfaces`).
 
 ## Long-running work
 

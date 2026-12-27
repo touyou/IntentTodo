@@ -6,16 +6,16 @@ license: MIT
 
 # Localizing App Intents copy
 
-Two facts decide almost everything here, and both are counter-intuitive:
+Two facts decide almost everything here:
 
-1. **Intent copy is resolved from the *main bundle* of whichever target links it** — and the compiler enforces this, so the package-bundle pattern that works for UI copy is unavailable.
+1. **Intent copy is resolved from the *main bundle* of whichever target links it** — the compiler checks this. UI copy in a package works differently ([package-ui-copy](references/package-ui-copy.md)).
 2. **Almost none of it is extracted automatically.** Only `parameterSummary` lands in a String Catalog by itself. Everything else needs manual keys.
 
-Together they produce a very specific failure: **the build is green, the source language looks perfect, and only the translated language shows English**. Nothing else catches it.
+So the words belong in the catalog of each target that links the intents, and a script checks that none is missing.
 
 Assumes the rules in `app-intents-centric-design`.
 
-The extraction results below describe the measured Swift-package setup, not every possible target layout. Re-check `.stringsdata`, built metadata and runtime bundle lookup when changing package resources or SDK versions. In beta 6, `systemContext.locale` is also available inside intents [Apple SDK: `IntentSystemContext`]; locale is not an invocation-source identifier.
+The setup described here is an app with its intents in a Swift package. Inside `perform()`, `systemContext.locale` gives the locale the action runs in [Apple: IntentSystemContext].
 
 ## What is extracted, and what is not
 
@@ -31,28 +31,19 @@ The extraction results below describe the measured Swift-package setup, not ever
 | `IntentDialog` (built inside `perform()`) | ❌ — and invisible to the checker script too | main bundle |
 | UI copy in a **view** package | ❌ unless the package has its own catalog | that package's bundle |
 
-If the intents live in a package with no `defaultLocalization` and no resources, **string extraction never runs for that module at all** — no `.stringsdata` files are produced. Any intent `title` that happens to be translated in such a project is a coincidence: the identical string was also written as a `shortTitle` in the app target, where extraction does run.
+If the intents live in a package with no `defaultLocalization` and no resources, **string extraction never runs for that module at all** — no `.stringsdata` files are produced. The keys come from the target's catalog instead.
 
-## Why you cannot fix it with a package catalog
+## Where the system looks
 
-Adding `defaultLocalization` + a catalog to the intents package *does* make Xcode extract 200 keys, which looks like the answer. It is not: the translations land in `MyPkg_MyPkg.bundle/ja.lproj/Localizable.strings`, and `LocalizedStringResource("Complete Todos")` looks in `Bundle.main`. Specifying the bundle explicitly is a compile error:
+The built metadata stores the key, and the system looks it up in the main bundle of the target that runs the intent. The compiler checks it: a `LocalizedStringResource` with another bundle gives "AppIntents requires 'LocalizedStringResource' to use the main bundle".
 
-```swift
-// ❌ AppIntents requires 'LocalizedStringResource' to use the main bundle
-public static var title: LocalizedStringResource {
-    LocalizedStringResource("Complete Todos", bundle: .atURL(Bundle.module.bundleURL))
-}
-```
-
-The metadata backs this up: it stores `{"key": "Add Todo"}` and records **no bundle and no table**. Main bundle is the only option, by construction.
-
-So a catalog in the intents package is a *dead* catalog — translated and never read. Useful only as a temporary extraction tool (see below); remove it afterwards.
+A catalog in the intents package is still useful as an extraction tool: Xcode fills it with all the keys, and you copy them to the targets ([intent-copy](references/intent-copy.md)).
 
 ## The shape that works
 
 1. **Put manual keys in each linking target's `Localizable.xcstrings`** (`extractionState: "manual"`). Every target that links the intents needs its own copy: the app, each extension, the watch app.
-2. **Keep duplicated copy identical across those catalogs.** The same `parameterSummary` key appears in every linking target's catalog; fixing one leaves the phrasing varying by caller, with a green build.
-3. **Check for gaps mechanically.** The compiler gives you nothing here:
+2. **Keep duplicated copy identical across those catalogs.** The same `parameterSummary` key appears in every linking target's catalog; so change them together.
+3. **Check for gaps mechanically.** 
 
    ```bash
    python3 scripts/check_intent_copy_localization.py --name MyApp --catalog MyApp/Localizable.xcstrings
@@ -63,9 +54,7 @@ So a catalog in the intents package is a *dead* catalog — translated and never
 5. **Set `STRING_CATALOG_GENERATE_SYMBOLS = NO`** on those targets if you hit symbol-generation collisions — intent copy routinely puts `todo` and `Todo` in one catalog, and the generated symbols are usually unused anyway.
 6. **UI copy in a view package needs the package's own catalog *and* an accessor** — different problem, same file: [package-ui-copy](references/package-ui-copy.md).
 
-## Never assemble grammar in Swift
-
-The subtlest breakage in this area, because it survives translation:
+## Let the translation do the grammar
 
 ```swift
 // ❌ the key becomes "You have no %@s." — the "s" and the noun stay English
@@ -88,7 +77,7 @@ Same rule for accessibility labels: `label += ", completed"` bakes in an English
 
 ## Siri phrases are variations, not translations
 
-`AppShortcuts.xcstrings` is a **String Set**: one key per action, many spoken forms. Translating them one-to-one destroys the point.
+`AppShortcuts.xcstrings` is a **String Set**: one key per action, many spoken forms. Write the forms people say in each language.
 
 ```
 Add a todo in ${applicationName}     →  ${applicationName}でやることを追加
@@ -106,7 +95,7 @@ Details and examples: [siri-phrases](references/siri-phrases.md).
 
 | File | Covers |
 |---|---|
-| [intent-copy](references/intent-copy.md) | where each kind of copy resolves, the manual-key workflow, the temporary-extraction trick for `IntentDialog`, catalog key ordering, sharing enum labels with the UI, keys whose spelling differs from the literal, copy that fails submission (ITMS-90626) |
+| [intent-copy](references/intent-copy.md) | where each kind of copy resolves, the manual-key workflow, the temporary-extraction trick for `IntentDialog`, catalog key ordering, sharing enum labels with the UI, keys whose spelling differs from the literal, device names |
 | [package-ui-copy](references/package-ui-copy.md) | why a view package needs both a catalog and an accessor, the `String`-typed-property trap, `LocalizedStringKey`-only interpolations |
-| [siri-phrases](references/siri-phrases.md) | String Sets, `${applicationName}`, writing variations that add recognition paths, what Xcode's phrase extraction drops or demotes |
+| [siri-phrases](references/siri-phrases.md) | String Sets, `${applicationName}`, writing variations that add recognition paths, names people say |
 | [verifying](references/verifying.md) | `-exportLocalizations`, the checker script, what unit counts do and do not mean, UI tests and host language |

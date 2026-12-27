@@ -1,6 +1,6 @@
 # Templates — UI and feedback
 
-## Navigation intent (cold-start safe)
+## Navigation intent
 
 ```swift
 public struct LaunchAppIntent: AppIntent {
@@ -19,7 +19,7 @@ public struct LaunchAppIntent: AppIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult {
-        switch target {                       // EVERY case must write state, or it just opens the app
+        switch target {                       // write state for every case
         case .addTodo:         navigationModel.showAddTodo()
         case .todoList:        navigationModel.navigateToRoot()
         case .incompleteTodos: navigationModel.pendingFilter = .incomplete
@@ -35,7 +35,7 @@ extension LaunchAppIntent: TargetContentProvidingIntent {}   // unavailable on m
 ```
 
 ```swift
-// Receiving side — both hooks, or cold start drops the value.
+// Receiving side: both hooks, so a value set before the view exists is applied too.
 .onChange(of: navigationModel.pendingFilter) { _, new in applyPendingFilter(new) }
 .onAppear { applyPendingFilter(navigationModel.pendingFilter) }
 
@@ -92,7 +92,7 @@ public struct DeleteTodoImmediatelyIntent: AppIntent {      // UI, after .confir
 ```
 
 ```swift
-// UI side — SwiftUI asks, the non-interactive twin acts.
+// UI side: SwiftUI asks, then the intent acts at once.
 .confirmationDialog("Delete this todo?", isPresented: $confirmingDelete) {
     Button(role: .destructive, intent: DeleteTodoImmediatelyIntent(todo: entity)) { Text("Delete") }
 }

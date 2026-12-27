@@ -1,117 +1,73 @@
 # Packaging and target layout
 
-## `AppIntentsPackage`: only across a dynamic boundary
+## Sharing intents between targets
 
-**Keep the intents package statically linked and declare no `AppIntentsPackage`.** SwiftPM packages in
-Xcode are static by default, and static linking already merges the package's extracted metadata into every
-target that links it. Declare `AppIntentsPackage` when the intents live in a framework or a dynamic
-library, which is the case it exists for:
+"By default, your app intents are part of your application bundle. However, you may want to reuse app intents across apps or app extensions; for example, by bundling them with a framework you use across apps or Xcode targets." [Apple: AppIntentsPackage]
 
-> "You should use App Intents Package when referencing code not compiled into a static library."
-> [Apple: wwdc2025-244 24:00]
+| Your intents live in | What to do |
+|---|---|
+| the app target | nothing |
+| a Swift package or static library linked into the app and its extensions | link it into each target. Xcode merges its metadata into the target that links it |
+| a framework or dynamic library | declare an `AppIntentsPackage` in it, and list it in `includedPackages` in each app or extension that uses it |
 
-The sentence just before it, "You must register each target as an App Intents Package to ensure proper
-indexing and validation" (23:29), reads like a rule for every app. It is the framework case, and so is the
-example on the `AppIntentsPackage` page [Apple].
+> "You should use App Intents Package when referencing code not compiled into a static library." [Apple: wwdc2025-244 24:00]
 
-### What the declaration costs a static package
+### A framework with intents
 
-With `includedPackages` declared in the app and its extensions, a shipping app disappeared from Shortcuts,
-Spotlight and Siri: no action, not even the app's name. Installs from Xcode worked, in Debug and in Release;
-only TestFlight and App Store installs failed. Removing the declarations and shipping again brought
-everything back [measured 2026-09, Intento, TestFlight builds before and after].
+```swift
+// In the framework
+public struct SharedIntentsPackage: AppIntentsPackage {}
 
-The build shows nothing wrong. The declaration adds one file, `extract.packagedata`, holding the **mangled
-type names** of the listed packages, and leaves `extract.actionsdata` as it was [measured 2026-09-11, SDK 27]:
+// In the app, and in each extension that uses the framework's intents
+struct MyAppPackage: AppIntentsPackage {
+    static var includedPackages: [any AppIntentsPackage.Type] {
+        [SharedIntentsPackage.self]
+    }
+}
+```
 
-| bundle | `AppIntentsPackage` declared | `extract.packagedata` | `actions` / `entities` / `queries` |
-|---|---|---|---|
-| the intents package | yes, no `includedPackages` | `{"includes":[]}` | 24 / 5 / 4 |
-| a UI package depending on it | **no** | **file absent** | 24 / 5 / 4 |
-| the app | yes, with `includedPackages` | `{"includes":["14TodoAppIntents0aC7PackageV"]}` | 24 / 7 / 4 |
+- Make the intents, entities, enums and queries you share `public`.
+- A package can include others: if `SharedIntentsPackage` builds on a second framework, it lists that framework's package in its own `includedPackages` [Apple: AppIntentsPackage].
+- Two apps that share the framework each declare their own `AppIntentsPackage` with the same entry.
+- `@Dependency` values are registered by each app and extension, not by the framework (`dependencies-and-registration`).
 
-Those names are resolved at run time, and symbol stripping applies only to distributed builds, so a failed
-lookup that takes the whole bundle with it fits the symptom [inferred]. The cause itself is not inferred.
+`audit_intents.py` checks that a dynamic package with intents declares a package type and that some target includes it (`app-intents-package-included`). It reads `Package.swift`, so for an Xcode framework target check the two declarations yourself.
 
-So:
+**If a shared intent is missing**, compare the framework's or package's metadata with the app's using the inspector in `app-intents-testing`. Present in the first and absent from the second means the app does not include it yet: check `includedPackages` for a framework, and target membership and linking for a static package.
 
-- **"It works from Xcode and is gone after TestFlight" → look here first.** Run the metadata inspector
-  (`app-intents-testing`) on the app inside the `.xcarchive` you uploaded
-  (`Products/Applications/MyApp.app`): it warns about an `extract.packagedata` with a non-empty `includes`.
-  In the source, `audit` reports it as `app-intents-package-static-link`.
-- **To fix it, delete every `AppIntentsPackage` type**: the one in the package and the one in each target.
-  Keep the `import` and the linking. Then confirm on a TestFlight install.
-- **"A type is missing from the metadata" is a different problem**, and `includedPackages` does not fix it.
-  Check target membership and how the dependency is linked.
-- **When a product does become dynamic**, declare the package there and in each consumer
-  ([templates](templates.md)), then install that build from TestFlight before relying on it. That
-  combination has not been measured here.
+## Type names are identities (`persistentIdentifier`)
 
-## Will restructuring orphan already-saved shortcuts? (`persistentIdentifier`)
-
-What the Shortcuts app and donations persist is `identifier` in `extract.actionsdata`. Its default is
-`PersistentlyIdentifiable.persistentIdentifier`, which is the **bare type name with no module prefix**
-[measured: `AddTodoIntent.persistentIdentifier == "AddTodoIntent"`; entities, queries and enums behave
-the same]. Module names appear only in `fullyQualifiedTypeName`, `mangledTypeName` and
-`defaultQueryIdentifier`, all resolved within a single build.
+Shortcuts and donations refer to an intent or entity by its `persistentIdentifier`, whose default is the type name.
 
 | What you change | Already-saved shortcuts |
 |---|---|
-| move a type from the app target into a package | **fine** — `identifier` is still the type name |
-| rename the package or module | **fine** — no module name in `identifier` |
-| **rename the type** | **orphaned** — the old `identifier` simply stops existing |
-
-So the only dangerous refactor is a **type rename**. It reads as "restructuring broke it" because
-extracting types into a package is when you are most tempted to tidy up their names. Pin the old name:
+| move a type from the app target into a package or framework | keep working |
+| rename the package or module | keep working |
+| rename the type | need the old name pinned |
 
 ```swift
 public struct ShowTodoCountIntent: AppIntent {
     // Keeps the identity of the previous type name for already-saved shortcuts.
-    public static let persistentIdentifier = "ShowTodoCountIntent"
+    public static let persistentIdentifier = "TodoCountIntent"
 ```
 
-That is what the protocol is for: "useful for maintaining the identity of a type, even when its type
-name is changed." Like `title`, it is read at build time, so it must be a constant.
+That is what the protocol is for: "useful for maintaining the identity of a type, even when its type name is changed" [Apple: PersistentlyIdentifiable]. Like `title`, it is read at build time, so it is a constant.
 
-On a clean build the override is consistent everywhere: the `actions` dictionary key, `identifier`, a
-statically linked consumer's merged metadata, and — importantly — `autoShortcuts[].actionIdentifier`
-for an intent registered in `AppShortcutsProvider`. An App Shortcut is not left pointing at the old
-identifier. `mangledTypeName` does not change [measured 2026-09-11].
+Give each intent, entity and query its own type name across the modules you link together: the built metadata lists them by that name. An `AppEntity` reference also stores the instance's id, so keep the id scheme stable too.
 
-> **Read metadata from a clean build.** An incremental build can leave a package's `*.appintents`
-> unregenerated after its dependency changed, and the app's merged metadata then contains *both* the old
-> and new identifiers while `autoShortcuts` still names the old one — which looks exactly like a broken
-> App Shortcut. Deleting the output does not force regeneration; build into a fresh
-> `-derivedDataPath` instead.
+> **Read metadata from a clean build** when you compare before and after: build into a fresh `-derivedDataPath`.
 
-Because `actions` / `entities` / `queries` are dictionaries keyed on the bare identifier, **two
-statically linked modules must not expose two types with the same name** — the later entry replaces
-the earlier one wholesale.
+## `AppShortcutsProvider` goes with the intents it uses
 
-An `AppEntity` reference has a second layer: what gets stored is the pair (the type's
-`persistentIdentifier`, the instance's `AppEntity.ID`). Pinning the type name does not help if the ID
-scheme changes.
+"Include this type in your app, app extension, Swift package, or library that you use to manage your intents-related code. […] Define your shortcuts in the same place you define the app intents that those shortcuts use." [Apple: App Shortcuts]
 
-## `AppShortcutsProvider` must be in the app target
+An app has one provider. When several apps share a framework, put each app's provider in that app, because the phrases and the choice of shortcuts are its own.
 
-Intents, entities, enums and queries are aggregated from packages into the app's unified metadata. **`autoShortcuts` is not** — and this is independent of the `AppIntentsPackage` question above [measured 2026-07-08; re-confirmed 2026-08-12]:
-
-| Key | package `.appintents` | app `MyApp.app/Metadata.appintents` |
-|---|---|---|
-| `actions` | 20 | 20 ✅ |
-| `entities` | 3 | 3 ✅ |
-| `queries` | 3 | 3 ✅ |
-| **`autoShortcuts`** | **8** | **0 ❌** |
-
-The system reads only the app bundle's unified metadata, so `autoShortcuts: 0` means the App Shortcuts **do not exist**. The build is green, `XcodeRefreshCodeIssuesInFile` is clean, and nothing in the IDE mentions it. Moving the provider into the app target flips it to 8 immediately; the intents themselves stay `public` in the package and the provider imports them.
-
-Check it directly with the metadata inspector in `app-intents-testing`:
+To see what the system will read, look at `autoShortcuts` in the app's metadata:
 
 ```bash
 python3 ../app-intents-testing/scripts/inspect_appintents_metadata.py --find MyProject
 ```
-
-`audit_intents.py` also catches the placement statically (`shortcuts-provider-placement`).
 
 ## Extension targets stay thin
 
@@ -141,21 +97,19 @@ Independent `Package.swift` files with relative-path dependencies (`.package(pat
 
 **Packages that own user-facing text need `defaultLocalization` and a String Catalog resource**, or their literals are extracted nowhere. Intent copy is a different case again — `app-intents-localization`.
 
-## The watch-target metadata merge
+## An embedded watch app
 
-If the project embeds a watchOS app, **the iOS app's metadata processor receives the watchOS slices as input**. Xcode generates that file list itself (`<App>.DependencyMetadataFileList`), so it is not something you configure.
-
-The consequence only bites when the same **type name** appears in both slices: the later entry replaces the earlier one wholesale, and Xcode's path-ordered list puts `Debug-watchsimulator` last, so the watch version always wins. Full mechanism, measurements and the correct fix (distinct type names) are in `app-intents-entities-and-search` — it matters most for App Schema, which does not exist on watchOS at all.
+An iOS app that embeds a watch app builds one set of intent types for both. Where a type has to differ per platform, as a schema entity does, give the watch version its own name (`app-intents-entities-and-search`).
 
 ## Tests must be in the scheme
 
-A package test target that is not listed in the scheme's `TestAction` does not run under `xcodebuild test` or ⌘U, and **stops being compiled** — so it does not go red when the code it tests changes shape, it stops existing. For a local package, the `TestableReference` needs `ReferencedContainer = "container:Packages/<name>"` and a `BuildableName` that is the target name without `.xctest`.
+A package test target runs under `xcodebuild test` or ⌘U when the scheme's `TestAction` lists it. For a local package, the `TestableReference` needs `ReferencedContainer = "container:Packages/<name>"` and a `BuildableName` that is the target name without `.xctest`.
 
 Add every new test target to the scheme in the same change that creates it.
 
 ## App Group data sharing
 
-Extensions are separate processes with separate containers. Point every target at one App Group store, or the widget shows a different database than the app.
+Extensions are separate processes with separate containers. Point every target at one App Group store, so that the widget shows the same data as the app.
 
 ```swift
 public enum SharedModelContainer {
@@ -172,12 +126,12 @@ public enum SharedModelContainer {
 }
 ```
 
-Throw when the container is missing rather than opening a default store: a widget on a different file renders and edits data the app never sees ([templates](templates.md)).
+Throw when the container is missing rather than opening a default store: that way every target works on the same file ([templates](templates.md)).
 
-Same for preferences: `UserDefaults(suiteName:)`, never `.standard`. The App Group capability must be added to every target by hand in Xcode. **watchOS is a different device — App Groups do not reach it**; use CloudKit or Watch Connectivity.
+Shared preferences use `UserDefaults(suiteName:)`. The App Group capability must be added to every target by hand in Xcode. **watchOS is a different device — App Groups do not reach it**; use CloudKit or Watch Connectivity.
 
 Migration ownership matters here too: give the `SchemaMigrationPlan` only to the app's container (`app-intents-centric-design`).
 
 ## Keeping iOS-only extensions out of a Mac build
 
-Restrict the embed build phase entry to iOS: `platformFilter = ios;` on the `PBXBuildFile` in `project.pbxproj`, or `"platforms": [ "ios" ]` on the product's `target-membership` in the Xcode 27.2+ `project.xcproj` format. If a tool or skill is available that edits the project file for you, prefer it — hand-editing the project file while Xcode has the project open can corrupt it.
+Restrict the embed build phase entry to iOS: `platformFilter = ios;` on the `PBXBuildFile` in `project.pbxproj`, or `"platforms": [ "ios" ]` on the product's `target-membership` in the Xcode 27.2+ `project.xcproj` format. Make the change in Xcode or with a tool that edits the project file for you.

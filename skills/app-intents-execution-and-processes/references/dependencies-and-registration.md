@@ -2,11 +2,11 @@
 
 `AppDependencyManager.shared` is **per process**. Anything an intent resolves with `@Dependency` must have been registered in the process that executes it.
 
-## The failure mode is silence
+## Register at every entry point
 
-An intent that cannot resolve a dependency writes `Failed to retrieve dependency of type X.` to stderr and **the run fails**. It does not crash, and from a `Button(intent:)` there is no error UI at all — the screen simply does not change.
+An intent that cannot resolve a dependency writes `Failed to retrieve dependency of type X.` to stderr and **the run fails**. From a `Button(intent:)` that looks like a button that does nothing.
 
-So the rule is not "register what you think runs here": **register everything that any intent in the linked package might need**, at every entry point. The same package is linked into every target, so the set of intents present is identical on all platforms. A watch app whose entry point registered only the container — and not the service — had every add/toggle action failing with no visible sign.
+So **register everything that any intent in the linked package might need**, at every entry point: the same intents are present in every target that links it, the watch app included.
 
 ## Register synchronously
 
@@ -41,9 +41,9 @@ struct MyApp: App {
 }
 ```
 
-**Pass a local, never `self.x`.** `add(dependency:)` takes an escaping, nonisolated `@autoclosure`, so `AppDependencyManager.shared.add(dependency: self.container)` inside `App.init()` captures `self` before every stored property is set and fails to compile. Build the value into a local, assign it, then register the local, as above. [measured 2026-10, CheckItOut, Xcode 27.x]
+**Pass a local rather than `self.x`.** `add(dependency:)` takes an escaping, nonisolated `@autoclosure`, so `AppDependencyManager.shared.add(dependency: self.container)` inside `App.init()` captures `self` before every stored property is set and fails to compile. Build the value into a local, assign it, then register the local, as above.
 
-**Never wrap registration in `Task { @MainActor in … }`.** `perform()` can start before the task completes, and `@Dependency` resolution fails — intermittently, which is worse than always.
+**Register directly in `init()`, not in a `Task`.** `perform()` can start before a task completes, and the dependency would then be missing on some runs.
 
 ```swift
 @main
@@ -61,10 +61,10 @@ struct MyWidgetBundle: WidgetBundle {
 }
 ```
 
-Two details that cost real debugging time:
+Two details:
 
 - **`MainActor.assumeIsolated`** — `WidgetBundle.init()` is not main-actor annotated, but `@MainActor` services must be built there.
-- **`@Dependency` and the ambient store are two different registrations.** Registering only the first produces a working intent with an **empty snippet** — a hard symptom to localise. [measured 2026-08-12]
+- **`@Dependency` and the ambient store are two different registrations.** A snippet or a deferred property that reads the ambient store needs the second one.
 
 The Live Activity extension needs no registration of its own: it renders, and intent execution hops to the app.
 
@@ -90,7 +90,7 @@ public enum TodoEntityStore {
 }
 ```
 
-The ambient store is the one place a singleton-shaped thing is correct, and only because the alternative does not exist. It still needs registering **in every process** — that is what makes it not a singleton in the broken sense.
+Register it **in every process**, like the dependencies.
 
 ## Service-as-dependency
 
@@ -115,7 +115,7 @@ public final class TodoService {
 
 Use `container.mainContext`, not a fresh `ModelContext(container)` per call — a new context does not see unsaved state from the other one.
 
-This replaces `MyRouter.shared` / `Dependencies.shared` singletons, which silently become **a different instance per process** and cannot be substituted in tests. Service responsibilities and the post-mutation hook are in `app-intents-centric-design`.
+This replaces `MyRouter.shared` / `Dependencies.shared` singletons, which are a separate instance in each process and hard to substitute in tests. Service responsibilities and the post-mutation hook are in `app-intents-centric-design`.
 
 `TodoService`, `ModelContainer` and `@Observable @MainActor` classes all satisfy the `Sendable` requirement, so they can be shared through `@Dependency` without ceremony.
 

@@ -39,7 +39,7 @@ Say these out loud rather than presenting the list as findings; a triage list yo
 
 | Signal | Why it fires wrongly |
 |---|---|
-| `Button` with no `intent:` | destructive buttons that confirm first and then run a non-asking twin are correct (`app-intents-parameters-and-prompts`), and only the confirm step is visible on the matched line |
+| `Button` with no `intent:` | destructive buttons that confirm first and then run an intent are correct (`app-intents-parameters-and-prompts`), and only the confirm step is visible on the matched line |
 | `Button` inside a form | adding a tag or link to a draft being edited is state, not an action |
 | `favoriteCount`-shaped methods | an action verb followed by a noun is usually a projection. Names ending in `Count`, `Text`, `Label`, `Icon`, `Color`, `Description`, `Predicate`, `Formatter`, `Descriptor` are already excluded; other read-only verbs will still slip through |
 | custom URL scheme | a scheme used for OS integration the app does not own (OAuth callbacks, MDM) is not a deep link to replace |
@@ -75,7 +75,7 @@ The baseline only sees what `--gap` sees. These shapes slip past it, so ask abou
 | a new parameter on an existing action, added to the screen only (a theme for a generated quiz, a filter) | the intent still runs the old, narrower action | add an optional `@Parameter` and list it in `parameterSummary` |
 | a settings toggle or choice reached through a binding (sources, minimum severity) | an intent per setting a person changes again and again | see the settings row in the table above |
 | a new kind of thing (decks next to cards, recordings next to sounds) | no entity, so no intent can name it | an entity first, then the verbs on it |
-| a destructive or bulk action behind a confirmation alert | the alert's button calls the store directly | a confirming intent for Siri and a non-asking twin for the alert (`app-intents-parameters-and-prompts`) |
+| a destructive or bulk action behind a confirmation alert | the alert's button calls the store directly | an intent that confirms for Siri, and one that acts at once for the alert (`app-intents-parameters-and-prompts`) |
 
 ## What `--coverage` adds
 

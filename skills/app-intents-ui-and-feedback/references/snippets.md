@@ -14,7 +14,6 @@ A `SnippetIntent` returns SwiftUI; the host intent attaches it. This is how a Si
 ```swift
 public struct TodoSummarySnippetIntent: SnippetIntent {
     public static let title: LocalizedStringResource = "Todo summary"
-    public static let isDiscoverable = false     // presented via snippetIntent:, not Shortcuts
 
     @MainActor
     public func perform() async throws -> some IntentResult & ShowsSnippetView {
@@ -27,18 +26,18 @@ public struct TodoSummarySnippetIntent: SnippetIntent {
 return .result(value: count, dialog: dialog, snippetIntent: TodoSummarySnippetIntent())
 ```
 
-`SnippetIntent` requires `perform()` to return a `ShowsSnippetView` result [Apple SDK: Xcode 27 beta 6]. A `var snippet: some View` alone does not satisfy it. Use intent-backed buttons in the returned view; a plain closure button from an overview example is not a substitute for system dispatch.
+`SnippetIntent` requires `perform()` to return a `ShowsSnippetView` result [Apple]. Buttons and toggles in the view are initialized with an intent, as in a widget. A snippet intent is an intent like any other: people can use it in their own shortcuts, and you can reuse it [Apple: Displaying static and interactive snippets]. Set `isDiscoverable = false` when it only makes sense as part of another result.
 
 Rules that decide whether it works:
 
-- **Buttons inside a snippet run intents with `Button(intent:)`**, exactly like a widget. All the `Button(intent:)` rules apply, including the interactive-intent trap.
-- **Every button press re-runs the whole `SnippetIntent`**, so `perform()` must re-fetch current state rather than close over a stale snapshot. A snippet built from a value captured by the host intent shows the *pre-action* state forever.
-- **Snippets render in Siri, Spotlight and Shortcuts — not in Control Center** ([feedback-channels](feedback-channels.md)).
-- **Snippet bodies cannot use `@Dependency` on the entity side**; read the ambient store — and register that store in the widget extension too, or the snippet renders **empty** when resolved there [measured 2026-08-12]. That symptom (a working intent with a blank snippet) is the hardest one in this file to localise, and it is always a missing second registration (`app-intents-execution-and-processes`).
+- **Buttons inside a snippet run intents with `Button(intent:)`**, like a widget. A button can start an intent that asks for confirmation with a second snippet, using `requestConfirmation(…snippetIntent:)` [Apple: Displaying static and interactive snippets].
+- **Every button press re-runs the whole `SnippetIntent`**, so `perform()` must re-fetch current state rather than close over a stale snapshot. 
+- **Snippets appear in Siri, Spotlight and Shortcuts** [Apple]. When Siri AI runs the intent, it can answer without the snippet, so return a value as well.
+- **Read shared state through what each process has registered**: the snippet can run in the widget extension too, so register its store there (`app-intents-execution-and-processes`).
 
 ## An item's own card: `SnippetRepresentableEntity` (27.3+)
 
-By default Siri shows an entity as its `DisplayRepresentation`: a title, a subtitle and an image, in a layout you do not control. A card snippet replaces that with a SwiftUI view in Siri responses and conversation transcripts [Apple: Presenting an entity as a card snippet]. Nothing in this section has been run here.
+By default Siri shows an entity as its `DisplayRepresentation`: a title, a subtitle and an image, in a layout you do not control. A card snippet replaces that with a SwiftUI view in Siri responses and conversation transcripts [Apple: Presenting an entity as a card snippet].
 
 ```swift
 @available(iOS 27.3, macOS 27.3, watchOS 27.3, tvOS 27.3, visionOS 27.3, *)
@@ -51,7 +50,7 @@ extension RecipeEntity: SnippetRepresentableEntity {
 }
 ```
 
-The gated extension follows the pattern that works for `ToolIntent`; for this protocol it is [inferred]. The type is absent from earlier SDKs, so the file needs Xcode 27.3.
+The type is new in the 27.3 SDK, so the file needs Xcode 27.3 or later.
 
 - **The card is a picture taken in advance.** The system renders it into an archive and can show it while the app is not running. Have everything ready in the entity's properties before the closure returns; `AsyncImage`, a later `@State` change or an async fetch shows up stale or missing [Apple].
 - **Keep `displayRepresentation` good.** The system falls back to it for every family you do not list. `.standard` is the full-size card on iPhone and iPad, `.compact` is for places with little room such as Apple Watch [Apple]. List a family only when the layout fits it.
@@ -66,7 +65,7 @@ The gated extension follows the pattern that works for `ToolIntent`; for this pr
 
 - The person only needs to *hear* it → dialog alone.
 - The action needs a full screen → `.foreground(.immediate)` and navigate.
-- The caller is a control → neither a dialog nor a snippet renders; redraw the control instead.
+- The action runs from a control → the control's redraw is the feedback.
 - The snippet would need to be scrollable or paginated → that is a screen.
 
 ## Design

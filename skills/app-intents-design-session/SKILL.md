@@ -8,7 +8,7 @@ license: MIT
 
 A conversation that ends with a written intent set for **this** app, not a lecture about App Intents.
 
-Everything here is procedure. The rules being applied belong to the sibling skills — most of all `app-intents-centric-design`, whose eleven non-negotiables and verb/noun rule this session assumes. Read that first if you have not.
+Everything here is procedure. The rules being applied belong to the sibling skills — most of all `app-intents-centric-design`, whose eleven core rules and verb/noun rule this session assumes. Read that first if you have not.
 
 ## What this produces
 
@@ -59,7 +59,7 @@ The failure mode of this session is an interview that reads like a form. These k
 - **Offer options, not blanks.** "Is this closer to *toggle* or *set to a value*?" gets an answer; "how should this behave?" gets a shrug.
 - **Take screens and translate them.** When someone describes a screen, say the verb back: "so the thing being done there is *snooze this todo* — is that right?" Do not correct them for talking about screens; that is how apps are usually held in mind.
 - **Ask for frequency, not importance.** Everything is important. Only repetition justifies a surface.
-- **Name the trade-off when you recommend.** "Two intents means Shortcuts users see both — worth it only because one asks a question and the other cannot." A recommendation without its cost gets accepted and then resented.
+- **Name the trade-off when you recommend.** "Two intents means Shortcuts users see both — worth it because one asks a question and the other acts at once." A recommendation without its cost gets accepted and then resented.
 - **Do not use the vocabulary as a gate.** `parameterSummary`, `supportedModes`, `EntityQuery` do not belong in the questions. Ask about behaviour; translate afterwards.
 - **Write it down as you go.** Show the growing table back. The artifact is the deliverable; a conversation nobody wrote down was not a design session.
 
@@ -71,7 +71,7 @@ Round 3 is design work, not configuration. For each assignment, the session deci
 |---|---|---|
 | What the surface **shows** at rest | "the todo" | a control shows one glyph and one state; a widget shows a few lines; a snippet shows a small view. What is the one thing worth that space? |
 | What happens **after** the action | "it updates" | who sees the change: the same surface, a dialog, a snippet, a notification, nothing (`app-intents-ui-and-feedback`) |
-| What **failure** looks like there | "an error" | a control can present neither dialog nor snippet. If failure is indistinguishable from nothing happening, the assignment is not finished |
+| What **failure** looks like there | "an error" | a control redraws in its old state, so decide how the person learns that it failed |
 | Which **existing** intent it reuses | "a new one" | a different caller is not a different action |
 
 Ordering, the surface matrix and the four go/no-go questions are in `app-intents-system-surfaces` — that skill owns the *what fits where*; this one owns *asking the person and writing it down*. Snippet layout is in `app-intents-ui-and-feedback`, phrase shapes in `app-intents-localization`.
@@ -84,7 +84,7 @@ Say so out loud when one of these is hit; a session that keeps going past them p
 - **An action nobody repeats does not get a surface.** Write it down as an intent if it is a real action, and leave it discoverable in Shortcuts only.
 - **A "navigate here" row is not an action.** One `OpenIntent` per entity type covers navigation; more is menu-building.
 - **When the answer needs a measurement, stop designing and measure.** "Can a control show that?" is answerable in an afternoon (`app-intents-testing`), and designing on top of a guess is how the expensive kind of rework starts.
-- **Do not design the whole grid.** Every surface can show stale data and every exposed intent is one a person can build an automation on and depend on forever.
+- **You do not need the whole grid.** Actions people repeat matter more than coverage, and an exposed intent is one people build automations on.
 
 ## Hand-off
 

@@ -42,7 +42,7 @@ When an answer names a screen or a feature, reflect it back as a verb and confir
 
 - Are these two things the same act with a different value ("show work todos" / "show home todos"), or genuinely different acts? Same act = one intent with a parameter.
 - Should this ever ask the person something before it runs — confirm, or pick from a few options?
-  - If yes: it needs a non-asking twin for buttons and widgets, which cannot present a question (`app-intents-parameters-and-prompts`).
+  - If yes: the app confirms in its own UI, and a one-tap button gets a version that acts at once (`app-intents-parameters-and-prompts`).
 - Is this a flip ("toggle") or a set ("mark as done")? Control Center toggles need the set form.
 - Is it undoable? Would someone expect to undo it?
 

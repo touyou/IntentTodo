@@ -57,24 +57,20 @@ The surface dictates the API even when the intent is identical.
 | Control, fire-and-forget | `ControlWidgetButton(action:)` | "Buttons don't have state; use them for fire-and-forget actions" [Apple] |
 | Control, two states | `ControlWidgetToggle(isOn:action:)` + `SetValueIntent where ValueType == Bool` | The system fills `value` with the **destination** state — "Don't set or manage the value parameter". Your intent must be an absolute setter, not a flip. |
 | Control needing a target | `AppIntentControlConfiguration` + a separate `ControlConfigurationIntent`, `.promptsForUserConfiguration()` | Configuration intent and action intent are separate by design [Apple: wwdc2024-10157] |
-| Control showing a value | `StaticControlConfiguration(kind:provider:)` + `ControlValueProvider` | Async fetching belongs in the provider. Throw on failure — never `try?` down to a plausible-looking `0`. |
+| Control showing a value | `StaticControlConfiguration(kind:provider:)` + `ControlValueProvider` | Async fetching belongs in the provider. Throw on failure, so the system can show that the value is missing. |
 | Live Activity button | the same intent, conformed to `LiveActivityIntent` under `#if os(iOS)` | Required to start an activity from the background, and documents `perform()` as running in the app process [Apple] |
 | Spotlight | `IndexedEntity` + index on mutation | `app-intents-entities-and-search` |
 | Camera / screenshot | one `IntentValueQuery` taking a `SemanticContentDescriptor` | [visual-intelligence-and-onscreen](references/visual-intelligence-and-onscreen.md) |
 
 **A toggle needs a fixed target.** `isOn` must be a value the provider can read back on the next reload. "Complete the most urgent item" cannot be a toggle: completing it makes the provider return a *different*, incomplete item, so the on-state never persists. Either pin the target through configuration, or use a button.
 
-**A widget row's checkbox wants `Toggle(isOn:intent:)`, not `Button(intent:)`.** The intent runs in the app process and the reload arrives later, so a button looks dead in between. A toggle's `isOn` is flipped by the system on tap; draw the circle with a custom `ToggleStyle` [measured 2026-10, iOS 27 device, Intento 1.1.7].
-
-**Never put `invalidatableContent()` inside a widget `Link`.** The `Link` stops delivering its URL and the tap only opens the app [measured 2026-10, iOS 27 simulator home screen and device].
-
-**In an extension, read widget timelines and control values from a fresh `ModelContext` each time**, not the container's `mainContext`. The app process writes; the extension's long-lived `mainContext` keeps returning rows it already loaded, so a widget showed a stale completion state. Switching to a fresh context made it go away, but whether that or a faster reload fixed it was not isolated [inferred 2026-10, Intento 1.1.7].
+**A widget row's checkbox is a `Toggle(isOn:intent:)`.** It "updates its appearance optimistically and indicates its new state immediately", while a button doesn't stay pressed [Apple: Adding interactivity to widgets and Live Activities]. Draw the circle with a custom `ToggleStyle`.
 
 **Control `kind` strings are system-wide identifiers.** Use reverse-DNS (`com.example.MyApp.MyTarget.MyControl`) as every Apple sample does.
 
 ## Siri's model: schemas first, tools for the rest (27.3+)
 
-From iOS / macOS / visionOS 27.3, Siri's model can call an app's own intents as **tools** in the middle of a request [Apple: Xcode 27.3 beta, `siri-app-integration` skill; measured on Xcode 27.3 beta 27C5020n]. This is the **Siri AI Developer Preview**: tools work only in development-signed builds and for internal TestFlight testers. With external TestFlight testers or on the App Store, the system ignores them and Siri understands only actions that fit a schema domain. The code itself can ship in those builds: it is additive, and Siri works with the app there as it does without it [Apple: Siri AI Developer Preview, checked 2026-12-27].
+From iOS / macOS / visionOS 27.3, Siri's model can call an app's own intents as **tools** in the middle of a request [Apple: Bringing custom actions and content to Siri]. This is the **Siri AI Developer Preview**: tools work only in development-signed builds and for internal TestFlight testers. With external TestFlight testers or on the App Store, the system ignores them and Siri understands only actions that fit a schema domain. The code itself can ship in those builds: it is additive, and Siri works with the app there as it does without it [Apple: Siri AI Developer Preview].
 
 **Where the preview is active, adding any tool makes the app's App Shortcuts unavailable to Siri**; they stay in Spotlight and on the Action button [Apple: Bringing custom actions and content to Siri]. Before the first tool, list the App Shortcuts and make sure each one's action is reachable as a tool or a schema intent (for one that buys, as the tool for the step before), and keep the App Shortcuts themselves.
 
@@ -90,7 +86,7 @@ The surface order is:
    #endif
    ```
 
-   `@available(..., *)` alone is not enough: `ToolIntent` is unavailable on watchOS and tvOS. The only change in the built metadata is `com.apple.link.systemProtocol.ToolIntent` in that action's `systemProtocols` [measured].
+   The `#if` is there because `ToolIntent` is not available on watchOS and tvOS. The conformance adds `com.apple.link.systemProtocol.ToolIntent` to that action's `systemProtocols` in the built metadata [measured].
 
 Choosing tools:
 
@@ -98,12 +94,12 @@ Choosing tools:
 - **Finding the app's own items needs no tool.** Siri finds entities through Spotlight (`IndexedEntity`) and `EnumerableEntityQuery`; it does not call `suggestedEntities()`, `EntityStringQuery` or `EntityPropertyQuery` for tools. Write tools that **act on** an entity. A search over content you cannot index, such as a server-side catalogue, is an action and does make a good tool: Apple's example is a flight search that takes a `GenerableEntity` of origin, destination and date [Apple: GenerableEntity].
 - **For an action with effects, ask who has to start it.** Siri, not the person, decides which tool a request calls.
   - **Buying stays with the person.** Apple lists "placing an order and paying for it" among the intents that don't make good tools, because a person needs to start it explicitly [Apple: ToolIntent]. Give Siri the steps before it (add to cart, read out the total, open the checkout) and keep the step that charges in your own UI. The same reasoning fits transfers and bookings with a fee [inferred].
-  - **Deleting, editing and sending can be tools**, and Siri already runs them through schemas such as `.messages.sendMessage`. Confirm the ones that lose data or reach another person with `requestConfirmation`. If a button in the app or a widget already runs that intent, keep a non-confirming twin for it, because the button would otherwise do nothing (`app-intents-parameters-and-prompts`). Also adopt `OwnershipProvidingEntity` on shared or public content so the system adds that context when it asks [Apple: OwnershipProvidingEntity].
+  - **Deleting, editing and sending can be tools**, and Siri already runs them through schemas such as `.messages.sendMessage`. Confirm the ones that lose data or reach another person with `requestConfirmation`. For a button in your own UI, confirm there and run a version that acts at once (`app-intents-parameters-and-prompts`). Also adopt `OwnershipProvidingEntity` on shared or public content so the system adds that context when it asks [Apple: OwnershipProvidingEntity].
 - **An intent that returns private data sets its own `authenticationPolicy`.** The default is `.alwaysAllowed`, which includes a locked device [Apple]. Use `.requiresAuthentication` or `.requiresLocalDeviceAuthentication`; both work on any intent, tool or not.
 - **Leave out duplicates** of a schema intent or of another tool. One clear tool beats two overlapping ones; the analyzer does not detect overlap between your own tools.
 - **The metadata Shortcuts shows is the metadata Siri reads.** There is no model-only description. Every tool parameter needs a description that says what the value means (`SMA202`), and `IntentDescription(_:searchKeywords:)` helps Siri retrieve the tool by words the title does not contain.
 - **A tool should return something useful and throw readable errors** (`CustomLocalizedStringResourceConvertible`): Siri reads both to decide the next step.
-- **The SDK symbol does not exist before 27.3.** `@available` cannot guard a type the SDK lacks: the same file fails on Xcode 27.2 with `cannot find type 'ToolIntent' in scope`. `#if compiler(...)` cannot tell 27.2 and 27.3 apart (both ship Swift 6.4.2); `#if canImport(AppIntents, _version: 301.2)` can [measured].
+- **Build with Xcode 27.3 or later**, which is where the type arrives. A project that some people still build with an older Xcode can wrap the file in `#if canImport(AppIntents, _version: 301.2)`.
 
 Then check it with the analyzer and SiriEvaluations (`app-intents-testing`). For values the model should write itself (`@AppEntity(.generable)`) and property descriptions, see `app-intents-entities-and-search`. To design how one of your items looks when Siri shows it, give the entity a `CardSnippet` (`app-intents-ui-and-feedback`, snippets). For task-level guidance Siri reads at runtime, an app can ship a `Skills.skillsbundle`: [siri-tools-and-app-skills](references/siri-tools-and-app-skills.md).
 
@@ -111,7 +107,7 @@ Then check it with the analyzer and SiriEvaluations (`app-intents-testing`). For
 
 - **Maximum 10 `AppShortcut` entries per app** [Apple: wwdc2022-10169 4:02, wwdc2023-10102 20:58]. Aim to leave slack.
 - **Maximum ~1,000 phrases** across them [Apple].
-- **Exactly one `AppShortcutsProvider` per app** [Apple: wwdc2023-10102 3:44, wwdc2025-244 9:22]; a second one is a build error. It must live in the app target — see `app-intents-execution-and-processes`.
+- **Exactly one `AppShortcutsProvider` per app** [Apple: wwdc2023-10102 3:44, wwdc2025-244 9:22]; keep it with the intents it uses (`app-intents-execution-and-processes`).
 - **Only `AppEntity` and `AppEnum` parameters can be embedded in a phrase.** A free-text `String` parameter cannot [Apple: wwdc2022-10170 14:40–15:15]; Siri asks for it afterwards instead.
 
 ```swift
@@ -159,7 +155,7 @@ Roughly a level-1 project — not a level-0 one, which is a single intent and no
 - 1 open-app intent (`.foreground(.immediate)`).
 - 2–3 background action intents (add / toggle / delete).
 - 1–2 entity types with one query each.
-- 1 `AppShortcutsProvider` in the app target with 3–5 entries.
+- 1 `AppShortcutsProvider` with 3–5 entries.
 - 1 widget configuration intent if the widget is configurable.
 - 1 control if there is a single high-frequency action.
 
@@ -173,5 +169,5 @@ Run `python3 ../app-intents-centric-design/scripts/audit_intents.py . --coverage
 |---|---|
 | [surface-catalog](references/surface-catalog.md) | every surface an intent can reach, the conformance each needs, action semantics the system already knows, choosing by app kind |
 | [controls](references/controls.md) | Control Center specifics: buttons vs toggles, configuration, value providers, templates |
-| [visual-intelligence-and-onscreen](references/visual-intelligence-and-onscreen.md) | camera / screenshot search, telling Siri what is on screen, the `List`-only annotation trap |
-| [siri-tools-and-app-skills](references/siri-tools-and-app-skills.md) | choosing which intents become tools, the exclusion list from a real app, `Skills.skillsbundle` rules and the ways it ships nothing |
+| [visual-intelligence-and-onscreen](references/visual-intelligence-and-onscreen.md) | camera / screenshot search, telling Siri what is on screen, annotating lists and other views |
+| [siri-tools-and-app-skills](references/siri-tools-and-app-skills.md) | choosing which intents become tools, the exclusion list from a real app, `Skills.skillsbundle` rules and how to check that it shipped |

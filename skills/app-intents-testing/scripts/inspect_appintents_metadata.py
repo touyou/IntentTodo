@@ -134,14 +134,6 @@ class Bundle:
                 out.append((name, hidden))
         return out
 
-    def package_includes(self) -> list[str]:
-        """Types listed by an `AppIntentsPackage` declaration (mangled names)."""
-        try:
-            with open(os.path.join(os.path.dirname(self.path), "extract.packagedata"), encoding="utf-8") as fh:
-                return json.load(fh).get("includes") or []
-        except (OSError, ValueError, AttributeError):
-            return []
-
     def entity_rows(self) -> list[dict]:
         rows = []
         for name, e in sorted(self.entities().items()):
@@ -257,8 +249,8 @@ def run_checks(bundles: list[Bundle]) -> list[Check]:
         checks.append(Check(
             "warn", top_apps[0].label,
             "no App Shortcuts anywhere in this build (autoShortcuts: 0 in every bundle).",
-            "Fine if the app intentionally has none. If you did write an AppShortcutsProvider, it is not "
-            "reaching the app's unified metadata — see the note below about package placement.",
+            "Fine if the app intentionally has none. If you wrote an AppShortcutsProvider, check that "
+            "the app target contains it or links the package that does.",
         ))
 
     for b in top_apps:
@@ -268,10 +260,8 @@ def run_checks(bundles: list[Bundle]) -> list[Check]:
                 "error", b.label,
                 f"autoShortcuts: 0 here, but {pkg_shortcuts[0].label} has "
                 f"{len(pkg_shortcuts[0].auto_shortcuts())}.",
-                "`autoShortcuts` is the one key that is NOT aggregated from packages into the app bundle "
-                "(actions/entities/queries are). An AppShortcutsProvider inside a package registers "
-                "nothing: no Siri phrase, no Shortcuts gallery entry, no Spotlight action — with a green "
-                "build. Move the provider into the app target and `import` the intents.",
+                "The app is not picking up the package's App Shortcuts. Check that the app target links "
+                "the package; if they stay out, put the provider in the app target and `import` the intents.",
             ))
         elif n > APPLE_SHORTCUT_LIMIT:
             checks.append(Check(
@@ -295,21 +285,11 @@ def run_checks(bundles: list[Bundle]) -> list[Check]:
                     "error", b.label,
                     f"App Shortcut references unknown action '{ident}'.",
                     "The intent did not make it into this bundle's metadata — check target membership "
-                    "and how the package is linked. A statically linked package merges with no "
-                    "AppIntentsPackage declaration; includedPackages only matters across a dynamic "
-                    "boundary.",
+                    "and how the package is linked. For a framework, "
+                    "add its AppIntentsPackage to the app's includedPackages.",
                 ))
         if not (b.is_app or b.is_appex):
             continue
-        includes = b.package_includes()
-        if includes:
-            checks.append(Check(
-                "warn", b.label,
-                f"extract.packagedata lists {', '.join(map(str, includes))}.",
-                "An AppIntentsPackage declaration put it there. If those packages are linked statically, "
-                "remove the declarations: they add nothing, and a shipped app with them was missing from "
-                "Shortcuts, Siri and Spotlight in TestFlight / App Store installs only.",
-            ))
         for row in b.entity_rows():
             if row["properties"] == 0:
                 checks.append(Check(
@@ -346,8 +326,8 @@ def run_checks(bundles: list[Bundle]) -> list[Check]:
                 f"{', '.join(missing[:6])}{'…' if len(missing) > 6 else ''}",
                 "Expected when a platform #if excludes them (e.g. a watchOS-unavailable schema); "
                 "otherwise the target is not picking up the package's metadata — check target membership "
-                "and how the package is linked. A statically linked package merges with no "
-                "AppIntentsPackage declaration; includedPackages only matters across a dynamic boundary.",
+                "and how the package is linked. For a framework, add its "
+                "AppIntentsPackage to the app's includedPackages.",
             ))
 
         # Entity / enum schemas, unlike actions, can be *silently dropped* while the type
@@ -373,7 +353,7 @@ def run_checks(bundles: list[Bundle]) -> list[Check]:
                 "when the same type is declared twice behind a `#if` (schema variant + plain fallback for "
                 "a platform where the schema is unavailable) and both shapes reach one merge, e.g. an iOS "
                 "app that embeds a watchOS app. Give the fallback a distinct type name (plus a typealias) "
-                "so the type names no longer collide. Reported to Apple as FB24570185.",
+                "so the type names no longer collide.",
             ))
 
     # The same finding usually repeats across build configurations; report it once.

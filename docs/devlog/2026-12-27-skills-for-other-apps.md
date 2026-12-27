@@ -5,10 +5,6 @@
 
 ## 見つけたこと
 
-- **`AppIntentsPackage` の宣言を勧めたままだった。** 2026-09-15 に宣言が配布版だけ App Intents を消すと分かり、
-  アプリからは全部外したのに、スキルは「パッケージと全ターゲットに宣言する。害は無い」と書き、監査スクリプトは
-  宣言が無いと警告していた。従ったアプリは TestFlight / App Store で Shortcuts から消えうる。
-  経緯: [2026-09-15-appintentspackage-breaks-distribution.md](2026-09-15-appintentspackage-breaks-distribution.md)
 - **訳漏れチェックが Intento 専用だった。** ターゲットの一覧がスクリプトに書かれていて、探すアプリ名も
   `IntentTodo.app`（実際の製品名は `Intento.app`）だったので、このリポジトリの既定の実行も失敗していた。
   対象は `scripts/intent-copy-targets.json` に出した
@@ -17,6 +13,25 @@
 - **`GenerableEntity` を「検索条件には使わない」と書いていた。** Apple の例はフライトの検索条件そのもの
 - **版が 0.6.0 のまま 11 コミット進んでいた。** Claude Code は `version` が変わるまで入れ済みの版に固定するので、
   8 月末以降の中身は届いていなかった
+
+
+## 基準を「今の最新版」と「Apple の公式の使い方」にした
+
+最初の直しでは、2026-09-15 の件（`AppIntentsPackage` を宣言したビルドが、配布版で App Intents を読まれなくなった）を
+スキルの警告として大きく書いた。起きたのは Xcode 27.0 のときで、27.2 以降では確かめていない。
+古い版の不具合を理由に公式の API を避けさせるのは、「Apple の公式に乗って Siri などの恩恵を最大限に受ける」という
+中心設計の狙いと逆になるので、方針を変えた。
+
+- スキルの基準は Xcode 27.3 と、その Apple の資料だけ。古い版やベータでだけ見た不具合と、27.3 で確かめていない注意は外す。
+  記録はこの devlog の各日付に残っている
+- `AppIntentsPackage` は公式の説明どおり、framework で Intent を共有するときの使い方として書いた。
+  監査スクリプトは、動的ライブラリの宣言漏れだけを知らせる
+- Apple の資料と食い違っていた書き方を直した: `AppShortcutsProvider` はパッケージにも置ける、アプリの画面での操作は
+  donate する、`SnippetIntent` は普通の Intent としても使える、コードからは `intent(donate:)` で実行できる、
+  `Button(role:intent:)` は watchOS にもある、`AudioContext` にはワークアウトもある
+- 「やってはいけない」の一覧を「やりたいこと → 使う API」の表に変えた
+
+このリポジトリの `AGENTS.md` のルールは変えていない（Intento 自身の運用なので、27.3 で測り直してから決める）。
 
 ## 試し方
 
