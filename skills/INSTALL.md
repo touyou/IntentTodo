@@ -129,7 +129,7 @@ Copilot 単体で完結させたいなら、リポジトリの `.github/skills/`
 
 ```bash
 gh skill publish --dry-run   # Agent Skills 仕様に対する検証だけ
-gh skill publish --tag v0.5.0
+gh skill publish --tag vX.Y.Z
 ```
 
 `publish` は 9 skill を仕様に照らして検証したうえで、リポジトリに `agent-skills` トピックを付け、
@@ -139,6 +139,10 @@ gh skill publish --tag v0.5.0
 通す**（`license` のような推奨フィールドの欠落も出る）。
 
 ### バージョンを上げるとき
+
+**`skills/` の中身を変えた PR では版も上げる。** Claude Code は `plugin.json` の `version` が変わるまで
+[入れ済みの版に固定する](https://code.claude.com/docs/en/plugins-reference#version)ので、上げ忘れると
+`claude plugin update` をしても新しい中身が届かない。ルールや対象が増えたら minor、文言の直しだけなら patch。
 
 版番号は 3 か所にある。**同時に上げる**:
 

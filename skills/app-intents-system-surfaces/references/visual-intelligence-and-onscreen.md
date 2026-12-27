@@ -35,17 +35,15 @@ public struct TodoVisualIntelligenceQuery: IntentValueQuery {
 
 If a union type returns two entity kinds, both need one — even if one of them has no dedicated screen and its `perform()` just opens the app.
 
-### Availability is the tricky part
+### Availability
 
-`canImport(VisualIntelligence)` is **not** an availability check:
+`canImport(VisualIntelligence)` needs an `os()` check beside it:
 
 - visionOS *simulator*: `canImport` false → code excluded → build succeeds.
 - visionOS *device SDK*: `canImport` true → the `.visualIntelligence.*` schema compiles → `'visualIntelligence' is unavailable in visionOS`.
 - Absent from the **iOS simulator** SDK, which is why `IntentValueQuery` cannot be exercised there at all (`app-intents-testing`).
 
 So the guard is `#if canImport(VisualIntelligence) && !os(visionOS)`, and the only proof is a build per destination.
-
-> Treat any "this framework is platform-limited" note as a statement about the SDK when it was written. Visual Intelligence on macOS turned out to be possible after one SDK bump and one deleted guard.
 
 ## Onscreen entities
 
@@ -68,7 +66,7 @@ List(todos, selection: $selected) { … }
 - The activity type string must also be listed in `Info.plist` under `NSUserActivityTypes`, matching exactly.
 - `appEntityIdentifier` / `EntityIdentifier` come from `AppIntents` — `import AppIntents` in the view file.
 - The `forSelectionType:` form is what makes "the third one" work on long lists without mapping every id upfront.
-- **`forSelectionType:` is honoured only on a `List`** [Apple: sample code], and specifically it keys off the `List`'s **selection value type**. A `List` with no selection — rows that are each a `Button(intent:)`, as on watchOS — does not qualify. On a `ScrollView { VStack { ForEach } }` it is a silent no-op. In both cases, annotate each row with the single-entity `.appEntityIdentifier(_:)` instead; same result, the collection form is only an optimisation.
+- **`forSelectionType:` is for a `List`** [Apple: sample code]: it keys off the `List`'s **selection value type**. A `List` with no selection — rows that are each a `Button(intent:)`, as on watchOS — does not qualify. For those, and for a `ScrollView { VStack { ForEach } }`, annotate each row with the single-entity `.appEntityIdentifier(_:)` instead; same result, the collection form is only an optimisation.
 - When the view **draws itself** (`Canvas`, a custom `Layout`), the hierarchy carries no bounds for the resolver to find. Return them explicitly:
 
   ```swift
@@ -87,6 +85,6 @@ List(todos, selection: $selected) { … }
 
   [Apple: wwdc2026-343, iOS 27]. **Persistent `AppEntity` only** — `TransientAppEntity` is not allowed here [Apple: wwdc2026-343 21:38].
 
-### This is the failure class that looks perfectly fine
+### Test the annotations
 
-Nothing renders differently when the annotation is missing, mistyped, or attached to a container that ignores it. Cover **every** annotated screen with `viewAnnotations()` in AppIntentsTesting, one test per surface — Apple's own samples do exactly that (detail sheet, each list segment, a `Canvas`, a card stack) because each uses a different annotation form and each fails independently (`app-intents-testing`).
+An annotation does not change how a screen looks, so check it in a test. Cover **every** annotated screen with `viewAnnotations()` in AppIntentsTesting, one test per surface — Apple's own samples do exactly that (detail sheet, each list segment, a `Canvas`, a card stack) because each uses a different annotation form and each fails independently (`app-intents-testing`).

@@ -1,6 +1,6 @@
 # Verifying sources against the target SDK
 
-Use this when updating beta-era guidance or when documentation, a sample and the compiler disagree. Pin the Xcode build before deciding which API spelling or platform guard to use.
+Use this when a new release changes something, or when documentation, a sample and the compiler disagree. Work from the newest release of Xcode and its documentation, and note the build you used.
 
 ## Identify the evidence
 
@@ -9,15 +9,15 @@ Use this when updating beta-era guidance or when documentation, a sample and the
 | Xcode `Contents/version.plist` | Xcode version and `ProductBuildVersion` | the SDK used by an existing build artifact |
 | `AdditionalDocumentation/*.md` | an overview and adoption examples | complete protocol conformances or current availability for every destination |
 | Destination SDK `.swiftinterface` | public members, requirements and availability | runtime process selection, UI presentation or metadata extraction success |
-| WWDC transcript | the explained behaviour and design intent | that an announced spelling shipped unchanged in a particular beta |
+| WWDC transcript | the explained behaviour and design intent | that an announced spelling shipped unchanged |
 | Build + extracted metadata | compilation and the contract delivered to the system | Siri routing or the result shown by every caller |
 | A runtime probe | behaviour in that OS, caller and configuration | other platforms, callers or SDK versions |
 
-Record source checks as `[Apple SDK: Xcode …, symbol]`; reserve `[measured]` for execution. A previously recorded measurement remains dated to that run. Reading the same SDK today does not renew it.
+Record source checks as `[Apple SDK: Xcode …, symbol]`; reserve `[measured]` for execution. When you move to a newer release, repeat what you still rely on and drop the rest.
 
 ## Locate local documentation
 
-Start with the Xcode installation used by the project. Do not assume `/Applications/Xcode.app` or the global `xcode-select` selection points to the requested beta, and do not change the global selection just to read documentation.
+Start with the Xcode installation used by the project. Do not assume `/Applications/Xcode.app` or the global `xcode-select` selection points to the version you want, and do not change the global selection just to read documentation.
 
 Typical paths relative to the selected Xcode bundle:
 
@@ -32,12 +32,12 @@ For copied reference files, compare with the bundled original. An identical file
 
 ## Resolve an example mismatch
 
-The beta 6 (27A5252f) bundled `AppIntents-Updates.md` is useful for discovery, but its abbreviated examples need declaration checks:
+Overview documents such as the `AppIntents-Updates.md` bundled with Xcode shorten their examples, so take the exact shape from the declaration:
 
 - `SnippetIntent` requires a `perform()` result conforming to `ShowsSnippetView`; a `snippet` property alone is insufficient. See [snippet guidance](../../app-intents-ui-and-feedback/references/snippets.md).
 - `IndexedEntity` uses `attributeSet`; a helper named `searchableAttributes` is not the protocol witness unless connected explicitly. See [Spotlight guidance](../../app-intents-entities-and-search/references/spotlight.md).
 
-Preserve the source as reference material; put corrected implementation guidance in the owning skill. When prose and declarations leave runtime semantics unclear, retain the uncertainty instead of deriving a guarantee from the API name.
+Preserve the source as reference material; put corrected implementation guidance in the owning skill. When prose and declarations leave runtime behaviour open, try it on the current release.
 
 ## Close the loop
 

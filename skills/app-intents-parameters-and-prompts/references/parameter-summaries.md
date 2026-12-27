@@ -24,7 +24,7 @@ public static var parameterSummary: some ParameterSummary {
 
 Anything in neither place is invisible in the editor.
 
-### Why it hides
+### Where you can see it
 
 | | |
 |---|---|
@@ -39,10 +39,10 @@ Only the last one, or the metadata, tells you.
 ### Verify against the built metadata
 
 ```bash
-python3 ../app-intents-testing/scripts/inspect_appintents_metadata.py --find MyProject -v
+python3 ../app-intents-testing/scripts/inspect_appintents_metadata.py --find MyProject
 ```
 
-Look at `actionConfiguration.actionSummary.wrapper`:
+It lists, per action, the parameters that `parameterSummary` never mentions. To read it yourself, open `extract.actionsdata` at `actionConfiguration.actionSummary.wrapper`:
 
 ```json
 "otherParameterIdentifiers": [
@@ -88,45 +88,18 @@ If the same enum is a stored model value as well, the raw string is a contract t
 
 Some values are natural on the *entity* side but cannot be a parameter at all — `Calendar.RecurrenceRule` is the clear example (it is also not a storable SwiftData attribute). Express the write side as primitives the system can pass (an `AppEnum` frequency plus an `Int` interval) and reassemble the rich value on the read side. Two parameters that people can actually set beat one they cannot.
 
-## ⚠️ System value types as `@Parameter`
+### System value types
 
-`GeoToolbox.PlaceDescriptor`, `LinkPresentation.LinkMetadata`, `MediaIntents.AudioSearch` and `Photos.PHAsset` are documented as supported parameter types, but using one on an intent that is **registered in an `AppShortcutsProvider`** makes `AppIntentsSSUTraining` fail:
+`GeoToolbox.PlaceDescriptor`, `LinkPresentation.LinkMetadata`, `MediaIntents.AudioSearch` and `Photos.PHAsset` work as parameters, also on an intent in `AppShortcutsProvider`. Prefer them to a `String` that you parse yourself: Siri and Shortcuts can fill them from other apps, and a place keeps its coordinates. A phrase cannot contain them (only `AppEntity` and `AppEnum` can), so Siri asks for the value after the phrase.
 
+```swift
+import GeoToolbox
+
+@Parameter(title: "Hotel") var place: PlaceDescriptor
+
+// place.commonName, place.address and place.coordinate are all optional.
+// Store what you get; ask again when what you need is missing.
+guard let coordinate = place.coordinate else {
+    throw $place.needsValueError("Which hotel?")
+}
 ```
-GeoToolbox.PlaceDescriptorEntity must match regular expression ^[a-zA-Z_][a-zA-Z_$0-9]*$
-```
-
-and the target's `nlu` assets are **not generated at all** — every App Shortcut in that target loses its voice-understanding data. The tool exits 0, so the build succeeds locally.
-
-The generator writes the parameter's **type name** into `root.ssu.yaml` as a variable name, and the validator's regular expression rejects the dot. Generator and validator disagree, so there is no app-side fix other than avoiding the type there.
-
-```yaml
-variables:
-- name: GeoToolbox.PlaceDescriptorEntity     # the dot is what fails
-  type: ssu/parameter
-```
-
-### Exact scope [measured 2026-08-28 / 2026-08-29, Xcode 26.6 and 27 beta 6]
-
-| Shape | Result |
-|---|---|
-| `@Parameter` of an App-Shortcut-registered intent | ❌ |
-| same intent, not registered as an App Shortcut | ✅ |
-| entity `@Property var place: PlaceDescriptor` | ✅ — entity properties never become SSU variables |
-| `@AppIntent(schema:)` / `@AppEntity(schema:)` derived members | ✅ |
-| `Transferable` → `ValueRepresentation(exporting:) -> PlaceDescriptor` | ✅ |
-| `[URL]`, `[String]` parameters | ✅ — `URL` is a metadata primitive, no dotted type name |
-
-So the condition is not "array or not" and not "system type or not": it is **a dotted type name reaching the SSU variable list**, which only `@Parameter` does.
-
-The workaround, therefore, is minimal: keep the `@Parameter` as a `String` (plus latitude/longitude if relevant) and build the real value inside `perform()`. Everything else keeps the native type — restoring an entity `@Property` to `PlaceDescriptor?` also fixed a real bug, because the previous `String` round-trip was dropping the coordinates.
-
-Reproduces in Apple's own `UnicornChat` sample with a 13-line addition, so it is not a project-configuration problem. **FB24548956**.
-
-**Fixed in the Xcode 27.2 toolchain** [measured 2026-11-01]: the same `@Parameter var place: PlaceDescriptor?` on an App-Shortcut intent now yields `GeoToolbox_PlaceDescriptorEntity` (underscore, no dot), no regex error, and `archived N locales`. The fix is in the build tool, not the OS, so it only helps binaries built with 27.2+: if CI still builds with an older Xcode, the shipped app still loses its assets. Remove the `String` workaround only after CI is on 27.2+ and a TestFlight build answers the phrase.
-
-### Measuring it
-
-- **Always a clean build.** `AppIntentsSSUTraining` does not re-run when `Metadata.appintents` is unchanged, and the incremental log replays the previous output. Use a throwaway `-derivedDataPath`.
-- **Success looks like** `Archiving all locales` → `archived N locales` in the log, plus files on disk.
-- **In a localised app the assets are at `<locale>.lproj/nlu.appintents/`**, not `Metadata.appintents/nlu/`. A single-locale reproduction project puts them in the latter, which makes it easy to look in the wrong place and declare failure.

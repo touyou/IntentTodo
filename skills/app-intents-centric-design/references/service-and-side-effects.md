@@ -19,13 +19,13 @@ One `@MainActor final class` per domain, holding the repository. Intents call it
 
 The payoff: the service is unit-testable with a mock repository and no `AppDependencyManager`, and the intent file stays short enough to read in one screen.
 
-Use `container.mainContext`, not a fresh `ModelContext(container)` per call — a new context does not see unsaved state from the other one.
+In the process that writes, use `container.mainContext` rather than a fresh `ModelContext(container)` per call — a new context does not see unsaved state from the other one. An extension that only reads what the app wrote is the other case: fetch with a fresh context, so each read starts from the store.
 
-This replaces `MyRouter.shared` / `Dependencies.shared` singletons, which silently break across processes and cannot be substituted in tests. Registration is per process: `app-intents-execution-and-processes`.
+This replaces `MyRouter.shared` / `Dependencies.shared` singletons, which are a separate instance in each process and hard to substitute in tests. Registration is per process: `app-intents-execution-and-processes`.
 
 ## Surface refresh is part of the action
 
-**Home widgets and Control Center are separate APIs.** `WidgetCenter.shared.reloadAllTimelines()` does not touch controls, and the system only auto-reloads *the one control that ran the intent*. Every other control keeps rendering a stale value.
+**Home widgets and Control Center are separate APIs.** `WidgetCenter.shared.reloadAllTimelines()` refreshes widgets; `ControlCenter` refreshes controls. A control reloads by itself after its own action; when the data changes elsewhere, your app asks for the reload [Apple: Updating controls locally and remotely].
 
 ```swift
 public enum WidgetReloader {
@@ -39,8 +39,6 @@ public enum WidgetReloader {
     }
 }
 ```
-
-Measured symptom: with only `reloadAllTimelines()`, completing an item through a toggle control leaves the neighbouring count control stuck at `2`; with `reloadAllControls()` it drops to `1` at the same moment. [measured 2026-08-12, iOS 27 simulator]
 
 Call it **once per logical mutation**, from the service's `defer`, so no intent can forget:
 
@@ -95,8 +93,6 @@ _ = try? await IntentDonationManager.shared.deleteDonations(
 )
 ```
 
-This cleanup is correct regardless of who ran the delete. **Donating** is not.
-
 ## Undo for destructive actions
 
 `UndoableIntent` buys the gesture people already know ("swipe left with three fingers to undo"). The system supplies "the most relevant undo manager through this property, even when those intents are run in your extensions", which keeps UI and intent undo in one stack. [Apple: wwdc2025-275 15:19–16:06]
@@ -127,29 +123,27 @@ func perform() async throws -> some IntentResult {
 - Restore must be **idempotent** — the system may replay it.
 - Undoing a *completion* is "set the previous value absolutely", not "toggle back".
 - **`undoManager` is `nil` when the caller did not supply one** (a widget `Button(intent:)`, for instance). The registration becoming a no-op there is expected, not a bug to work around.
-- If more than one code path deletes, put the registration in **one** registrar type. Three delete intents means three places to forget.
+- If more than one code path deletes, put the registration in **one** registrar type. Then every delete path gets the same undo.
 
 Hard-deleting rows makes `UndoableIntent` a design change rather than a conformance: something has to be able to reconstruct the row under its original id.
 
-## Donations belong to the app's UI, never to `perform()`
+## Donate what people do in your app
 
-Apple is explicit: "Restrict your donations to direct interactions with your app's interface, and **not to interactions started by Siri or the Shortcuts app**" [Apple: *Donations and discovery*].
+Donations teach the system which actions someone repeats, so that it can suggest them on the Lock Screen, in Siri Suggestions and in Search. Apple asks for one whenever someone performs an action in your app's interface: "Any time someone interacts with your app's interface, donate app intents for the actions they perform" [Apple: Donating your app's data and actions to the system].
 
-`perform()` cannot honour that split, because **it cannot tell who called it**: `systemContext` exposes `currentMode`, `isVoiceOnly`, `locale` and `preciseTimestamp`, and there is no invocation-source property. So `donate()` inside `perform()` always fires on the Siri/Shortcuts path too. `audit`: `donate-inside-perform`
+The system already donates what Siri, Shortcuts and other system features run, so your donation covers the interface: "Restrict your donations to direct interactions with your app's interface, and not to interactions started by Siri or the Shortcuts app" [Apple: Donations and discovery].
 
-**And in an intent-centric app there is usually nothing left to donate.** `Button(intent:)` taps are already recorded by the system: with no `donate()` call anywhere in the app, one in-app `Button(intent:)` tap produced exactly one new donation record, three taps produced three, and a negative control produced none [measured 2026-08-30, iOS 27 simulator, via the Biome donation stream]. Apple's samples need explicit donation because their UI calls a manager directly — across four samples, `Button(intent:)` appears **zero** times. Different premise, different answer.
-
-So:
-
-| Your UI | Donate? |
+| Where the action happens | How to donate |
 |---|---|
-| every button is `Button(intent:)` | no — the system already has it |
-| some UI paths call the service directly, bypassing intents | yes, at those sites: a `donateIntent:` flag on the service method, or a donation manager called from the view's action closure [Apple: sample code] |
-| you want to donate a specific in-app site deliberately | `AppIntent.callAsFunction(donate:)` — "runs the intent's action after resolving any parameters, and optionally donates the intent to the system" |
+| a button in your app | `Button { Task { try await intent(donate: true) } }`: runs the intent and donates it. Use this form for the actions you want suggested; Apple's page for `Button(intent:)` does not mention a donation |
+| a UI path calls the service directly | build the matching intent and call `donate()` next to the service call |
+| you want the result included, or to know that it worked | `donate(result:)` or `IntentDonationManager.shared` |
 
-`deleteDonations(matching:)` is correct regardless of caller — it is cleanup, not a suggestion. Put it on every delete path.
+Donate from the UI code rather than inside `perform()`: `perform()` runs for Siri and Shortcuts too, and `systemContext` does not name the caller. `audit`: `donate-inside-perform`
 
-Whichever you choose, **write down which and why**: the failure mode of guessing is a documented-rule violation that nothing in the build or the test suite will surface. Callers from another process (widget, control) are not measured — treat their donation behaviour as `[inferred]`.
+Fill in as many parameters as make sense and leave out private content: for a message, the recipients but not the text [Apple]. Custom wording for suggestions comes from `PredictableIntent`. A tap in a widget or control is run by the system, so leave donating it to the system.
+
+When a donated action stops making sense, for example because the item was deleted, remove it with `deleteDonations(matching:)`, as in the delete example above.
 
 ## SwiftData + CloudKit constraints
 
@@ -161,19 +155,13 @@ Whichever you choose, **write down which and why**: the failure mode of guessing
 
 Consequences at the intent boundary: do not expose a non-optional relationship on an entity when the model's is optional, and synthesise sane defaults rather than crashing on `nil`.
 
-Three more SwiftData rules worth carrying:
+Two more SwiftData rules worth carrying:
 
-- **No `didSet` on `@Model` properties.** The macro swizzles property access; CloudKit merges and KVC writes may not fire the observer, so an "auto-update `modifiedAt`" side effect works locally and silently doesn't when syncing. Set it explicitly in the service.
+- **No `didSet` on `@Model` properties.** Set derived values such as `modifiedAt` explicitly in the service, where every write passes.
 - **`@Model` classes are not `Sendable`** (the macro adds an unavailable conformance). Keep the repository `@MainActor` rather than trying to cross actor boundaries with models.
-- **Never read a `@Model`'s *array* attribute from a `View`'s `body`.** Reading an array attribute of a deleted object **traps**; scalars survive by returning the last value, which is why the bug only shows up on collection properties and only after a delete. Take a snapshot in `@State` and refresh it with `.task(id: model.modifiedAt)` — a scalar trigger, readable even when deleted — going through the entity's `@DeferredProperty` (which re-fetches by id). The same applies to a sheet's `content` closure, which can be re-evaluated while presented. [measured 2026-08-29]
+### Migration belongs to the app
 
-### Migration is one process's job
-
-Several processes share the App Group store, and **after an update a widget can run before the app does**. If both carry a migration plan, the extension may start migrating while the app does the same.
-
-Give the `SchemaMigrationPlan` **only to the app's container**; extensions open the store without one and simply read the migrated file. Have the extension fall back to "open the app" if the store is not ready yet.
-
-> This one has no Apple source: it is reasoning from the shared-store situation, not a documented rule. [inferred]
+Several processes share the App Group store, and after an update a widget can run before the app does. Give the `SchemaMigrationPlan` to the app's container; extensions open the store without one, and show "open the app" if it is not ready yet [inferred].
 
 ## The `@Query` + `.onChange` foot-gun
 
@@ -195,22 +183,3 @@ private var todos: [TodoAppEntity] {
 ```
 
 With thousands of rows, fix it properly: filter and sort in `@Query(filter:sort:)`, fetch a lightweight `struct` projection, or paginate. Do not reach for `.onChange` caching.
-
-### `#Predicate` and optionals
-
-`#Predicate` requires both sides to have the same type; the implicit optional promotion that plain Swift gives you does not apply after macro expansion. Exactly one shape fails [measured 2026-08-12 — not a platform or toolchain difference]:
-
-| Expression | Result |
-|---|---|
-| non-optional property `==` optional value (`$0.id == optionalUUID`) | ❌ compile error |
-| optional property `==` optional value | ✅ |
-| optional property `==` non-optional value | ✅ |
-| optional property `!= nil` | ✅ |
-| the same expression outside `#Predicate` | ✅ |
-
-Fix by capturing a non-optional constant first:
-
-```swift
-let targetId = UUID(uuidString: entity.id) ?? UUID()   // a value that cannot match
-_todoItems = Query(filter: #Predicate<TodoItem> { $0.id == targetId })
-```

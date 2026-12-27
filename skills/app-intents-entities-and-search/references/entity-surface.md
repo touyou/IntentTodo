@@ -8,7 +8,7 @@
 2. `displayRepresentation`.
 3. The few `@Property` members the system actually consumes.
 
-**Only `@Property` members are visible to the system.** A plain `var` is invisible to Shortcuts filters, Siri and Spotlight — and to `AnyAppEntity` dynamic lookup in tests. Verify with the metadata inspector (`app-intents-testing`), which prints the property list the build actually emitted; an entity showing `0 props` is a display-only shell.
+**The system sees `@Property` members.** A plain `var` stays out of Shortcuts filters, Siri and Spotlight — and to `AnyAppEntity` dynamic lookup in tests. Verify with the metadata inspector (`app-intents-testing`), which prints the property list the build actually emitted; an entity showing `0 props` is a display-only shell.
 
 ```swift
 public struct TodoAppEntity: AppEntity, Identifiable {
@@ -66,7 +66,7 @@ For closed sets (filters, sort orders, screen targets), use `AppEnum`: cheaper t
 Two hard rules:
 
 - **Raw values are persisted by string.** A shortcut a user built keeps the old string; renaming or renumbering a case silently breaks their automation. [Apple]
-- **Every case needs a `caseDisplayRepresentations` entry** — a missing one is a runtime `fatalError`, not a compile error. [Apple] A 27.2 SDK adds a default for the *whole* property on `AssistantSchemaEnum`, gated `@available(anyAppleOS 27.2, *)`: it does nothing for a plain `AppEnum`, nothing below that deployment target, and what wording it produces is unverified. Keep declaring the dictionary.
+- **Every case needs a `caseDisplayRepresentations` entry** — a missing one is a runtime `fatalError`, not a compile error. [Apple]
 
 ```swift
 public enum TodoFilterType: String, AppEnum {
@@ -87,7 +87,7 @@ Text(option.localizedStringResource)   // renders caseDisplayRepresentations[opt
 
 That keeps Siri and the app saying the same words. Keeping a second copy in a UI package's catalog is how they drift apart. `CaseIterable` is also transitively required, so `allCases` works without adding the conformance.
 
-> Adding a case to a navigation-target enum does nothing on its own: the `switch` in `perform()` must write the matching state, or the new case silently falls through to "just open the app" (`app-intents-ui-and-feedback`).
+> Adding a case to a navigation-target enum goes together with the `switch` in `perform()` that writes the matching state (`app-intents-ui-and-feedback`).
 
 ## Queries: pick the narrowest one that works
 
@@ -98,11 +98,11 @@ That keeps Siri and the app saying the same words. Keeping a second copy in a UI
 | `EnumerableEntityQuery` | `allEntities()` — the full list in the Shortcuts picker | loads everything; wrong for large stores |
 | `EntityPropertyQuery` | "Find X where…" with `properties` / `sortingOptions` / `comparators` | you execute the predicate; the framework only parses it [Apple] |
 | `IndexedEntityQuery` | system-driven Spotlight reindex | [spotlight](spotlight.md) |
-| `IntentValueQuery` | Visual Intelligence input; may return a `@UnionValue`, *can* use `@Dependency` | `app-intents-system-surfaces` |
+| `IntentValueQuery` | the system hands over a value to match (a camera image, a `video` request); may return a `@UnionValue`, *can* use `@Dependency` | `app-intents-system-surfaces` |
 
-`suggestedEntities()` is what fills parameter pickers. Returning an empty default means "no suggestions" — users see an empty picker and assume the app is broken. If it is cheap, implement it.
+`suggestedEntities()` is what fills parameter pickers. Implement it for every entity people pick from.
 
-Order matters too: put the entities people use most first (in CheckItOut, the sounds already assigned to pads). The same list appears to be the candidate set Siri matches a spoken name against. [inferred]
+Order matters too: put the entities people use most first (in a soundboard, the sounds already assigned to pads).
 
 **`entities(for:)` is batched** — resolve the whole `[ID]` in one fetch, not in a loop.
 
@@ -118,6 +118,6 @@ Queries *can* use `@Dependency`; entities cannot (`app-intents-execution-and-pro
 
 - Entities: noun + `AppEntity` — `TodoAppEntity`, `CategoryAppEntity`.
 - Enums: domain noun — `TodoSortOrder`, `AppScreenTarget`.
-- Platform-specific fallback types get a **prefix that says why they exist** — `WatchTodoAppEntity` — because the name is load-bearing for the metadata merge ([schema-domains](schema-domains.md)), not just documentation.
+- Platform-specific counterparts get a prefix that says where they belong — `WatchTodoAppEntity` ([schema-domains](schema-domains.md)).
 
 Consistent naming makes the Shortcuts gallery and Siri training data legible without extra annotation.

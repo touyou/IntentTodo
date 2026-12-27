@@ -1,6 +1,6 @@
 # Spotlight
 
-`IndexedEntity` gets an entity into Spotlight. Two complementary paths, and they must not overlap.
+`IndexedEntity` gets an entity into Spotlight, along two complementary paths.
 
 ## Keyword indexing — hand-written `attributeSet`
 
@@ -24,7 +24,7 @@ extension TodoAppEntity: IndexedEntity {
 
 Maps a value onto a `PartialKeyPath<CSSearchableItemAttributeSet>` declaratively, feeding meaning-based search and Q&A [Apple: wwdc2026-240].
 
-`indexingKey:` is available on iOS 18.4+, macOS 15.4+ and visionOS 2.4+; watchOS and tvOS are unavailable [Apple SDK: Xcode 27 beta 6, `EntityProperty.init(title:indexingKey:)`]. In a shared package targeting these versions, branch the declaration:
+`indexingKey:` is available on iOS 18.4+, macOS 15.4+ and visionOS 2.4+; watchOS and tvOS are unavailable [Apple SDK]. In a shared package targeting these versions, branch the declaration:
 
 ```swift
 #if os(iOS) || os(macOS) || os(visionOS)
@@ -38,16 +38,11 @@ Maps a value onto a `PartialKeyPath<CSSearchableItemAttributeSet>` declaratively
 
 The fallback keeps the property visible to Shortcuts and Siri; only the semantic Spotlight mapping is missing, which is correct — those platforms have no `CoreSpotlight` semantic index to map into.
 
-## ⚠️ Never write the same key from both
+## One source per key
 
-`indexingKey` adds the semantic path **alongside** the attribute set, and which side wins on a shared key is **not documented**. So a hand-written `a.contentDescription = isCompleted ? "Completed" : "Incomplete"` can quietly replace the notes text you meant to put into semantic search — the index is populated, the search is worse, and nothing reports it.
+`indexingKey` adds the semantic path **alongside** the attribute set. Keep `attributeSet` to the keys no `indexingKey:` claims (`dueDate`, `keywords`, `displayName`), and express status as keywords, so that each key has one source. `audit`: `spotlight-attribute-collision`
 
-Rule: keep `attributeSet` to the keys **no** `indexingKey:` claims (`dueDate`, `keywords`, `displayName`), and express status as keywords. `audit`: `spotlight-attribute-collision`
-
-Two more details:
-
-- **The key path is not type-checked against your property's type** — the same `indexingKey:` overloads accept `String?` and `AttributedString?` alike [measured]. So choose by **meaning**: `contentDescription` (documents: "a description of the item") over `textContent` (messaging: full message body) for an item's notes.
-- **Verify declaration availability separately from search behaviour.** The beta 6 SDK exposes `IndexedEntity`, `indexingKey:` and `IndexedEntityQuery` on visionOS. This permits indexing; it does not prove that every Spotlight or Siri presentation behaves like iOS.
+Choose the key path by **meaning**: `contentDescription` (documents: "a description of the item") rather than `textContent` (messaging: full message body) for an item's notes.
 
 ## Use a named index
 

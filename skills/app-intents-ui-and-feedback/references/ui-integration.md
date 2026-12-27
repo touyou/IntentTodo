@@ -2,16 +2,14 @@
 
 ## Intent → UI navigation
 
-Two patterns, opposite directions of knowledge. Both are valid.
+Two patterns. Pick by platform and by where you want the navigation code to live.
 
 | Pattern | Who knows whom | Notes |
 |---|---|---|
-| `@Dependency var navigationModel` written in `perform()` | the intent knows app state | works everywhere including macOS/watchOS, survives cold start |
-| `.onAppIntentExecution(MyIntent.self)` on a `Scene` | the app knows the intent | declarative, iOS/visionOS only |
+| `@Dependency var navigationModel` written in `perform()` | the intent knows app state | works on every platform |
+| `.onAppIntentExecution(MyIntent.self)` on a `Scene` | the app knows the intent | declarative; iOS, iPadOS, tvOS and visionOS |
 
-Prefer the first when cold-start reliability matters, which for a widget or control launch it always does.
-
-### `@Dependency` + a navigation model (the default)
+### `@Dependency` + a navigation model
 
 ```swift
 @MainActor @Observable
@@ -51,7 +49,7 @@ private func applyPendingFilter(_ filter: TodoFilterType?) {
 }
 ```
 
-> Adding a case to the target enum is only half the work. If `perform()`'s `switch` has no branch writing the state, the intent just opens the app — "show my favourites" from Siri and a count control both land on an unfiltered list, with nothing failing anywhere. [measured 2026-08-12]
+> Adding a case to the target enum is only half the work. Write the matching state in `perform()`'s `switch` too, so that "show my favourites" opens the filtered list.
 
 #### Dismissal belongs to `perform()` too
 
@@ -59,7 +57,7 @@ A sheet whose submit button runs `AddTodoIntent` should be closed by the intent 
 
 One rule to keep: **intent completion is what closes the sheet**, one-to-one.
 
-### `onAppIntentExecution` — iOS/visionOS only
+### `onAppIntentExecution`
 
 ```swift
 struct ShowTodoDetailIntent: TargetContentProvidingIntent {   // already an AppIntent
@@ -73,12 +71,10 @@ WindowGroup { RootView() }
     }
 ```
 
-Constraints worth knowing before choosing it:
+Worth knowing:
 
-- **The closure runs *before* `perform()`.** "If the app intent implements a `perform()` method, it will be called after the action closure." [Apple] Navigating in both places double-navigates — pick one.
-- **macOS and watchOS cannot use it.** `TargetContentProvidingIntent` is `@available(macOS, unavailable)` / `@available(watchOS, unavailable)` [measured, Xcode 27 beta 5–6]. Guard conformance with `#if os(iOS) || os(visionOS)`.
-- **`canImport` is the wrong test.** `_AppIntents_SwiftUI.framework` *does* exist in the macOS SDK, so `canImport` is true there; only the `onAppIntentExecution` declaration is missing from the macOS slice. Guard on `os()`. [measured 2026-08-12]
-- **Cold start is still shaky.** Even with the "fixed in iOS 26.4" note in Apple's workshop material, cold-start navigation through this path did not complete reliably on device [measured].
+- **The closure runs *before* `perform()`.** "If the app intent implements a `perform()` method, it will be called after the action closure." [Apple] So navigate in one of the two places.
+- **It is for iOS, iPadOS, tvOS and visionOS** [Apple: TargetContentProvidingIntent]. In shared code, guard with `os()`, as below; macOS and watchOS use the navigation model.
 
 ```swift
 #if os(iOS) || os(visionOS)
@@ -90,7 +86,7 @@ extension LaunchAppIntent: TargetContentProvidingIntent {}
 
 ### `UISceneAppIntent` (multi-window)
 
-`UISceneAppIntent` lives in `_AppIntents_UIKit` and **works fine inside a Swift package** — verified by building a probe for iOS simulator, My Mac and visionOS simulator [measured 2026-08-12]. The guard is the subtle part: watchOS *has* the framework (so `canImport` is true) but not the type.
+`UISceneAppIntent` is for iOS, tvOS and visionOS [Apple] and can live in a Swift package. Guard it like this in shared code:
 
 ```swift
 #if canImport(_AppIntents_UIKit) && !os(watchOS)
@@ -105,13 +101,12 @@ Two system views, and neither belongs everywhere:
 
 ## Destructive commands that cannot take an intent
 
-macOS `.onDeleteCommand` (and any other closure-only hook) cannot be a `Button(intent:)`. Do not delete from the closure. Store the target in `@State`, present `.confirmationDialog(_:item:)`, and let the dialog's `Button(role: .destructive, intent: DeleteIntent(...))` perform it. The Delete key, the row's context menu and the menu command then converge on one confirmation and one intent [measured 2026-09, macOS 27, Intento].
+macOS `.onDeleteCommand` (and any other closure-only hook) cannot be a `Button(intent:)`. Store the target in `@State`, present `.confirmationDialog(_:item:)`, and let the dialog's `Button(role: .destructive, intent: DeleteIntent(...))` perform it. The Delete key, the row's context menu and the menu command then converge on one confirmation and one intent.
 
 ## View structure
 
 - Extract sections into `private struct: View`, not computed `some View` properties. A computed property is not a diffing unit, so the parent `body` re-evaluates wholesale.
-- `@Observable` classes are `@MainActor`; never `ObservableObject`.
+- Use `@Observable` classes on `@MainActor`.
 - Business logic (CRUD, search execution) belongs to intents/service. View models hold **UI** state only: filter, sort order, search text.
 - Share derived domain logic (a "due soon / overdue" rule, say) as a `Domain` value type rather than reimplementing thresholds per platform.
-- **Do not read a SwiftData `@Model`'s array attribute from `body`** — it traps on a deleted object. Snapshot it in `@State`, refreshed via a scalar trigger (`app-intents-centric-design`).
 - UI copy in a Swift package needs the package's own catalog and accessor, or it is never extracted (`app-intents-localization`).

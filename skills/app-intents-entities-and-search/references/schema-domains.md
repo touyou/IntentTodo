@@ -12,19 +12,27 @@ Not every domain buys Siri understanding. Check the tier before promising anythi
 
 | Tier | What adoption buys | Domains |
 |---|---|---|
-| **Apple Intelligence + Siri** | Siri understands the concept; phrases are the system's, not yours | mail, messages, clock, calendar, reminders, notes, photos, maps, camera, audio, phone, files, system (open / search / searchInApp) |
-| **Shortcuts only** | actions appear in the Shortcuts app with a standard shape — **not** discoverable by Apple Intelligence and Siri | books, browser, journaling, presentation, reader, spreadsheet, whiteboard, word processor |
+| **Primary** (Apple Intelligence + Siri) | Siri understands the concept; phrases are the system's, not yours | audio, calendar, camera, clock, mail, maps, messages, notes, phone, photos, reminders, system (open / search / searchInApp), video (27.3+) |
+| **Shortcuts only** | actions appear in the Shortcuts app with a standard shape — **not** discoverable by Apple Intelligence and Siri. A tool can add Siri where the preview is active (`app-intents-system-surfaces`) | books, browser, files, journaling, presentation, reader, spreadsheet, whiteboard, word processor |
 | **Single-purpose** | integrates one specific system surface outside Siri | visual intelligence (camera results), assistant (Japan side-button conversational apps) |
 
 [Apple: app-schema-domains — the Shortcuts-only tier is stated explicitly: "Schemas in these domains work with the Shortcuts app but don't make your conforming types discoverable by Apple Intelligence and Siri"]
 
-That table is what the SDK docs listed on 2026-08-21, and domains are added every cycle. **Re-derive it with `DocumentationSearch` on `app-schema-domains` before telling anyone a domain does not exist.**
+Domains are added every cycle, and one can move between tiers. **Re-derive the table with `DocumentationSearch` on `app-schema-domains` before telling anyone a domain does not exist.** `video` is documented for iOS, tvOS and visionOS on its API pages, while the iOS 27.3 release notes also name macOS; build for macOS before promising it there.
 
-## All-or-nothing domains
+## Use-case groups: adopt the whole group
 
-**mail, clock, messages** require every schema in the group once you adopt one. Xcode validates this at build time. [Apple]
+Some schemas form a **use-case group**, and Siri needs every schema in the group: "To integrate your app with Apple Intelligence and bring it to Siri AI, adopt all the schemas in a group." Xcode reports a build **warning** for each one missing [Apple]. The group is the unit, not the domain:
 
-Consequence for planning: these three are not incremental. Do not adopt `.messages.sendMessage` "to try it" — budget the whole group or none of it. Every other domain can be adopted one schema at a time.
+| Domain | Groups |
+|---|---|
+| mail | composing, forwarding, replying — three separate groups |
+| messages | sending: `draftMessage` + `sendMessage` |
+| clock | alarms: `updateAlarm` + `dismissAlarm` |
+| video | playback: `playContent` + an `IntentValueQuery` that finds the content (the same protocol as the camera query, with a different input) |
+| audio, maps | listed by Apple as having groups; read the domain page |
+
+So `.messages.sendMessage` on its own "to try it" is not enough for Siri, but composing mail can ship without replying. Schemas outside a group can be adopted one at a time.
 
 ## Procedure
 
@@ -41,74 +49,34 @@ Consequence for planning: these three are not incremental. Do not adopt `.messag
 |---|---|
 | generates | the schema conformance, required properties' `@Property`, `typeDisplayRepresentation` (delete your hand-written one) |
 | does **not** generate | `Hashable` / `Equatable`, your query, your `perform()`, an initialiser |
-| cannot be split with `#if` | a macro-annotated declaration cannot have `#if` between the attribute and the body — you write the whole type twice [measured] |
+| `#if` around the macro line | works for an **intent**: `#if !os(watchOS)` / `@AppIntent(schema: …)` / `#endif` above one `struct` [measured]; add `&& !os(tvOS)` when the target also builds for tvOS and the domain is not `video`. An **entity or enum** gets a plain counterpart with its own name on watchOS, see below |
 
-"The generated init clashes with mine" is a common worry and not a real one: the macro adds conformances, not initialisers.
+## Platforms without App Schema
 
-## ⚠️ watchOS / tvOS have no App Schema, and the workaround has a trap
+"The new Siri AI is available on iPhone, iPad, Mac, and visionOS" [Apple: WWDC 2026 Apple Intelligence Group Lab 35:34], and schemas follow it: every domain is unavailable on watchOS, and on tvOS only `video` is available, from 27.3 [Apple SDK]. `.assistant` is iOS-only and `.visualIntelligence` excludes visionOS.
 
-**All 23 domains are `@available(watchOS, unavailable)` / `@available(tvOS, unavailable)`.** Not a `.reminders` quirk — every domain, no exceptions, confirmed by scanning the SDK swiftinterfaces for iPhoneOS / MacOSX / WatchOS / AppleTVOS / XROS [measured, Xcode 27 beta 6]. `.assistant` is iOS-only and `.visualIntelligence` also excludes visionOS.
-
-The reason is the feature's scope, not an oversight:
-
-> "The new Siri AI is available on iPhone, iPad, Mac, and visionOS." [Apple: WWDC 2026 Apple Intelligence Group Lab 35:34]
-
-App Schema is how you hand vocabulary to that Siri, so the availability line traces the Siri line exactly. Changing domain cannot help, and neither can rolling your own.
-
-> The `@AppEntity(schema:)` **macro itself** is available on watchOS. There is simply no domain you can pass it, so that availability is vacuous.
-
-### Do not hand-write `__appSchemaEntity`
-
-It compiles, and it is wrong on three counts:
-
-- **It is not a protocol requirement.** `AssistantEntity` / `AssistantSchemaEntity` are effectively empty protocols; `__appSchemaEntity` is a private arrangement between the macro and the metadata extractor (`@attached(extension, …, names: named(__appSchemaEntity))`). Apple's own guidance says never to emit non-public or underscore-prefixed symbols. If the name changes, the schema disappears **with the build still green**.
-- **There is no public back door either** — `AppSchema.Entity(_:)` is `@usableFromInline internal`.
-- **It is untrue as content.** It writes "this type is `reminders.ReminderEntity`" into metadata for a platform where the feature does not exist.
-
-The compile error that tempts you into it (`Property 'list' type does not match required AppSchemaEntity property type 'ListEntity'`) is not "you are doing something the schema dislikes" — it is validation firing because you declared a conformance that should not exist on that platform. The fix is to not declare it there.
-
-### The fix is a differently *named* type
-
-A same-named `#if os(watchOS)` twin **silently deletes the schema and most properties from the shipping iOS metadata**. Mechanism [measured 2026-08-29/30, Xcode 27 beta 6]:
-
-1. If the project embeds a watchOS app, the **iOS app's `appintentsmetadataprocessor` receives the watchOS slices as input**. Xcode generates that file list (`<App>.DependencyMetadataFileList`); it is not yours to configure.
-2. Entries are matched by **type name without the module** — not by mangled name. So a same-named type in a *different* module collides too.
-3. On collision the later entry **replaces the earlier one wholesale**, and the winner is decided by **input order**, not by which one has a schema. Xcode's list is path-ordered, so `Debug-iphonesimulator` < `Debug-watchsimulator` and the watch slice always comes last and always wins.
-
-| Run | Input | `TodoAppEntity` |
-|---|---|---|
-| control | watch uses a distinct type name | `reminders.ReminderEntity`, 20 properties |
-| collision | watch declares the same type name | **`[]`, 10 properties** |
-| collision, order reversed | same input, watch first | `reminders.ReminderEntity` |
-
-Exit code 0, zero warnings, in every run.
-
-So:
+On watchOS, declare the entity without a schema and give it its own type name:
 
 ```swift
-// non-watchOS
+// iOS, macOS, visionOS
 @AppEntity(schema: .reminders.reminder)
 public struct TodoAppEntity: Hashable { … }
 
-// watchOS — different NAME, not just different body
+// watchOS
 public struct WatchTodoAppEntity: AppEntity, Hashable { … }
-public typealias TodoAppEntity = WatchTodoAppEntity     // call sites stay identical
+public typealias TodoAppEntity = WatchTodoAppEntity     // call sites stay the same
 ```
 
-Rules for the fallback side:
+The separate name matters when the iOS app embeds the watch app: App Intents metadata lists types by name, so each version keeps its own entry.
 
-- **Spell out `@Property(title:)` and `typeDisplayRepresentation`.** The schema variant gets them from the macro and protocol defaults; a plain `AppEntity` gets neither and would ship with zero properties.
-- **Do not carry the schema's required properties.** `note` / `creationDate` / `isFlagged` / `list` / `dueDate` as `DateComponents` / `completionDate` / `tags` / `urls` / `recurrence` / `locationTrigger` exist for the schema. A platform with no schema does not need them, and they cost real duplication.
-- **A type only the schema needs gets excluded entirely** — `#if !os(watchOS)` around the whole file. A referenced-by-nothing fallback just puts a dead entity in the watch metadata.
-- **Share everything that is not a property declaration.** Display, queries, equality and deferred loaders go in one `+Shared.swift` reached through the `typealias`; only the stored properties and initialisers are duplicated.
-- **`Transferable` and `URLRepresentableEntity` must be declared on the concrete type.** These are read by const extraction, which does not follow a `typealias` — `extension TodoAppEntity: Transferable` fails in the watch slice with `The property 'transferRepresentation' must be static, have a compile-time constant value, and cannot be computed or dynamic`.
-- **Intents that only make sense with a schema** (an in-app search intent) are excluded wholesale with `#if !os(watchOS)`. Nothing is lost: watchOS does not route those experiences.
+For the watch version:
 
-Reported as **FB24570185**; still reproduces with Xcode 27.2 (27B52), including the last-wins order dependence [measured 2026-11-01]. Apple's four Apple Intelligence samples all ship without a watch target, so the combination has never been exercised officially, and the documentation does not mention multi-target metadata merging at all.
+- **Spell out `@Property(title:)` and `typeDisplayRepresentation`**, which the schema macro supplies on the other platforms.
+- **Keep the properties the watch uses.** Members that exist for the schema can stay out.
+- **Leave out types and intents that only make sense with a schema**, such as an in-app search intent, with `#if !os(watchOS)`.
+- **Share the rest.** Display, queries, equality and deferred loaders go in one `+Shared.swift` reached through the `typealias`. Declare `Transferable` and `URLRepresentableEntity` on each concrete type, because they are read at build time from the type itself.
 
-**How to check you got it right:** run the metadata inspector and confirm that **exactly one type claims each schema**. A summary count of "all clear" does not catch two types claiming `reminders.ListEntity`.
-
-> Method note: the first description of this was "the schema-less side wins", which was an inference one step past the observation. Only a run with the input order reversed showed that it is last-wins. Change one variable.
+To check the result, run the metadata inspector and confirm that one type claims each schema (`app-intents-testing`).
 
 ## The system domain is the cheap one
 
@@ -128,13 +96,15 @@ struct SearchInAppIntent: ShowInAppSearchResultsIntent {
 }
 ```
 
+`.system.open` and a plain `OpenIntent` do the same job of opening an item. Write the `OpenIntent` first: Spotlight results and card taps use it. Add the `.system.open` schema when you also want Siri to recognise the action as "open" by its schema.
+
 ## Deployment target
 
-The `.reminders` domain is iOS 27+, which pulls the whole package up with it. Check the domain's availability before promising a schema on a lower target.
+Check the domain's availability against your deployment target: `.reminders`, for example, is iOS 27+.
 
 ## If no domain fits
 
-That is a normal outcome, not a gap to work around. **The central entity's schema is not the price of entry either** — a list-level conformance plus the following already delivers understanding, search and navigation [measured — that was the shipping configuration here while the core entity was unconformed]:
+That is normal, and Siri, Shortcuts and Spotlight still have plenty to work with:
 
 1. Well-named discoverable intents with real `IntentDescription` search keywords.
 2. `@Property` coverage so Shortcuts can filter and Siri can read values.
@@ -142,4 +112,6 @@ That is a normal outcome, not a gap to work around. **The central entity's schem
 4. `OpenIntent` / `DeleteIntent` so the standard verbs work.
 5. `.system.searchInApp`.
 
-Do not invent a "schema-like" naming convention, and do not adopt an adjacent domain to get the plumbing. Neither buys understanding; both cost you the ability to adopt the right domain later.
+6. Tools, for the actions people would ask Siri for (27.3+, `app-intents-system-surfaces`).
+
+You can also adopt a schema for one part of the app that does match, such as its lists, and leave the rest as it is.

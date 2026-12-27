@@ -97,7 +97,8 @@ python3 skills/app-intents-centric-design/scripts/audit_intents.py . --gap --che
 python3 skills/app-intents-testing/scripts/inspect_appintents_metadata.py --find IntentTodo
 
 # Intent コピーが catalog から漏れていないか
-python3 skills/app-intents-localization/scripts/check_intent_copy_localization.py
+python3 skills/app-intents-localization/scripts/check_intent_copy_localization.py \
+    --config scripts/intent-copy-targets.json
 ```
 
 **判定は必ずクリーンビルドで行う**。`Metadata.appintents` が変わらないと SSU タスクは再実行されず、

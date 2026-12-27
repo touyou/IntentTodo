@@ -41,9 +41,9 @@ let title: String = try result.value.title      // dynamic member lookup
 
 Because the app target is never imported, **most mistakes surface at runtime, not compile time**. Design tests to create with a unique title, act, then delete — self-cleaning.
 
-Every read form here — the typed subscript, `as(_:)` — is **synchronous**, so a property the app resolves asynchronously (`@DeferredProperty`) has no obvious way through. The 27.2 release SDK (27B52) still has **no `async` read form** on `DynamicPropertyPath` — a `get(as:)` seen in a 27.2 beta did not ship. [Apple SDK, checked 2026-11-01]
+The read forms here (the typed subscript, `as(_:)`) are synchronous, so test a `@DeferredProperty` through an intent that returns its value.
 
-## Pitfalls, all measured
+## Common pitfalls
 
 | Symptom | Cause / fix |
 |---|---|
@@ -55,20 +55,18 @@ Every read form here — the typed subscript, `as(_:)` — is **synchronous**, s
 | A stored property is unreadable from `AnyAppEntity` | It is not a `@Property`. Only the projected surface exists here. |
 | `valueQueries["…"]` not found | `VisualIntelligence.framework` is absent from the **iOS simulator** SDK, so the query isn't compiled in. Test on device or macOS. |
 | `spotlightQuery()` returns empty right after `run()` | Indexing is asynchronous. Poll with a timeout. |
-| An intent using `requestChoice` / `requestConfirmation` can't be run | Nothing can answer. Keep a non-interactive twin and test that (`app-intents-parameters-and-prompts`). |
-| Everything fails on watchOS | `run()` does not work there — see below. |
+| An intent that asks with `requestChoice` / `requestConfirmation` | The test has no one to answer. Test the version that acts at once (`app-intents-parameters-and-prompts`). |
 
 ## Platform limits
 
-- **Do not `XCTSkip` when the App Intents stack is unreachable — fail.** A skipped run reports `TEST SUCCEEDED`, so a bundle where nothing executed is indistinguishable from a passing one. Classify instead: a `AppIntentsServicesSecurityErrorDomain` error is a build misconfiguration that waiting cannot fix, so fail immediately rather than burning the timeout once per case; everything else can be polled, but still fails on timeout.
-- **Never pass `CODE_SIGNING_ALLOWED=NO` to `test`.** It skips re-signing the UI test runner, which then keeps the `com.apple.XCTRunner` template identity instead of `<app-bundle-id>.xctrunner`. AppIntentsTesting verifies that binding and rejects the run with `AppIntentsServicesSecurityErrorDomain Code=803 "Unable to run internal tests on a Customer build"`, so nothing in the bundle can be verified [measured 2026-09-10, iOS 27 / Xcode 27 RC 27A266a].
-- **watchOS: `run()` failed in the recorded environment** (error 4025); this path was not re-run in the beta 6 audit. Treat it as a measured limitation, not a public API unavailability declaration. Cover the watch by testing the shared service and entity layer with unit tests, plus a UI test for the watch app's own flow — do not write watch AppIntentsTesting cases that can only ever be skipped.
+- **Fail rather than `XCTSkip` when the App Intents stack is unreachable.** A skipped run reports `TEST SUCCEEDED`, so a bundle where nothing executed is indistinguishable from a passing one. Classify instead: a `AppIntentsServicesSecurityErrorDomain` error is a build misconfiguration that waiting cannot fix, so fail immediately rather than burning the timeout once per case; everything else can be polled, but still fails on timeout.
+- **Leave code signing on for `test`.** The runner has to be signed with the app's team [Apple], so `CODE_SIGNING_ALLOWED=NO` belongs to plain builds. An `AppIntentsServicesSecurityErrorDomain` error points here.
 - **iOS simulator: no `VisualIntelligence`**, so `IntentValueQuery` cases must run on device or macOS.
 - Live Activity and Control Center invocation paths are not reachable; both stay manual.
 
 ## What to cover
 
-Prioritise paths that **fail invisibly** — where nothing else goes red:
+Start with the paths no other test covers:
 
 | Aspect | API | Symptom when broken |
 |---|---|---|
@@ -87,7 +85,7 @@ Cover `viewAnnotations()` **per annotated screen**, not once. Apple's own sample
 
 Two more that are worth a test each because no linter knows them:
 
-- **`allowedExecutionTargets = [.main]` on every mutating intent.** Enumerate the intents whose `perform()` reaches a mutating service method and assert the declaration. A forgotten one has no symptom (`app-intents-execution-and-processes`).
+- **`allowedExecutionTargets = [.main]` on every mutating intent.** Enumerate the intents whose `perform()` reaches a mutating service method and assert the declaration. (`app-intents-execution-and-processes`).
 - **Parameter reachability.** Compare each intent's `@Parameter` set with its parameter summary. Cheaper as a metadata check than a test, but it belongs in CI either way (`app-intents-parameters-and-prompts`).
 
 ## Getting to a known state

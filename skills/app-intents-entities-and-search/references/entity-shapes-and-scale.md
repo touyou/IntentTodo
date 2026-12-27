@@ -31,11 +31,11 @@ public struct TodoListSummaryEntity: TransientAppEntity {
 
 `typeDisplayRepresentation` can be a plain `static let` here. The value: Shortcuts users can branch on "overdue > 0" without fetching every item.
 
-The alternative — an `AppEntity` with a query that cannot really resolve anything — leaves a broken picker and a `defaultQuery` that lies. Prefer transient.
+The alternative — an `AppEntity` with a query that cannot really resolve anything — leaves an empty picker. Prefer transient.
 
 ## `SyncableEntity`
 
-Add the conformance; if `id` is already stable across devices (a UUID string replicated by CloudKit), **nothing else changes** [measured]. Siri conversations can then refer to the same entity across devices. If local and stable identity differ, type `id` as `SyncableEntityIdentifier<Local, Stable>`.
+Add the conformance; if `id` is already stable across devices (a UUID string replicated by CloudKit), **nothing else changes** [Apple: SyncableEntity]. Siri conversations can then refer to the same entity across devices. If local and stable identity differ, type `id` as `SyncableEntityIdentifier<Local, Stable>`.
 
 Confirm it landed: the metadata inspector prints `com.apple.appintents.entity.Syncable` next to the entity.
 
@@ -53,11 +53,11 @@ public enum TodoOrCategory: Sendable {     // ← Sendable must be explicit
 }
 ```
 
-- A `public enum` does not get `Sendable` inferred, but the generated code requires it: without `: Sendable` the build fails **inside generated source** with a confusing message [measured].
+- A `public enum` does not get `Sendable` inferred, and the generated code requires it, so write `: Sendable`.
 - Each case carries exactly one value type.
 - Usable in `@Parameter`, `ReturnsValue`, and `ParameterSummary`'s `Switch` / `When`.
 - If it is a Visual Intelligence result type, **every** case's entity needs an `OpenIntent` (`app-intents-system-surfaces`).
-- **A union `@Parameter` had no `default:` before the 27.2 SDK**, and a union-valued *collection* parameter had no `size:` (`IntentCollectionSize`, or per-`IntentWidgetFamily`) form. Both arrived as `@available(anyAppleOS 27.2, *)` overloads, so a target deploying below 27.2 still cannot write them — the return-value side is unaffected.
+- With a 27.2 deployment target, a union `@Parameter` also takes `default:`, and a collection of unions takes `size:` (`IntentCollectionSize`, or per `IntentWidgetFamily`) [Apple SDK].
 
 ## `Transferable` + `ValueRepresentation`
 
@@ -77,12 +77,11 @@ extension TodoAppEntity: Transferable {          // concrete type, never a typea
 }
 ```
 
-- Before the 27.2 SDK every initialiser takes `exporting:` (alone or with `importing:`). **An import-only `ValueRepresentation(importing:)` arrived at `@available(anyAppleOS 27.2, *)`** [Apple SDK, 27B52], so an entity that should only *receive* a system value can now say so — below that deployment target you still have to supply an export.
+- `ValueRepresentation` exports, exports and imports, or, with a 27.2 deployment target, only imports (`init(importing:)`) for an entity that receives a system value [Apple SDK].
 - `IntentPerson(identifier:name:handle:)` requires **all** arguments; omitting any gives `Missing arguments for parameters 'identifier', 'handle'`.
 - Export closures are `async throws` — **throw** when there is no value, so the representation is simply absent. Don't export an empty placeholder.
 - **Export the richest value you hold.** A `ValueRepresentation` that reassembles a `PlaceDescriptor` from a name only, dropping the coordinates you actually store, silently degrades every hand-off to Maps. If the entity carries the native type, return it directly.
-- **Declare it on the concrete type name.** Const extraction does not follow a `typealias`, so a shared extension over a typealias fails in that slice ([schema-domains](schema-domains.md)).
-- `ValueRepresentation` to a system value type does **not** hit the SSU parameter bug — only `@Parameter` does (`app-intents-parameters-and-prompts`).
+- **Declare it on the concrete type name.** It is read at build time from the type itself, not through a `typealias` ([schema-domains](schema-domains.md)).
 
 `URLRepresentableEntity` / `URLRepresentableIntent` have the same concrete-type requirement, and are worth adopting only for entities that genuinely have a URL.
 

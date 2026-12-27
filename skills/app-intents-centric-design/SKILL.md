@@ -16,6 +16,8 @@ This skill applies **App Intent-centric design**, which fuses:
 - **Action-Centered Design** (Vidit Bhargava) — design starts from actions, not screens.
 - **Model-based UI design** — the use-case sentence "*who* can *do what* to *which thing*" maps onto `AppEntity` (noun) + `AppIntent` (verb).
 
+**Why put App Intents at the centre?** Because it is the shape Apple builds its system experiences on. An app that describes its actions and content the way Apple documents gets the most out of Siri, Spotlight, Shortcuts and Apple Intelligence, today and with each release that adds a surface. So these skills start from Apple's documented way of doing things, and when a choice is open they pick the one that lets the system do more with your app.
+
 Intent + Entity is the **atomic design unit**. UI and platform are later layers that compose those atoms for one surface.
 
 ## Where to go for what
@@ -36,23 +38,24 @@ This skill is the entry point and the cross-cutting rules. Each job below has it
 
 ### Symptom → skill
 
-Failures here are almost always silent, so the symptom rarely names the cause.
+Most of these leave the build green, so the symptom rarely names the cause.
 
 | Symptom | Usually | Skill |
 |---|---|---|
-| Tapping a button does nothing at all, no error | interactive intent from a button, or a manual `perform()` | `app-intents-ui-and-feedback` |
+| Tapping a button does nothing at all, no error | a dependency missing in that process, or a manual `perform()` | `app-intents-ui-and-feedback` |
 | A widget or control button does nothing | dependency not registered in that process | `app-intents-execution-and-processes` |
 | `Failed to retrieve dependency of type X` in the log | same | `app-intents-execution-and-processes` |
-| The action never appears in the Shortcuts app | inspect `actions`, discoverability and target membership; for a preconfigured App Shortcut, inspect `autoShortcuts` and provider placement | `app-intents-execution-and-processes`, then `app-intents-testing` |
+| The action never appears in the Shortcuts app | inspect `actions`, discoverability and target membership; for intents in a framework, `includedPackages`; for a preconfigured App Shortcut, `autoShortcuts` | `app-intents-execution-and-processes`, then `app-intents-testing` |
 | Parameters exist in code but cannot be edited in Shortcuts | missing from `parameterSummary` | `app-intents-parameters-and-prompts` |
 | Shortcuts cannot filter or read a value | the member is not a `@Property` | `app-intents-entities-and-search` |
 | A parameter picker is empty | no `suggestedEntities()` | `app-intents-entities-and-search` |
 | Content is missing from Spotlight or Siri only | index or schema conformance did not land | `app-intents-entities-and-search`, `app-intents-testing` |
 | The app opens when it should not, or does not open when it should | `supportedModes` | `app-intents-execution-and-processes` |
 | An action worked but a control or widget still shows the old value | reload fan-out | this skill, [side-effects](references/service-and-side-effects.md) |
-| Nothing was said or shown after the action | wrong feedback channel for that caller | `app-intents-ui-and-feedback` |
-| Everything is translated except the intent's own words | intent copy is not auto-extracted | `app-intents-localization` |
-| Siri never calls an action it should (27.3+) | not a tool, a primary-domain schema intent, or metadata the model cannot read | `app-intents-system-surfaces`, then `app-intents-testing` (analyzer) |
+| Nothing was said or shown after the action | that surface has its own way to give feedback | `app-intents-ui-and-feedback` |
+| Everything is translated except the intent's own words | intent copy needs its keys in the app's catalog | `app-intents-localization` |
+| Siri never calls an action it should (27.3+) | an external TestFlight or App Store build (tools are ignored there), not a tool or a primary-domain schema intent, or metadata the model cannot read | `app-intents-system-surfaces`, then `app-intents-testing` (analyzer) |
+| Siri shows an item with only a title and subtitle, and you want your own design | no snippet: `SnippetIntent` for an action's result, `CardSnippet` on the entity for the item itself (27.3+) | `app-intents-ui-and-feedback` (snippets) |
 | Build is green, feature does not exist | any of the above | `app-intents-testing` |
 
 ## Start at the smallest level that is true for this project
@@ -62,31 +65,31 @@ Three of the eleven rules below exist only because of a second *process*; a one-
 | Level | The project has | Rules that apply |
 |---|---|---|
 | **0** | one app target | all but 4, 6, 10 |
-| **1** | + widget / control / Live Activity | + 4, 6, 10 — the three that cost real work |
+| **1** | + widget / control / Live Activity | + 4, 6, 10 |
 | **2** | + a second platform | + availability guards (`app-intents-execution-and-processes`) |
 | **3** | + Spotlight / schemas / Visual Intelligence | + entity-surface quality (`app-intents-entities-and-search`) |
 
 A minimum viable adoption is one service, one intent, one `AppShortcutsProvider` and one `Button(intent:)` — a single file's worth, shown in [adoption-levels](references/adoption-levels.md). Retrofitting an existing app starts there too, by inventorying where actions live today (view models, URL handlers, menu commands) rather than by designing a new surface.
 
-## Non-negotiables
+## Core rules
 
-Eleven rules that are cheap to follow and expensive to discover. **From** is the level at which each starts to apply; **audit** names the `audit_intents.py` rule that catches it, where one can.
+Eleven rules that let the system do the most with your intents. **From** is the level at which each starts to apply; **audit** names the `audit_intents.py` rule that checks it, where one can.
 
-| # | From | Rule | Why it bites | Detail |
+| # | From | Rule | Why | Detail |
 |---|---|---|---|---|
-| 1 | 0 | Every user-visible action is an `AppIntent`; UI triggers it with `Button(intent:)` | Logic that lives only in a view model is invisible to Siri, Shortcuts, widgets and controls forever, and out of reach of AppIntentsTesting (`app-intents-testing`) | [actions-and-intents](references/actions-and-intents.md) |
-| 2 | 0 | One action = one intent, regardless of caller | Per-caller clones drift; the entity re-resolves from its `id` before `perform()` anyway | [actions-and-intents](references/actions-and-intents.md) |
-| 3 | 0 | Intents stay thin; a `@MainActor` service owns persistence + side effects | Keeps `perform()` retriable and the logic testable without `AppDependencyManager` | [side-effects](references/service-and-side-effects.md) · audit `swiftdata-in-intent` |
-| 4 | 1 | Register `@Dependency` in **every** process that may execute the intent | Process choice is a heuristic, not a rule; an unregistered dependency traps at runtime with a green build | `app-intents-execution-and-processes` |
-| 5 | 0 | `AppShortcutsProvider` lives in the app target, never in a package | `autoShortcuts` is the one key not aggregated from packages: shortcuts silently never register | `app-intents-execution-and-processes` · audit `shortcuts-provider-placement` |
-| 6 | 1 | Declare `AppIntentsPackage` in the package **and** in every consuming target with `includedPackages` | Apple's documented indexing/validation step | `app-intents-execution-and-processes` · audit `app-intents-package-registration` |
-| 7 | 0 | Never call `intent.perform()` yourself | `@Dependency` is only injected on system dispatch; a manual call is zero-initialised and crashes | `app-intents-ui-and-feedback` · audit `manual-perform` |
-| 8 | 0 | Keep runtime prompts out of in-app/widget `Button(intent:)` paths | From an in-app or widget button they fail with no error UI — *nothing happens* | `app-intents-parameters-and-prompts` · audit `interactive-intent-from-button` |
-| 9 | 0 | Pick the feedback channel from the **caller**, not from the intent | Controls present neither dialog nor snippet; UI buttons present neither | `app-intents-ui-and-feedback` · audit `control-feedback` |
-| 10 | 1 | A data mutation reloads timelines **and** controls | They are separate APIs; the system only auto-reloads the one control that ran the intent | [side-effects](references/service-and-side-effects.md) · audit `widget-reload-coverage` |
-| 11 | 0 | Donate from the app's UI, never from `perform()` | Apple's rule is per-caller and `perform()` cannot see the caller | [side-effects](references/service-and-side-effects.md) · audit `donate-inside-perform` |
+| 1 | 0 | Every user-visible action is an `AppIntent`; UI triggers it with `Button(intent:)` | One definition then serves the app, Siri, Shortcuts, widgets, controls and AppIntentsTesting | [actions-and-intents](references/actions-and-intents.md) |
+| 2 | 0 | One action = one intent, whichever surface calls it | The system resolves the entity from its `id` before `perform()`, so every caller can use the same type | [actions-and-intents](references/actions-and-intents.md) |
+| 3 | 0 | Intents stay thin; a `@MainActor` service owns persistence + side effects | `perform()` can be retried, and the logic is testable by itself | [side-effects](references/service-and-side-effects.md) · audit `swiftdata-in-intent` |
+| 4 | 1 | Register `@Dependency` in **every** process that may execute the intent | The system chooses the process, and each process has its own `AppDependencyManager` | `app-intents-execution-and-processes` |
+| 5 | 0 | One `AppShortcutsProvider` per app, next to the intents its shortcuts use | Shortcuts are then ready as soon as the app is installed [Apple: App Shortcuts] | `app-intents-execution-and-processes` · audit `app-shortcuts-limits` |
+| 6 | 1 | Share intents the way Apple packages them: a static Swift package as it is, a framework with `AppIntentsPackage` and `includedPackages` | The app, its extensions and your other apps all use one definition | `app-intents-execution-and-processes` (packaging) · audit `app-intents-package-included` |
+| 7 | 0 | Let the system run the intent: `Button(intent:)` in UI, `try await intent(donate:)` from code | Parameters are resolved first, and `Button(intent:)` gives the intent its `@Dependency`; a direct `perform()` call skips both | `app-intents-ui-and-feedback` · audit `manual-perform` |
+| 8 | 0 | Ask for confirmation where the person is: `requestConfirmation` for Siri and Shortcuts, `.confirmationDialog` in your own UI | People are asked once, in the place they are looking at | `app-intents-parameters-and-prompts` |
+| 9 | 0 | Return a dialog, a value and (where it helps) a snippet; let widgets and controls answer with their own redraw | Each surface shows the feedback it is designed for, from one intent | `app-intents-ui-and-feedback` |
+| 10 | 1 | A data mutation reloads timelines **and** controls | They are separate APIs, and the system reloads only the widget or control that ran the intent | [side-effects](references/service-and-side-effects.md) · audit `widget-reload-coverage` |
+| 11 | 0 | Donate the actions people take in your app's UI | Donations are what the system predicts from; it records Siri and Shortcuts runs itself [Apple: Donations and discovery] | [side-effects](references/service-and-side-effects.md) · audit `donate-inside-perform` |
 
-Rules 1, 2 and 4 are the ones no linter can check — they are design decisions, and they are also the three whose violation is most expensive to unwind.
+Rules 1, 2 and 4 are design decisions that no linter can check, and the ones that are most work to change later.
 
 ## Workflow
 
@@ -97,68 +100,64 @@ Rules 1, 2 and 4 are the ones no linter can check — they are design decisions,
 5. **Choose mode and process per intent** — `supportedModes` decides foregrounding, `allowedExecutionTargets` decides the process. They are different questions. (`app-intents-execution-and-processes`)
 6. **Claim the semantics the system already knows** — `OpenIntent`, `DeleteIntent`, `SetValueIntent`, media/camera conformances, a schema domain if one genuinely matches. Reach is usually a new conformance on an intent you already have, not a new intent. (`app-intents-system-surfaces`, `app-intents-entities-and-search`)
 7. **Compose the app UI last**, out of the now-stable intent set. (`app-intents-ui-and-feedback`)
-8. **Climb the verification ladder** before believing any of it works. (`app-intents-testing`)
-9. **Every later feature starts again at step 1.** A feature added after the first round is designed as a screen change, so its action never reaches the intent set and nothing fails. Write its use-case row first, then the intent, then the UI that runs it (state that only the screen holds, such as a sheet or a text field, stays in the view). Keep the triage in a baseline and check it before each PR (`audit_intents.py --gap --check`, `app-intents-design-session` → gap-analysis).
+8. **Climb the verification ladder** to see that the system picked it up. (`app-intents-testing`)
+9. **Every later feature starts again at step 1.** Write its use-case row first, then the intent, then the UI that runs it (state that only the screen holds, such as a sheet or a text field, stays in the view). Keep the triage in a baseline and check it before each PR (`audit_intents.py --gap --check`, `app-intents-design-session` → gap-analysis).
 
-## Workarounds that are already known to be wrong
+## Use the API made for the job
 
-Each of these looks like the obvious fix at the moment it occurs to you. Each one has cost real debugging time.
+When you are about to write something by hand, check here first: the framework usually has a type for it.
 
-| Tempting | What actually happens | Do instead |
+| You want to | Use | Because |
 |---|---|---|
-| `try? await MyIntent(...).perform()` to reuse logic | `@Dependency` is zero-initialised → trap | both callers call the service (`app-intents-ui-and-feedback`) |
-| `…FromWidgetIntent` twin taking a `String` id | two definitions drift; unnecessary since iOS 27 | one intent, build a partial entity ([actions-and-intents](references/actions-and-intents.md)) |
-| `Router.shared` / `Dependencies.shared` singleton | silently a different instance per process | `@Dependency` registered per entry point (`app-intents-execution-and-processes`) |
-| `try? provider() ?? 0` in a control value provider | renders a confident lie ("all done") | throw; the system knows how to show that (`app-intents-ui-and-feedback`) |
-| `#if canImport(X)` as an availability check | simulator green, device build fails | pair with `os()` (`app-intents-execution-and-processes`) |
-| `if el.waitForExistence(...) { XCTAssert… }` | green when the element never appears | assert first, then act (`app-intents-testing`) |
-| `.onChange(of: queryResults)` caching a projection | array of classes compares by identity → stale | map in `body` ([side-effects](references/service-and-side-effects.md)) |
-| adopting an adjacent schema domain "for the plumbing" | Siri becomes confidently wrong | no domain + `.system.searchInApp` (`app-intents-entities-and-search`) |
-| a custom URL scheme to open a detail screen | not understood by Spotlight, Siri or Shortcuts | `OpenIntent` (`app-intents-system-surfaces`) |
-| a widget `Button(intent:)` whose only job is opening the app | Apple says use a link | `Link` / `widgetURL(_:)` (`app-intents-system-surfaces`) |
-| `donate()` at the end of `perform()` | also donates the Siri/Shortcuts runs, which Apple says not to donate | donate from the UI, or not at all ([side-effects](references/service-and-side-effects.md)) |
-| adding a `@Parameter` and assuming Shortcuts can set it | absent from `parameterSummary` = absent from the editor | list every settable parameter (`app-intents-parameters-and-prompts`) |
-| `LocalizedStringResource(stringLiteral: entity.title)` | the runtime value becomes a localization *key* | `"\(entity.title)"` (`app-intents-entities-and-search`) |
-| a `#if os(watchOS)` twin of a schema type under the **same** type name | the watch slice silently overwrites the iOS entity in the shipping metadata | a distinct type name (`app-intents-entities-and-search`) |
-| hand-writing `__appSchemaEntity` to get a schema where the SDK has none | non-public symbol; breaks green on any rename | do not declare the conformance there (`app-intents-entities-and-search`) |
-| a hand-written `attributeSet` key that a `@Property(indexingKey:)` also maps | undocumented precedence; semantic text gets replaced | disjoint key sets (`app-intents-entities-and-search`) |
-| `lowercased().contains()` in `entities(matching:)` | locale-independent: kana, diacritics and dotless I stop matching | `localizedStandardContains(_:)` (`app-intents-entities-and-search`) |
-| `.appEntityIdentifier(forSelectionType:)` on a `ScrollView`+`ForEach` | silent no-op; the app looks identical | it is `List`-only (`app-intents-system-surfaces`) |
-| putting intent copy in a package String Catalog | extracted but never read at runtime | manual keys in each linking target (`app-intents-localization`) |
+| run an intent's logic from other code | call the service both share, or `try await intent(donate:)` | the system fills in `@Dependency` on dispatch, not on a direct `perform()` (`app-intents-ui-and-feedback`) |
+| call one action from a widget that knows only an id | the same intent with a partial entity | the system re-resolves it from the id ([actions-and-intents](references/actions-and-intents.md)) |
+| share state between intents and views | `@Dependency`, registered at each entry point | a `shared` singleton is a different instance in each process (`app-intents-execution-and-processes`) |
+| show that a control's value could not be read | `throw` in the value provider | the system knows how to show that; `?? 0` reads as "all done" (`app-intents-system-surfaces`) |
+| limit code to platforms that have an API | `#if canImport(X) && os(…)` | a framework can be present without the type you need (`app-intents-execution-and-processes`) |
+| open one of your items from anywhere | `OpenIntent` | Spotlight, Siri and Shortcuts understand it; a custom URL scheme they do not (`app-intents-system-surfaces`) |
+| open the app from a widget | `Link` / `widgetURL(_:)` | what Apple recommends for that (`app-intents-system-surfaces`) |
+| let the system suggest an action | `donate()` where the UI action happens | the system donates Siri and Shortcuts runs itself ([side-effects](references/service-and-side-effects.md)) |
+| let people set a parameter in Shortcuts | list it in `parameterSummary` | the editor shows what the summary mentions (`app-intents-parameters-and-prompts`) |
+| show a runtime value as a title | `"\(entity.title)"` | `stringLiteral:` makes it a localization key (`app-intents-entities-and-search`) |
+| have Siri understand an app that fits no schema domain | `.system.searchInApp`, good entities, tools (27.3+) | a schema only helps when it describes what your app does (`app-intents-entities-and-search`) |
+| build one schema type for iOS and watchOS | a plain entity with its own name on watchOS | schemas are not available there (`app-intents-entities-and-search`) |
+| add keywords beside `@Property(indexingKey:)` | `attributeSet` keys that no `indexingKey:` maps | each key then has one source (`app-intents-entities-and-search`) |
+| match what someone typed in `entities(matching:)` | `localizedStandardContains(_:)` | it handles case, diacritics and kana (`app-intents-entities-and-search`) |
+| tell Siri what is on screen | `.appEntityIdentifier(forSelectionType:)` on a `List`, `.appEntityIdentifier(_:)` on other views | the collection form reads the `List`'s selection type (`app-intents-system-surfaces`) |
+| translate intent copy | keys in each linking target's catalog | intents look their words up in the main bundle (`app-intents-localization`) |
 
 ## Finding the right answer instead of inventing one
 
-App Intents changes every cycle and the documentation is incomplete in ways that reward guessing and then punish it. Order of resort:
+App Intents grows every cycle, so look at Apple's current material before relying on what you remember. Order of resort:
 
-1. **Apple's own documentation search, scoped to `AppIntents`**, by the noun you want ("focus", "undo", "camera", "ownership", "schema domains"). In Xcode that is the `DocumentationSearch` MCP tool — fast, local, and newer than any model's training data; otherwise developer.apple.com. Most "App Intents can't do that" conclusions die here.
+1. **Apple's own documentation search, scoped to `AppIntents`**, by the noun you want ("focus", "undo", "camera", "ownership", "schema domains"). In Xcode that is the `DocumentationSearch` MCP tool — fast, local, and newer than any model's training data; otherwise developer.apple.com. There is often already an API for what you want.
 2. **The framework's own catalogue pages** — `app-intent-types`, `app-entities`, `app-schema-domains` — when you need to know what *exists* rather than how one symbol works. New reach is usually a conformance on an intent you already have.
 3. **Apple's sample code**, when the question is "what does a correct adoption look like end to end". Prose documents one symbol at a time; the samples are the only place the *composition* is written down. Find them from the sample's documentation page; the downloadable archive URL lives in that page's JSON (`https://developer.apple.com/tutorials/data/<path>.json` → `sampleCodeDownload.action.identifier`, fetched from `https://docs-assets.developer.apple.com/published/<id>`). Keep them **outside** the project directory: an Xcode synchronized folder will pull a sample's `.xcodeproj` into your tracked project file (`project.pbxproj` / `project.xcproj`), which `.gitignore` cannot prevent.
 4. **The WWDC transcripts** for behaviour that only a session states (execution process, reload guarantees, limits). Cite session + timestamp.
 5. **The build**, per destination, when the question is availability. `XcodeRefreshCodeIssuesInFile` sees one context only.
 6. **The built metadata** (`inspect_appintents_metadata.py` in `app-intents-testing`), when the question is "did the system actually get it".
-7. **A single-variable probe**, when nothing above answers it — then label the result `[measured]` with date and OS.
+7. **A small probe on the current release**, when nothing above answers it: run the same intent and change one thing.
 
-If you cannot get past step 7, the claim is `[inferred]`: write it down as a hypothesis and design around not knowing.
+A sample can be older than the documentation (some still use `openAppWhenRun` where `supportedModes` is now the documented spelling). Read samples for composition, and take each call's current spelling from its own page.
 
-Samples are evidence, not authority. Apple's own ship deprecated API (`static let openAppWhenRun = true` where `supportedModes` is now the documented spelling) and patterns these skills argue against. Read them for composition; check each individual call against its own documentation page.
-
-For a beta SDK or a conflict between a sample and its declaration, use [source verification](references/source-verification.md). It covers local Xcode documentation, availability checks and the limits of each evidence type.
+For a new SDK or a conflict between a sample and its declaration, use [source verification](references/source-verification.md). It covers local Xcode documentation, availability checks and the limits of each evidence type.
 
 ## Scripts
 
-Four scripts across these skills. All are standard-library Python and work in any project, whether or not the skills are installed.
+Five scripts across these skills. All are standard-library Python and work in any project, whether or not the skills are installed. Commands are written relative to the skill's own directory: run them from your project root with the script's full path, so that `.` means your project.
 
 | Script | Lives in | Answers |
 |---|---|---|
-| `audit_intents.py` | this skill (`scripts/`) | 24 static rules, which system surfaces the project reaches, and which of the app's actions no intent reaches |
+| `audit_intents.py` | this skill (`scripts/`) | 21 static rules, which system surfaces the project reaches, and which of the app's actions no intent reaches |
 | `inspect_appintents_metadata.py` | `app-intents-testing` | what the build actually told the system |
+| `dump_query_call_log.py` | `app-intents-testing` | which queries the system called, once the app records them |
 | `inspect_donation_stream.py` | `app-intents-testing` | did a run get donated (simulator only, verification only) |
 | `check_intent_copy_localization.py` | `app-intents-localization` | which intent copy is missing from the String Catalogs |
 
 ```bash
-# 24 static rules: provider placement, package registration, interactive-intent misuse,
-# manual perform(), reload coverage, control feedback, donation placement, Spotlight key
-# collisions, localization keys, locale-sensitive matching, platform guards, test shape…
+# 21 static rules: App Shortcut limits, framework packages, manual perform(), reload
+# coverage, donation placement, Spotlight keys, localization keys, locale-sensitive
+# matching, platform guards, test shape…
 python3 scripts/audit_intents.py . --fail-on error
 python3 scripts/audit_intents.py . --list-rules      # rule catalogue
 python3 scripts/audit_intents.py . --json            # machine-readable
@@ -176,26 +175,23 @@ python3 scripts/audit_intents.py . --gap --write-baseline intents-gap.json
 python3 scripts/audit_intents.py . --gap --check intents-gap.json
 ```
 
-## Evidence discipline
+## Where the statements come from
 
-App Intents behaviour changes every cycle, and the docs are incomplete in ways that are easy to paper over with reasoning. Use the following tags for technical claims, with a source or measurement scope:
+The baseline is **the current release: Xcode 27.3 and Apple's documentation for it**. Statements carry a source where you may want to check one:
 
-- **[Apple]** — stated in Apple documentation or a WWDC session (cited).
-- **[Apple SDK]** — a public declaration or availability attribute in a named Xcode build. This proves API shape, not runtime behaviour.
-- **[measured]** — observed by running it, with date, OS, destination and Xcode build. Re-check on SDK bumps.
-- **[inferred]** — reasoning only. Treat as a hypothesis; verify before designing around it.
+- **[Apple]**: Apple documentation, release notes or a WWDC session.
+- **[Apple SDK]**: a public declaration or availability attribute in the 27.3 SDK. It shows the API's shape, not its runtime behaviour.
+- **[measured]**: observed on Xcode 27.3 with a shipping to-do app.
+- **[inferred]**: reasoning, marked so that you can check it before building on it.
 
-What you will *not* find here is how each rule was arrived at — which hypothesis failed, what the previous version of a rule said, which bug took a month to spot. That is deliberate: these skills state the current rule and what backs it, so they stay readable in any project. The label is the handle you need — a `[measured 2026-08-12, iOS 27]` line tells you exactly what to re-run when the SDK moves, without the story attached.
+When you update these skills for a new release, go back to Apple's pages and drop what no longer holds. A problem seen only on an older release or a beta does not belong here, and neither does a warning about something nobody has seen on the current one: it would keep people away from an API that works.
 
-Three method rules, all learned the expensive way:
+Two habits when you settle a question yourself:
 
-- **Never conclude "not supported" from a positive list.** "Siri, Spotlight and Shortcuts display snippets" does not say controls don't. Settle it by running *the same intent from a different caller* and changing nothing else.
-- **Change one variable at a time.** An experiment that moves process, shape and implementation together cannot settle anything, however long it runs. Two wrong conclusions here came from observing an effect and inferring its mechanism one step too far — "the schema-less side wins" was really "the last input wins", and only a reordered single-variable run showed it.
-- **Never record an inference as a measurement.** If it was not run, the label is `[inferred]` — a mislabelled line is worse than a missing one, because the next reader stops checking.
+- **Try the documented way first.** If a feature does not show up, read the built metadata and the documentation page before designing around it.
+- **Change one thing at a time.** Run the same intent from two callers, or the same caller with one difference, so the result has one explanation.
 
-Also treat "platform-limited" as a statement about the SDK at the time it was written. On an SDK bump, delete the guard and let the build answer — that is how Visual Intelligence on macOS turned out to be possible after all.
-
-When another reviewer (performance, Liquid Glass, SwiftUI-pattern skills) suggests a change, treat it as a *candidate*. Those reviewers read guidance as coverage targets ("this could use X, so it should") and miss Apple's "where **not** to use it" and platform-availability limits. Filter every suggestion through `app-intents-execution-and-processes` and [side-effects](references/service-and-side-effects.md) first.
+Suggestions from other reviewers (performance, Liquid Glass, SwiftUI patterns) are candidates: check them against Apple's guidance on where an API is meant to be used, and against platform availability in `app-intents-execution-and-processes`.
 
 ## References
 

@@ -64,9 +64,9 @@ extension TodoEntityQuery: EntityStringQuery {
 ## Spotlight conformance
 
 ```swift
-#if os(iOS) || os(macOS)
+#if os(iOS) || os(macOS) || os(visionOS)
 extension TodoAppEntity: IndexedEntity {
-    /// Only keys that NO @Property(indexingKey:) claims. Precedence is undocumented.
+    /// The keys that no @Property(indexingKey:) maps.
     public var attributeSet: CSSearchableItemAttributeSet {
         let a = CSSearchableItemAttributeSet()
         a.displayName = title
@@ -75,6 +75,11 @@ extension TodoAppEntity: IndexedEntity {
         return a
     }
 }
+
+// In the service, after a mutation. A named index, as in Apple's sample.
+let index = CSSearchableIndex(name: "com.example.MyApp.todos")
+try await index.indexAppEntities([entity])
+try await index.deleteAppEntities(identifiedBy: [entity.id], ofType: TodoAppEntity.self)
 #endif
 ```
 
@@ -175,13 +180,12 @@ public struct CompleteTodosIntent: AppIntent, LongRunningIntent, CancellableInte
 }
 ```
 
-## watchOS fallback for a schema type
+## watchOS counterpart of a schema type
 
 ```swift
 // TodoAppEntity.swift
 #if os(watchOS)
-/// No App Schema exists on watchOS. A DIFFERENT TYPE NAME is required: a same-named twin
-/// wins the metadata merge in the iOS app and deletes the schema there.
+/// App Schema is not available on watchOS, so this is a plain entity with its own name.
 public struct WatchTodoAppEntity: AppEntity, Identifiable, Hashable {
     public var id: String
     // Spell these out: the macro is not here to supply them.
@@ -209,3 +213,46 @@ extension WatchTodoAppEntity: Transferable { … }
 extension TodoAppEntity: Transferable { … }
 #endif
 ```
+
+## A value Siri's model writes: `@AppEntity(.generable)` (27.3+)
+
+Apple's flight search [Apple: Bringing custom actions and content to Siri; GenerableEntity]. The code is Apple's shape plus the platform guard; it has not been built here.
+
+```swift
+#if !os(watchOS) && !os(tvOS)
+@available(iOS 27.3, macOS 27.3, visionOS 27.3, *)   // omit on a 27.3-only target
+@AppEntity(.generable)
+struct FlightSearch: TransientAppEntity {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Flight Search"
+
+    @Property(title: "Origin", description: "IATA code of the departure airport")
+    var origin: String
+    @Property(title: "Destination", description: "IATA code of the arrival airport")
+    var destination: String
+    @Property(title: "Date", description: "The day to depart")
+    var date: Date
+    @Property(title: "Cabin", description: "The cabin class to search")
+    var cabin: CabinClass                              // an AppEnum
+
+    var displayRepresentation: DisplayRepresentation { "\(origin) → \(destination)" }
+    init() {}
+}
+
+@available(iOS 27.3, macOS 27.3, visionOS 27.3, *)
+@AppIntent(.tool)
+struct SearchFlights: AppIntent {
+    static let title: LocalizedStringResource = "Search Flights"
+    static let description = IntentDescription("Finds flights for a route and date.")
+
+    @Parameter(title: "Search", description: "The route and date to search")
+    var search: FlightSearch
+
+    func perform() async throws -> some ReturnsValue<[FlightEntity]> {
+        .result(value: try await FlightService.search(search))
+    }
+}
+#endif
+```
+
+- The descriptions tell the model what to write, so name the format ("IATA code"), not only the meaning.
+- Tools work only where the Siri AI Developer Preview does. For App Store users, give the same search ordinary parameters (an airport entity, a `Date`) in an intent with an App Shortcut, or open your search screen with `.system.searchInApp`.

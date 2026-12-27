@@ -2,16 +2,16 @@
 
 The expensive rules exist because of a *second process* or a *second platform*. A one-target app owes none of those. This file says what is live at which level, so a small project can adopt intent-centric design in an afternoon and a large one knows what it already owes.
 
-**Never start at the top.** Each level is shippable on its own and each one earns the constraints of the next.
+Start at the bottom: each level is shippable on its own and each one earns the constraints of the next.
 
 | Level | You have | New constraints | Verify with |
 |---|---|---|---|
-| **0** | one app target, no packages | rules 1, 2, 3, 5, 7, 8, 9 | Shortcuts app |
+| **0** | one app target, no packages | rules 1, 2, 3, 5, 7, 8, 9, 11 | Shortcuts app |
 | **1** | + widget / control / Live Activity | + rules 4, 6, 10 — packaging, per-process registration, reload fan-out | + metadata inspector, AppIntentsTesting |
 | **2** | + a second platform | availability guards (`app-intents-execution-and-processes`) | + one build per destination |
 | **3** | + system understanding (Spotlight, schemas, Visual Intelligence) | entity surface quality (`app-intents-entities-and-search`) | + Spotlight, Siri by hand |
 
-Rule numbers refer to the non-negotiables table in `SKILL.md`. Level 0 already owes seven of the eleven, but six of them are free if the first intent is written the way this file shows — the three that arrive with the first extension are the ones that take real work.
+Rule numbers refer to the core rules in `SKILL.md`. Level 0 already owes eight of the eleven, but most of them are free if the first intent is written the way this file shows — the three that arrive with the first extension are the ones that take real work.
 
 ## Level 0 — one action, reachable from outside the app
 
@@ -59,7 +59,7 @@ struct MyApp: App {
     var body: some Scene { WindowGroup { RootView() } }
 }
 
-// 4. A phrase. In the app target — this file cannot live in a package (rule 5).
+// 4. A phrase, next to the intent it runs (rule 5).
 struct MyAppShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: AddTodoIntent(),
@@ -72,12 +72,12 @@ struct MyAppShortcuts: AppShortcutsProvider {
 Button(intent: AddTodoIntent(title: draft)) { Text("Add") }
 ```
 
-**Live at this level:** every action is an intent (1), one action = one intent (2), logic in a service (3), the provider is in the app target (5), never call `perform()` yourself (7).
+**Live at this level:** every action is an intent (1), one action = one intent (2), logic in a service (3), one `AppShortcutsProvider` next to its intents (5), the system runs the intent (7), and a button whose action is worth suggesting donates it (11, [service-and-side-effects](service-and-side-effects.md)).
 
-Two more apply the moment the app's own UI runs intents, and both are invisible until they bite:
+Two more shape how the app talks to the person:
 
-- **(8)** an intent that calls `requestConfirmation` / `requestChoice` **cannot** be run from `Button(intent:)` — it fails silently. Confirm in SwiftUI and run a non-interactive twin (`app-intents-parameters-and-prompts`). This trap needs no extension to hurt you.
-- **(9)** a dialog returned to an in-app button is never shown. At level 0 that is all rule 9 asks of you (`app-intents-ui-and-feedback`).
+- **(8)** confirm in your own UI with `.confirmationDialog`, and let `requestConfirmation` ask when Siri or Shortcuts runs the action (`app-intents-parameters-and-prompts`).
+- **(9)** return the dialog anyway: Siri speaks it, while in your app the screen itself shows the result (`app-intents-ui-and-feedback`).
 
 **Not yet your problem:** `AppIntentsPackage`, per-process registration, `allowedExecutionTargets`, App Groups, widget/control reloads, `#if os(...)` guards, assistant schemas. Adding them now is cost without benefit.
 
@@ -97,10 +97,10 @@ Do not rewrite. Inventory where actions already live, then invert the dependency
 | `Commands` / menu items on macOS | `Button(intent:)` in the menu, same intent |
 | a "quick actions" sheet | already an action list — the closest thing you have to an intent catalogue |
 
-Two mistakes to avoid while retrofitting:
+Two things that make retrofitting smooth:
 
-- **Do not wrap an intent around a view model.** The intent must reach the data through something the intent's process can build (`@Dependency` on a service). A view model owned by a scene does not exist in a widget process.
-- **Do not call `perform()` from the old handler** to "reuse" the intent. `@Dependency` is only injected on system dispatch. Both paths call the service instead.
+- **Reach data through a service, not a view model.** The intent must reach the data through something the intent's process can build (`@Dependency` on a service). A view model owned by a scene does not exist in a widget process.
+- **Have the old handler call the service** that the intent also calls, so that both paths share the logic.
 
 ## Level 1 — the action reaches a glance surface
 
@@ -108,11 +108,11 @@ Adding one widget, control or Live Activity changes the architecture, because a 
 
 What you now owe:
 
-1. **Move intents, entities and the service into a Swift package** so the app and the extension share one definition. Declare `AppIntentsPackage` in the package and, with `includedPackages`, in every consuming target — rule 6.
-2. **Register dependencies in the extension's entry point too** (`WidgetBundle.init()`), or pin the intent with `allowedExecutionTargets` — rule 4. Process choice is a heuristic, and the failure is a runtime trap on a green build.
+1. **Move intents, entities and the service into a shared module** so the app and the extension use one definition. A static Swift package, the default, works as it is. If you already share a framework, keep it: declare `AppIntentsPackage` in it and list that in each target's `includedPackages` — rule 6.
+2. **Register dependencies in the extension's entry point too** (`WidgetBundle.init()`) — rule 4. The system chooses the process, and entity lookup, timelines and read-only intents run in the extension. Pin intents that write with `allowedExecutionTargets = [.main]`, so that one process owns the store.
 3. **Reload timelines *and* controls from the service's `defer`** — rule 10 ([service-and-side-effects](service-and-side-effects.md)).
 4. **One App Group store**, or the widget renders a different database than the app.
-5. **Rule 9 grows teeth**: controls show neither dialog nor snippet, so failure needs a notification or nothing distinguishes it from "nothing happened".
+5. **Decide what a failed control action looks like**: the control redraws in its old state, so a notification is what tells the person it failed — rule 9.
 6. **`Link` for "just open the app", `Button(intent:)` for acting.**
 
 Items 1, 2 and 4 are in `app-intents-execution-and-processes`; 5 and 6 in `app-intents-ui-and-feedback` and `app-intents-system-surfaces`.
@@ -123,11 +123,11 @@ Pick the *one* surface where your action is genuinely wanted — `app-intents-sy
 
 ## Level 2 — a second platform
 
-The intents already work; what breaks is availability. Read the availability matrix in `app-intents-execution-and-processes` *before* writing guards, and build every destination — a simulator build is not proof.
+The intents already work; what breaks is availability. Read the availability matrix in `app-intents-execution-and-processes` *before* writing guards, and build every destination — the device SDK can differ from the simulator's.
 
 Sequence that stays cheap: pick the platform whose surface you actually want (a complication, a Mac menu bar, a spatial ornament), guard only the declarations that are missing there, and keep one public type with internal branches instead of per-platform twins.
 
-**The one exception to "one type with internal branches" is App Schema.** A schema-annotated type needs a *differently named* twin on watchOS, not a same-named one — see `app-intents-entities-and-search`. Getting that wrong deletes entity properties from the shipping iOS metadata with no diagnostic.
+**The one exception to "one type with internal branches" is App Schema.** Schemas are not available on watchOS, so a schema entity gets a plain counterpart there with its own name — see `app-intents-entities-and-search`.
 
 ## Level 3 — the system understands your content
 
@@ -141,10 +141,10 @@ Now the entity surface matters more than the intent count. In rough order of pay
 
 All five are in `app-intents-entities-and-search`, except onscreen entities and Visual Intelligence (`app-intents-system-surfaces`).
 
-At this level the verification ladder is no longer optional: schema conformances and index entries fail silently by design (`app-intents-testing`).
+At this level, check with the verification ladder that schema conformances and index entries landed (`app-intents-testing`).
 
-## Anti-goal
+## How far to go
 
-Do not aim for a full grid of intents × surfaces. Every surface you add is a surface that can show stale or wrong data, and every intent you expose is one a user can wire into an automation and depend on forever. The measure is *actions people repeat*, not API coverage.
+Follow the actions people repeat rather than a full grid of intents × surfaces. An intent you publish is one that people build automations on, so add the next one when there is a use for it.
 
 `python3 scripts/audit_intents.py . --coverage` prints which surfaces the project reaches today and what each missing one would take — a level check you can run rather than guess.

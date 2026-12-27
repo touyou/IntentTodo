@@ -287,8 +287,8 @@ ensure proper indexing and validation."）は**動的リンクを前提にした
   静的リンクならリンカが object を取り込む時点でマージが済んでいる。
 
 **「メタデータに型が出てこない」を `includedPackages` の足し引きで直そうとしない。** 見るのは
-ターゲットメンバシップとリンク形態のほう。4 ターゲットの宣言は Apple のデモどおりで害が無く、
-どれかのパッケージを動的プロダクトに変えた瞬間に効き始めるので残している。
+ターゲットメンバシップとリンク形態のほう。宣言が要るのは、どれかのパッケージを動的プロダクトに
+変えたときだけ。
 
 経緯: [docs/devlog/03-app-intents-core.md](../devlog/03-app-intents-core.md) /
 [docs/devlog/2026-09-11-appintents-build-metadata.md](../devlog/2026-09-11-appintents-build-metadata.md)
@@ -627,7 +627,8 @@ public static var title: LocalizedStringResource {
 **メタデータと catalog の突き合わせをスクリプトでやる**:
 
 ```
-python3 skills/app-intents-localization/scripts/check_intent_copy_localization.py
+python3 skills/app-intents-localization/scripts/check_intent_copy_localization.py \
+    --config scripts/intent-copy-targets.json
 ```
 
 Intent コピーを持つ 4 ターゲット（アプリ / watch アプリ / LiveActivity / Widget）を一度に見る。
