@@ -1,0 +1,9 @@
+{
+  "name": "Intento",
+  "targets": [
+    { "bundle": "", "catalog": "IntentTodo/Localizable.xcstrings" },
+    { "bundle": "Watch/IntentTodoWatchApp.app", "catalog": "IntentTodoWatchApp/Localizable.xcstrings" },
+    { "bundle": "PlugIns/IntentTodoLiveActivityExtension.appex", "catalog": "IntentTodoLiveActivity/Localizable.xcstrings" },
+    { "bundle": "PlugIns/IntentTodoWidgetExtension.appex", "catalog": "IntentTodoWatchApp/Localizable.xcstrings" }
+  ]
+}

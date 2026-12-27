@@ -63,10 +63,10 @@ The seven present `title`s were a coincidence: the same strings had also been wr
 3. Run the checker after any intent-copy change:
 
    ```bash
-   python3 scripts/check_intent_copy_localization.py
+   python3 scripts/check_intent_copy_localization.py --name MyApp --catalog MyApp/Localizable.xcstrings
    ```
 
-   It reads the keys the system will look up out of the built metadata and diffs them against every catalog that needs them.
+   It reads the keys the system will look up out of the built metadata and diffs them against the catalog; `--config` covers every target in one run.
 4. If symbol generation collides — intent copy commonly puts `todo` and `Todo`, or `category` and `Category`, in one catalog — set `STRING_CATALOG_GENERATE_SYMBOLS = NO` on those targets. The generated symbols are usually referenced nowhere.
 5. **Fill in every catalog.** Do not fix one and move on.
 
