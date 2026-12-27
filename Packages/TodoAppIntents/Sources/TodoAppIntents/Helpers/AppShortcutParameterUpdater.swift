@@ -7,7 +7,7 @@ import Foundation
 /// suggestions.
 ///
 /// `updateAppShortcutParameters()` is a static method on the **concrete**
-/// `AppShortcutsProvider`, and that type can only live in the app target, which package
+/// `AppShortcutsProvider`, and this project keeps that type in the app target, which package
 /// code cannot reference — so the app registers a closure at launch instead.
 ///
 /// Call it when entities are added or removed, when a `displayRepresentation` changes, and

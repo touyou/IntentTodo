@@ -1353,10 +1353,13 @@ Spotlight のセマンティックインデックスのキーへ宣言的にマ�
   - export closure は `async throws`。値が無い todo は `throw` してその表現を出さない（空値を返さない）。
   - これが計画 doc の「ValueRepresentation(→IntentPerson)」を兼ねる。`IntentPerson` 自体も `Transferable`。
   - **場所は intent の `@Parameter` でも `PlaceDescriptor` で受けるのが公式の形**。`TodoAppEntity.location` は
-    `PlaceDescriptor?` で持っている。`AddTodoIntent.location` と `UpdateTodoIntent.locationName` だけ `String` なのは、
-    App Shortcut に登録した Intent の system value 型でビルドが音声用のアセットを落とす不具合（FB24548956）を
-    避けていた名残。不具合は Xcode 27.2 で直っていて、戻す作業は #57。公開済みのパラメータの型が変わるので、
-    保存済みショートカットの扱い（[AGENTS.md](../../AGENTS.md#触る前に知っておくルール) の 7 番）を決めてから戻す。
+    `PlaceDescriptor?`、`AddTodoIntent` / `UpdateTodoIntent` は `place: PlaceDescriptor?` で受け、座標ごと保存する。
+    文字の `location` / `locationName` も残すのは、公開済みのパラメータの型を変えると保存済みショートカットの
+    結び付きが外れるから（[AGENTS.md](../../AGENTS.md#触る前に知っておくルール) の 7 番）。アプリのフォームも文字で渡す。
+  - 場所の決まり方は `locationTrigger` → `place` → 文字の順。更新で `place` だけを空にすると場所が外れ、
+    文字も渡されていれば文字を使う。
+  - `commonName` が無い場所は住所、それも無ければ座標を名前にする（`TodoPlace.decompose`）。アプリは場所を
+    名前だけで見せるので、名前が空だと場所が無いように見える。
     経緯: [2026-08-28](../devlog/2026-08-28-ssu-system-value-type-bug.md) /
     [2026-08-29](../devlog/2026-08-29-entity-placedescriptor-restore.md) /
     [2026-11-01](../devlog/2026-11-01-xcode27.2-release-recheck.md)

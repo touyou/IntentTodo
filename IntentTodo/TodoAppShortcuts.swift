@@ -8,13 +8,9 @@
 // Parameterised phrases do not work until `updateAppShortcutParameters()` has run at least
 // once; that call is wired to app launch and to `TodoService.dataDidChange()`.
 //
-// IMPORTANT: `AppShortcutsProvider` must live in the app target, NOT in an SPM
-// package. When declared inside a Swift Package, the shortcuts are extracted
-// into that package's `.appintents` metadata but are dropped during the app
-// target's metadata aggregation (`autoShortcuts: 0` in the shipped
-// `IntentTodo.app/Metadata.appintents`), so Siri / Shortcuts / Spotlight never
-// see them. Intents/entities/queries DO aggregate from packages; only
-// `AppShortcutsProvider` does not.
+// One provider per app, at most 10 shortcuts. A shortcut that is missing from Siri or the
+// Shortcuts app does not fail the build: count `autoShortcuts` in the built app's
+// `Metadata.appintents`.
 
 import AppIntents
 import TodoAppIntents

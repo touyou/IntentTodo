@@ -12,6 +12,7 @@
 import AppIntents
 import Domain
 import Foundation
+import GeoToolbox
 
 /// Updates selected fields of an existing todo, leaving unmentioned fields intact.
 #if !os(watchOS)
@@ -46,6 +47,7 @@ public struct UpdateTodoIntent: AppIntent {
             \.$isCompleted
             \.$estimatedDuration
             \.$assigneeName
+            \.$place
             \.$locationName
             \.$tags
             \.$urls
@@ -94,8 +96,12 @@ public struct UpdateTodoIntent: AppIntent {
     @Parameter(title: "Assignee")
     public var assigneeName: String?
 
-    /// Place name. A `String` for the same reason as `AddTodoIntent.location`: a system
-    /// value type here would take the voice-training assets down with it (FB24548956).
+    /// The todo's place, as the system's own type. See `AddTodoIntent.place`.
+    @Parameter(title: "Place on the Map", description: "A place from Maps or another app")
+    public var place: PlaceDescriptor?
+
+    /// The place as plain text, for the app's form and for shortcuts saved before `place`
+    /// existed.
     @Parameter(title: "Location", description: "Place associated with the todo")
     public var locationName: String?
 
@@ -167,7 +173,7 @@ public struct UpdateTodoIntent: AppIntent {
 
     /// Creates an intent carrying every editable field, as the app's edit form does.
     ///
-    /// Every parameter is assigned, so each one's `valueState` becomes `.set` — including
+    /// Every parameter the form edits is assigned, so each one's `valueState` becomes `.set` — including
     /// `.set(nil)`, which is how the form clears a field. No parameter has a default: a
     /// field added to the intent has to be answered here, which is what keeps the form
     /// from silently editing less than `AddTodoIntent` creates.
@@ -198,7 +204,8 @@ public struct UpdateTodoIntent: AppIntent {
         self.dueDate = TodoDueDate.components(from: dueDate)
         self.isFlagged = isFavorite
         // The form does not edit completion (the checkbox has its own intent), so this
-        // stays `.unset` and the stored value is left alone.
+        // stays `.unset` and the stored value is left alone. `place` stays `.unset` too: the
+        // form edits the place as text, through `locationName`.
         self.estimatedDuration = estimatedDuration
         self.assigneeName = assigneeName
         self.locationName = locationName
@@ -228,14 +235,20 @@ public struct UpdateTodoIntent: AppIntent {
         }
 
         #if !os(watchOS)
-        let trigger = locationTrigger.map { TodoPlace.decompose($0.place) }
+        let triggerPlace = locationTrigger?.place
         let triggerEventState: FieldUpdate<TodoLocationTriggerEvent?> =
             if let event = locationTrigger?.event { .set(event) }
             else { Self.optionalUpdate($locationTriggerEvent.valueState) }
         #else
-        let trigger: TodoPlace.Components? = nil
+        let triggerPlace: PlaceDescriptor? = nil
         let triggerEventState = Self.optionalUpdate($locationTriggerEvent.valueState)
         #endif
+
+        let newPlace = Self.placeUpdate(
+            trigger: triggerPlace,
+            place: Self.optionalUpdate($place.valueState),
+            text: Self.optionalUpdate($locationName.valueState)
+        )
 
         let entity = try todoService.update(
             todoId: target.id,
@@ -246,9 +259,9 @@ public struct UpdateTodoIntent: AppIntent {
             isCompleted: Self.requiredUpdate($isCompleted.valueState),
             estimatedDuration: estimatedDurationUpdate,
             assigneeName: Self.optionalUpdate($assigneeName.valueState),
-            // A trigger names its own place, so it wins over the bare name.
-            locationName: trigger.map { .set($0.name) }
-                ?? Self.optionalUpdate($locationName.valueState),
+            locationName: newPlace.name,
+            locationLatitude: newPlace.latitude,
+            locationLongitude: newPlace.longitude,
             // Collection fields treat "no value" and "empty" alike, so `.set(nil)`
             // collapses to `.set([])`: clearing and passing an empty array mean the same.
             tags: Self.tagsUpdate($tags.valueState),
@@ -266,6 +279,29 @@ public struct UpdateTodoIntent: AppIntent {
     }
 
     // MARK: - valueState → FieldUpdate mapping
+
+    /// Settles the three ways to name a place: the trigger's, then `place`, then the text.
+    ///
+    /// An emptied `place` clears the stored one only when the text says nothing, so a
+    /// shortcut that fills in just the text is not undone by the blank row next to it.
+    static func placeUpdate(
+        trigger: PlaceDescriptor?,
+        place: FieldUpdate<PlaceDescriptor?>,
+        text: FieldUpdate<String?>
+    ) -> (
+        name: FieldUpdate<String?>,
+        latitude: FieldUpdate<Double?>,
+        longitude: FieldUpdate<Double?>
+    ) {
+        var chosen = trigger
+        if chosen == nil, case .set(let value) = place { chosen = value }
+        if let parts = chosen.map(TodoPlace.decompose) {
+            return (.set(parts.name), .set(parts.latitude), .set(parts.longitude))
+        }
+        if case .set(_?) = text { return (text, .unchanged, .unchanged) }
+        if case .set = place { return (.set(nil), .set(nil), .set(nil)) }
+        return (text, .unchanged, .unchanged)
+    }
 
     /// For optional model fields: `.set(value)` (incl. `.set(nil)` = explicit
     /// clear) maps straight through; `.unset` means leave the field alone.

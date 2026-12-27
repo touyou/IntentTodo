@@ -18,6 +18,5 @@
 ///   - `TodoAppShortcuts`: App Shortcuts provider
 ///
 /// No `AppIntentsPackage` is declared here. Every target links this package statically, so
-/// the extractor already merges its intents into each aggregated `Metadata.appintents`; the
-/// declaration only added an `extract.packagedata` indirection that the system resolves by
-/// mangled type name at install time.
+/// the extractor already merges its intents into each aggregated `Metadata.appintents`. A
+/// framework or dynamic library needs one, listed in each user's `includedPackages`.
