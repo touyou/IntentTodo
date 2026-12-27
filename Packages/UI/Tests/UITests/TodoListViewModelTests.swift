@@ -267,6 +267,13 @@ struct TodoListViewModelTests {
         #expect(filtered.map(\.title) == ["write the deck"])
     }
 
+    @Test("「すべて」には移せず、未分類とリストには移せる")
+    func filingListIDOfEachDestination() {
+        #expect(TodoListFilter.all.filingListID == nil)
+        #expect(TodoListFilter.uncategorized.filingListID == CategoryAppEntity.uncategorizedID)
+        #expect(TodoListFilter.list(id: "work").filingListID == "work")
+    }
+
     @Test("Uncategorized keeps only the todos with no list")
     func listFilterFindsUnfiledTodos() {
         let work = CategoryAppEntity(id: "work-id", name: "Work")

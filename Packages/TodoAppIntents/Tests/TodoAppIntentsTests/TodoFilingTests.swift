@@ -36,6 +36,66 @@ struct TodoFilingTests {
         return item
     }
 
+    // MARK: - move
+
+    private func create(_ title: String, in listID: String? = nil, _ service: TodoService) throws -> TodoAppEntity {
+        try service.create(title: title, todoDescription: nil, dueDate: nil, isFavorite: false, listId: listID)
+    }
+
+    @Test("move は渡した todo をすべて list に移し、移した後の todo を返す")
+    func moveFilesEveryTodo() throws {
+        let work = Domain.Category(name: "Work")
+        let home = Domain.Category(name: "Home")
+        let (service, _) = makeService(categories: [work, home])
+        let deck = try create("write the deck", in: work.id.uuidString, service)
+        let milk = try create("buy milk", service)
+
+        let moved = try service.move(todoIDs: [deck.id, milk.id], toListID: home.id.uuidString)
+
+        #expect(moved.map(\.id) == [deck.id, milk.id])
+        #expect(moved.allSatisfy { $0.category?.id == home.id.uuidString })
+    }
+
+    @Test("move で未分類に移すと list が外れる")
+    func moveToUncategorizedUnfiles() throws {
+        let work = Domain.Category(name: "Work")
+        let (service, repo) = makeService(categories: [work])
+        let deck = try create("write the deck", in: work.id.uuidString, service)
+
+        try service.move(todoIDs: [deck.id], toListID: CategoryAppEntity.uncategorizedID)
+
+        #expect(try stored(in: repo).category == nil)
+    }
+
+    @Test("move は同じ list の todo と消えた todo を飛ばす")
+    func moveSkipsUnchangedAndMissing() throws {
+        let work = Domain.Category(name: "Work")
+        let today = makeSection(name: "Today", in: work)
+        let (service, repo) = makeService(categories: [work], sections: [today])
+        let deck = try service.create(
+            title: "write the deck",
+            todoDescription: nil,
+            dueDate: nil,
+            isFavorite: false,
+            sectionId: today.id.uuidString
+        )
+
+        let moved = try service.move(todoIDs: [deck.id, UUID().uuidString], toListID: work.id.uuidString)
+
+        #expect(moved.isEmpty)
+        #expect(try stored(in: repo).section?.id == today.id)
+    }
+
+    @Test("存在しない list への move は throw する")
+    func moveToUnknownListThrows() throws {
+        let (service, _) = makeService()
+        let milk = try create("buy milk", service)
+
+        #expect(throws: IntentError.self) {
+            try service.move(todoIDs: [milk.id], toListID: UUID().uuidString)
+        }
+    }
+
     // MARK: - create
 
     @Test("create が list を保存する")

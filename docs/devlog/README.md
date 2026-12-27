@@ -20,6 +20,7 @@
 
 ## 目次
 
+- [2026-12-27-drag-todos.md](2026-12-27-drag-todos.md) — todo をドラッグで別のリストや他のアプリへ渡せるようにした記録（**iOS は既定でアプリの外へのドラッグを許可しない**件 / ドロップ先が entity ではなくドラッグ中の id を読む理由 / **`.dragContainer` で包むと並べ替えが保存されない**件）
 - [2026-12-27-skills-for-other-apps.md](2026-12-27-skills-for-other-apps.md) — スキルを別のアプリで使えるかを試して直した記録（基準を今の最新版と Apple の公式の使い方にそろえ、古い版の不具合に基づく注意を外した / 訳漏れチェックが Intento 専用で既定の実行も失敗していた件 / 購入のツール化を Apple の説明に合わせた件）
 - [2026-12-24-macos-settings-tabs.md](2026-12-24-macos-settings-tabs.md) — macOS の設定を、押し込みの 1 枚の Form からタブの構成（Graphica・Patchday と同じ）に変えた記録
 - [2026-11-04-siri-ai-developer-preview.md](2026-11-04-siri-ai-developer-preview.md) — Xcode 27.3 beta（27C5020n）の Siri AI Developer Preview に対応した記録（**ツールが 0 本だとアナライザは `SMA109` しか出さず何も見ない**件 / 12 本をツールにして外した Intent の理由 / **primary domain のスキーマ適合 Intent に `ToolIntent` を足すとターゲットのメタデータが丸ごと出力されない**件 / **`todo` を書きかけの目印と読む `SMA206` の誤検知**を理由つきで抑止した件 / `#if compiler` では 27.2 と区別できず `canImport(AppIntents, _version:)` ならできる件 / 同期フォルダに置くだけで app skill が入った件 / プロパティ説明は deployment target 27.0 のままでは付けられない件）

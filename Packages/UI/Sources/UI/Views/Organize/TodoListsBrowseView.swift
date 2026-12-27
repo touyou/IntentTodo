@@ -6,10 +6,11 @@
 // destructive actions sit in the path of ordinary browsing.
 
 #if os(iOS) || os(visionOS) || os(macOS)
+import SwiftData
 import SwiftUI
 import TodoAppIntents
 
-/// Picks the list the todo list is narrowed to.
+/// Picks the list the todo list is narrowed to, and takes todos dropped on a list.
 struct TodoListsBrowseView: View {
     @Binding var selection: TodoListFilter
 
@@ -30,8 +31,8 @@ private struct TodoListsBrowseContent: View {
 
     private var lists: [CategoryAppEntity] { snapshot?.lists ?? [] }
 
-    /// Todos in no list at all. Hidden when there are none, so the row does not advertise an
-    /// empty destination.
+    /// Todos in no list at all. The row stays at zero while there are lists, because dropping
+    /// a todo on it is how a drag takes one out of its list.
     private var uncategorizedCount: Int {
         snapshot?.todoCount(inList: CategoryAppEntity.uncategorizedID) ?? 0
     }
@@ -43,20 +44,24 @@ private struct TodoListsBrowseContent: View {
     var body: some View {
         List {
             Section {
-                row(
+                ListDestinationRow(
                     filter: .all,
                     title: Text(.copy("All Todos")),
                     systemImage: "tray.full",
                     tint: .accentColor,
-                    count: totalCount
+                    count: totalCount,
+                    isSelected: selection == .all,
+                    onPick: pick
                 )
-                if uncategorizedCount > 0 {
-                    row(
+                if uncategorizedCount > 0 || !lists.isEmpty {
+                    ListDestinationRow(
                         filter: .uncategorized,
                         title: Text(.copy("Uncategorized")),
                         systemImage: "tray",
                         tint: .gray,
-                        count: uncategorizedCount
+                        count: uncategorizedCount,
+                        isSelected: selection == .uncategorized,
+                        onPick: pick
                     )
                 }
             }
@@ -64,12 +69,14 @@ private struct TodoListsBrowseContent: View {
             if !lists.isEmpty {
                 Section {
                     ForEach(lists, id: \.id) { list in
-                        row(
+                        ListDestinationRow(
                             filter: .list(id: list.id),
                             title: Text(list.name),
                             systemImage: "folder.fill",
                             tint: list.colorHex.flatMap(Color.init(hex:)) ?? .gray,
-                            count: snapshot?.todoCount(inList: list.id) ?? 0
+                            count: snapshot?.todoCount(inList: list.id) ?? 0,
+                            isSelected: selection == .list(id: list.id),
+                            onPick: pick
                         )
                     }
                 } header: {
@@ -96,25 +103,44 @@ private struct TodoListsBrowseContent: View {
         }
     }
 
-    /// One destination. Picking it narrows the list and returns, so the result is visible
+    /// Picking a destination narrows the list and returns, so the result is visible
     /// immediately rather than behind a Done button.
-    private func row(
-        filter: TodoListFilter,
-        title: Text,
-        systemImage: String,
-        tint: Color,
-        count: Int
-    ) -> some View {
+    private func pick(_ filter: TodoListFilter) {
+        selection = filter
+        dismiss()
+    }
+}
+
+// MARK: - Row
+
+/// One destination: tapping browses it, dropping a todo files the todo under it.
+private struct ListDestinationRow: View {
+    let filter: TodoListFilter
+    let title: Text
+    let systemImage: String
+    let tint: Color
+    let count: Int
+    let isSelected: Bool
+    let onPick: (TodoListFilter) -> Void
+
+    @Environment(\.modelContext) private var modelContext
+    @State private var isDropTargeted = false
+    /// The todos last dragged over this row.
+    ///
+    /// Remembered because the session only offers the ids of the *ongoing* drag, which can be
+    /// over by the time the drop's action runs.
+    @State private var draggedTodoIDs: [TodoAppEntity.ID] = []
+
+    var body: some View {
         Button {
-            selection = filter
-            dismiss()
+            onPick(filter)
         } label: {
             LabeledContent {
                 HStack(spacing: 8) {
                     Text(count, format: .number)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
-                    if selection == filter {
+                    if isSelected {
                         Image(systemName: "checkmark")
                             .font(.footnote.bold())
                             .foregroundStyle(.tint)
@@ -130,6 +156,56 @@ private struct TodoListsBrowseContent: View {
             }
         }
         .buttonStyle(.plain)
+        // A dragged todo held over the row is waiting to be dropped, not picking the list.
+        .springLoadingBehavior(.disabled)
+        // `String` only because the todo offers its title as text. Which todo it is comes
+        // from the session, which knows it for drags that started in this app.
+        .dropDestination(for: String.self, isEnabled: filter.filingListID != nil) { _, _ in
+            file(todoIDs: draggedTodoIDs)
+            draggedTodoIDs = []
+        }
+        // Text dragged in from another app carries no todo id, so it is turned away. A todo is
+        // taken as a copy, the one operation every drag allows: UIKit turns a move the drag
+        // does not allow into a cancel, and the row it came from has nothing to remove.
+        .dropConfiguration { session in
+            DropConfiguration(operation: session.localSession == nil ? .forbidden : .copy)
+        }
+        .onDropSessionUpdated { session in
+            switch session.phase {
+            case .entering:
+                draggedTodoIDs = todoIDs(in: session)
+                isDropTargeted = !draggedTodoIDs.isEmpty
+            case .active:
+                // Written only when it changes, so holding still does not redraw the row.
+                let ids = todoIDs(in: session)
+                if !ids.isEmpty, ids != draggedTodoIDs { draggedTodoIDs = ids }
+                if isDropTargeted == draggedTodoIDs.isEmpty { isDropTargeted.toggle() }
+            case .exiting:
+                draggedTodoIDs = []
+                isDropTargeted = false
+            default:
+                // The ids stay: the action may still be waiting for the transfer.
+                isDropTargeted = false
+            }
+        }
+        .listRowBackground(isDropTargeted ? tint.opacity(0.2) : nil)
+    }
+
+    private func todoIDs(in session: DropSession) -> [TodoAppEntity.ID] {
+        guard filter.filingListID != nil else { return [] }
+        return session.localSession?.draggedItemIDs(for: TodoAppEntity.ID.self) ?? []
+    }
+
+    /// A drop can't be a `Button(intent:)`, so it calls the `TodoService` the intents run
+    /// and donates the equivalent intent.
+    private func file(todoIDs: [TodoAppEntity.ID]) {
+        guard let listID = filter.filingListID else { return }
+        let service = TodoService.swiftDataBacked(container: modelContext.container)
+        // One at a time, so a todo that fails to save does not hide the ones already moved.
+        for id in todoIDs {
+            let moved = (try? service.move(todoIDs: [id], toListID: listID)) ?? []
+            moved.forEach(UIActionDonation.fileTodo)
+        }
     }
 }
 

@@ -164,6 +164,13 @@ public struct UpdateTodoIntent: AppIntent {
 
     public init() {}
 
+    /// Creates an intent that only files the todo under a list, or unfiles it when `list`
+    /// is `nil`. Every other field stays `.unset`.
+    public init(todo: TodoAppEntity, list: CategoryAppEntity?) {
+        self.target = todo
+        self.list = list
+    }
+
     /// Creates an intent carrying every editable field, as the app's edit form does.
     ///
     /// Every parameter the form edits is assigned, so each one's `valueState` becomes `.set` — including

@@ -278,6 +278,16 @@ public enum TodoListFilter: Hashable, Sendable {
     case uncategorized
     /// A stored list, by `CategoryAppEntity.id`.
     case list(id: String)
+
+    /// The list a todo dropped on this destination is filed under, or `nil` when it is not
+    /// a place a todo can be filed: every todo is already in "all".
+    var filingListID: CategoryAppEntity.ID? {
+        switch self {
+        case .all: nil
+        case .uncategorized: CategoryAppEntity.uncategorizedID
+        case .list(let id): id
+        }
+    }
 }
 
 /// Filter options for the todo list.
