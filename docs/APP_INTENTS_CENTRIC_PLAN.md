@@ -170,8 +170,6 @@ EventKit・Contacts 連携（別フレームワーク軸）。`PredictableIntent
 ## 既知の SDK 制約
 
 - watchOS では `reminders` / `system` の assistant schema が使えないので、素の entity / enum を別の型名で用意している
-- `AddTodoIntent.location` と `UpdateTodoIntent.locationName` は `String` のまま。system value 型を App Shortcut に
-  登録した Intent で受けられなかった不具合（FB24548956）は Xcode 27.2 で直ったので、`PlaceDescriptor` に戻せる（#57）
 
 経緯: [docs/devlog/2026-08-28-ssu-system-value-type-bug.md](devlog/2026-08-28-ssu-system-value-type-bug.md) /
 [docs/devlog/app-intents-centric-plan.md](devlog/app-intents-centric-plan.md)

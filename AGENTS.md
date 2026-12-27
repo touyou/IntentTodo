@@ -54,7 +54,7 @@ App Intents は**無音で失敗する**（ビルド緑・診断ゼロ・機能�
    スキーマ要求と合わないときは別 Intent + `isAssistantOnly = true` で移行する）
 8. **場所・リンク・写真・音声検索は system value 型で受ける**（`PlaceDescriptor` / `LinkMetadata` / `PHAsset` /
    `AudioSearch`）。App Shortcut に登録した Intent でも同じで、Siri が他のアプリから値を受け取れ、場所は座標ごと渡る。
-   `AddTodoIntent.location` と `UpdateTodoIntent.locationName` はまだ `String`（#57）
+   `AddTodoIntent.location` と `UpdateTodoIntent.locationName`（文字）は、公開済みなので `place` と並べて残している
 9. **App Schema は watchOS では使えない**（tvOS は 27.3 の `video` だけ）。**entity / enum は watch 用に、素の型を
    別の型名で用意する**（メタデータは型名をキーにするので、名前を共有すると iOS 側の適合が残らない）。
    **Intent は `#if !os(watchOS)` をマクロ行だけに掛ければよい**

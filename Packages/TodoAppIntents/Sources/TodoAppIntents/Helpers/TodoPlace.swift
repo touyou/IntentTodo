@@ -1,4 +1,5 @@
 import CoreLocation
+import Foundation
 import GeoToolbox
 
 /// Bridges between the App Intents native `PlaceDescriptor` (GeoToolbox) type and
@@ -22,7 +23,8 @@ enum TodoPlace {
                 commonName: name
             )
         }
-        if let name {
+        // An empty address traps in `PlaceDescriptor.init`.
+        if let name, !name.isEmpty {
             return PlaceDescriptor(representations: [.address(name)], commonName: name)
         }
         return nil
@@ -30,14 +32,26 @@ enum TodoPlace {
 
     /// Decomposes a `PlaceDescriptor` into the primitives stored on the model.
     ///
-    /// Currently unused: `AddTodoIntent.location` stays a `String` to avoid the SSU build
-    /// failure, so nothing takes the return trip. Kept as the counterpart of
-    /// `descriptor(name:latitude:longitude:)`.
+    /// The app shows a place by its name alone, so one that arrives without a name falls
+    /// back to its address, and a dropped pin to its coordinate.
     static func decompose(_ place: PlaceDescriptor) -> Components {
-        Components(
-            name: place.commonName,
-            latitude: place.coordinate?.latitude,
-            longitude: place.coordinate?.longitude
+        let coordinate = place.coordinate
+        return Components(
+            name: singleLine(place.commonName)
+                ?? singleLine(place.address)
+                ?? coordinate.map { String(format: "%.5f, %.5f", $0.latitude, $0.longitude) },
+            latitude: coordinate?.latitude,
+            longitude: coordinate?.longitude
         )
+    }
+
+    /// Addresses can span lines, and the stored name is shown and edited on one.
+    private static func singleLine(_ text: String?) -> String? {
+        let joined = (text ?? "")
+            .split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        return joined.isEmpty ? nil : joined
     }
 }

@@ -248,6 +248,17 @@
         }
       }
     },
+    "A place from Maps or another app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マップや他のアプリから選んだ場所"
+          }
+        }
+      }
+    },
     "add" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1936,6 +1947,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "やることに関連する場所"
+          }
+        }
+      }
+    },
+    "Place on the Map" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地図の場所"
           }
         }
       }

@@ -224,6 +224,27 @@ struct TodoAttributeWritePathTests {
         #expect(updated.locationLongitude == 139.767)
     }
 
+    @Test("update が場所名と一緒に新しい座標を保存する")
+    func updateStoresCoordinateWithNewPlace() throws {
+        let item = TodoItem(title: "task")
+        item.locationName = "Office"
+        item.locationLatitude = 35.681
+        item.locationLongitude = 139.767
+        let (service, repo) = makeService(seed: [item])
+
+        _ = try service.update(
+            todoId: item.id.uuidString,
+            locationName: .set("City Hall"),
+            locationLatitude: .set(35.689),
+            locationLongitude: .set(139.692)
+        )
+
+        let updated = try stored(in: repo)
+        #expect(updated.locationName == "City Hall")
+        #expect(updated.locationLatitude == 35.689)
+        #expect(updated.locationLongitude == 139.692)
+    }
+
     // MARK: - Rebuilding on Read
 
     @Test("書いた頻度と間隔から Calendar.RecurrenceRule が組み直される")

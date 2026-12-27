@@ -130,7 +130,7 @@ SDK が上がったら同じ差分の取り方で棚卸しする（手順: [devl
 | `SyncableEntity` | デバイス間 ID 一貫性 | ✅ | `TodoAppEntity`（String UUID id でそのまま適合） |
 | `SyncableEntityIdentifier` | ローカル ID と安定 ID のペア | ⏸ | id が最初から安定なのでペアにする必要がない |
 | `OwnershipProvidingEntity` / `EntityOwnership` | public / shared の宣言 | ⏸ | 共有機能がない（個人利用主体）。CloudKit 共有を入れるなら候補 |
-| `IntentPerson` / `PlaceDescriptor` への `ValueRepresentation` | システム値型へ bridge | ✅ | 担当者 → `IntentPerson` / 場所 → `PlaceDescriptor`。`TodoAppEntity.location` は `PlaceDescriptor?`。`AddTodoIntent.location` はまだ `String` で、`PlaceDescriptor` に戻すのは #57（insights 03 の `ValueRepresentation` 節）。**受け取るだけの `init(importing:)` が 27.2 SDK で追加**（`anyAppleOS 27.2`）。export も持つ本アプリには不要 |
+| `IntentPerson` / `PlaceDescriptor` への `ValueRepresentation` | システム値型へ bridge | ✅ | 担当者 → `IntentPerson` / 場所 → `PlaceDescriptor`。`TodoAppEntity.location` は `PlaceDescriptor?`。`AddTodoIntent` / `UpdateTodoIntent` は `place: PlaceDescriptor?` で受ける（insights 03 の `ValueRepresentation` 節）。**受け取るだけの `init(importing:)` が 27.2 SDK で追加**（`anyAppleOS 27.2`）。export も持つ本アプリには不要 |
 | `Transferable` + `ProxyRepresentation` | 共有・ドラッグ&ドロップ | ✅ | `TodoAppEntity` |
 | `DataRepresentation` / `FileRepresentation` | バイト列 / ファイルでの転送 | 🚫 | Todo はファイルベースのコンテンツを持たない |
 | `URLRepresentableEntity` | URL で Identity を表現 | ✅ | `TodoAppEntity` + `TodoDeepLink` |
@@ -194,7 +194,7 @@ SDK が上がったら同じ差分の取り方で棚卸しする（手順: [devl
 | `@AppIntent(schema: .system.open)` | 「開く」の適合 | ✅ | `OpenTodoIntent` / `OpenCategoryIntent`。`OpenIntent` の形がそのまま要求を満たすのでマクロ 1 行（`#if !os(watchOS)`）。**素のプロトコル適合では `assistantDefinedSchemas` が空**で Siri 実行の宣言が付かないので、適合は上乗せではなく必須 |
 | `@AppIntent(schema: .reminders.deleteReminders)` | 削除の適合 | ✅ | `DeleteTodosIntent`（`entities: [TodoAppEntity]` が要求と一致。マクロ 1 行） |
 | `@AppIntent(schema: .reminders.createReminder)` | 作成の適合 | ✅ | `AddTodoIntent`（#138）。`todoDescription` → `note: AttributedString?` / `isFavorite` → `isFlagged: Bool?` / `dueDate: DateComponents?` / `tags: Set<String>` / `urls: [URL]` / 頻度+間隔 → `recurrence: Calendar.RecurrenceRule?` / `locationTrigger` entity。**非 optional コレクションには `default: []` が必須**（無いと値を聞かれて「やることを追加」だけで動かなくなる）。`images` は `public.image` の**サブタイプ**を `supportedTypeIdentifiers` に列挙する |
-| `@AppIntent(schema: .reminders.updateReminder)` | 更新の適合 | ✅ | `UpdateTodoIntent`（#138）。`todo` → `target` リネーム + 上と同じ型変更 + `isCompleted` 追加。アプリ固有のパラメータ（`estimatedDuration` / `assigneeName` / `locationName` / `locationTriggerEvent` / `section` / `images`）は optional のまま残せる |
+| `@AppIntent(schema: .reminders.updateReminder)` | 更新の適合 | ✅ | `UpdateTodoIntent`（#138）。`todo` → `target` リネーム + 上と同じ型変更 + `isCompleted` 追加。アプリ固有のパラメータ（`estimatedDuration` / `assigneeName` / `place` / `locationName` / `locationTriggerEvent` / `section` / `images`）は optional のまま残せる |
 | `@AppIntent(schema: .reminders.createList)` | リスト作成 | ✅ | `CreateListIntent`。要求は `name` + `type` → `ListEntity` で、`type` は唯一のケースなので `default: .standard` を付けて聞かれないようにしている。**同名を渡すと既存のリストを返す**（リストは名前でしか識別されない面が多いので、2 本目を作ると Todo が静かに分かれる） |
 | `@AppIntent(schema: .reminders.createSection)` | セクション作成 | ✅ | `CreateSectionIntent`。要求は `name` + `list` → `SectionEntity` を返す形で、初回ビルドで一致した |
 | `@AppEntity(schema: .reminders.section)` | セクション | ✅ | `TodoSectionAppEntity`（watch 用は `WatchTodoSectionAppEntity`）。`TodoSection` をモデルに足してカテゴリ配下のセクションを実装した |
