@@ -68,3 +68,9 @@ Apple の使い方で答えた。直したのは次のとおり。
 見直しの途中で、#261 のスキルに自分たちの実測と食い違う書き方が見つかった。`Button(intent:)` のタップはシステムが
 記録するので（insights 03）、donate のために `Button { Task { try await intent(donate: true) } }` へ書き換える必要は無い。
 スキルを直して 0.7.1 にした。
+
+## 場所を `PlaceDescriptor` でも受けるようにした
+
+ルール 8 に合わせて、`AddTodoIntent` / `UpdateTodoIntent` に `place: PlaceDescriptor?` を足した。文字の `location` /
+`locationName` を置き換えずに並べたのは、公開済みのパラメータの型を変えると保存済みショートカットの結び付きが
+外れるため。更新では、これまで `locationTrigger` の座標を捨てて名前だけ保存していたので、座標も書くようにした。

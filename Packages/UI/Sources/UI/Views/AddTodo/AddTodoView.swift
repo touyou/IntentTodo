@@ -32,8 +32,8 @@ public struct AddTodoView: View {
     /// Dynamically generated intent based on current form state.
     ///
     /// Duration and assignee are bridged into the native App Intents types the intent
-    /// takes (`Duration`, `PersonNameComponents`). Location stays a `String` — see
-    /// `AddTodoIntent.location`.
+    /// takes (`Duration`, `PersonNameComponents`). The form edits the place as text, so it
+    /// goes in through `AddTodoIntent.location`.
     private var addTodoIntent: AddTodoIntent {
         AddTodoIntent(
             title: draft.trimmedTitle,

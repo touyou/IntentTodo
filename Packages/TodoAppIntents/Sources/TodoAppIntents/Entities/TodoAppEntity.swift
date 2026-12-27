@@ -115,9 +115,6 @@ public struct TodoAppEntity: Hashable, SyncableEntity {
     ///
     /// Held as the native `GeoToolbox.PlaceDescriptor`; the model stores CloudKit-friendly
     /// primitives and `TodoPlace` converts between them.
-    ///
-    /// Unlike an `@Parameter` on an App Shortcut-registered intent, an entity `@Property`
-    /// never becomes an SSU variable, so the FB24548956 build failure does not apply here.
     @Property(title: "Location")
     public var location: PlaceDescriptor?
 
