@@ -6,9 +6,12 @@
 // destructive actions sit in the path of ordinary browsing.
 
 #if os(iOS) || os(visionOS) || os(macOS)
+import os.log
 import SwiftData
 import SwiftUI
 import TodoAppIntents
+
+private let logger = Logger(subsystem: "dev.touyou.IntentTodo", category: "ListDrop")
 
 /// Picks the list the todo list is narrowed to, and takes todos dropped on a list.
 struct TodoListsBrowseView: View {
@@ -125,6 +128,11 @@ private struct ListDestinationRow: View {
 
     @Environment(\.modelContext) private var modelContext
     @State private var isDropTargeted = false
+    /// The todos last dragged over this row.
+    ///
+    /// Remembered because the session only offers the ids of the *ongoing* drag, which can be
+    /// over by the time the drop's action runs.
+    @State private var draggedTodoIDs: [TodoAppEntity.ID] = []
 
     var body: some View {
         Button {
@@ -155,17 +163,28 @@ private struct ListDestinationRow: View {
         .springLoadingBehavior(.disabled)
         // `String` only because the todo offers its title as text. Which todo it is comes
         // from the session, which knows it for drags that started in this app.
-        .dropDestination(for: String.self, isEnabled: filter.filingListID != nil) { _, session in
-            file(todoIDs: draggedTodoIDs(in: session))
+        .dropDestination(for: String.self, isEnabled: filter.filingListID != nil) { _, _ in
+            logger.debug("Drop on a list: \(draggedTodoIDs.count) todo(s)")
+            file(todoIDs: draggedTodoIDs)
+            draggedTodoIDs = []
         }
         // Text dragged in from another app carries no todo id, so it is turned away.
         .dropConfiguration { session in
-            DropConfiguration(operation: accepts(session) ? .move : .forbidden)
+            guard !todoIDs(in: session).isEmpty else { return DropConfiguration(operation: .forbidden) }
+            return DropConfiguration(operation: session.suggestedOperations.contains(.move) ? .move : .copy)
         }
         .onDropSessionUpdated { session in
             switch session.phase {
             case .entering, .active:
-                isDropTargeted = accepts(session)
+                draggedTodoIDs = todoIDs(in: session)
+                isDropTargeted = !draggedTodoIDs.isEmpty
+            case .exiting:
+                draggedTodoIDs = []
+                isDropTargeted = false
+            case .ended(let operation):
+                // The ids stay: the action may still be waiting for the transfer.
+                logger.debug("Drag ended on a list: \(String(describing: operation), privacy: .public)")
+                isDropTargeted = false
             default:
                 isDropTargeted = false
             }
@@ -173,12 +192,9 @@ private struct ListDestinationRow: View {
         .listRowBackground(isDropTargeted ? tint.opacity(0.2) : nil)
     }
 
-    private func draggedTodoIDs(in session: DropSession) -> [TodoAppEntity.ID] {
-        session.localSession?.draggedItemIDs(for: TodoAppEntity.ID.self) ?? []
-    }
-
-    private func accepts(_ session: DropSession) -> Bool {
-        filter.filingListID != nil && !draggedTodoIDs(in: session).isEmpty
+    private func todoIDs(in session: DropSession) -> [TodoAppEntity.ID] {
+        guard filter.filingListID != nil else { return [] }
+        return session.localSession?.draggedItemIDs(for: TodoAppEntity.ID.self) ?? []
     }
 
     /// A drop can't be a `Button(intent:)`, so it calls the `TodoService` the intents run
