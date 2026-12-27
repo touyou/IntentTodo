@@ -291,9 +291,9 @@ public struct UpdateTodoIntent: AppIntent {
         if let parts = chosen.map(TodoPlace.decompose) {
             return (.set(parts.name), .set(parts.latitude), .set(parts.longitude))
         }
-        if case .set = text { return (text, .unchanged, .unchanged) }
+        if case .set(_?) = text { return (text, .unchanged, .unchanged) }
         if case .set = place { return (.set(nil), .set(nil), .set(nil)) }
-        return (.unchanged, .unchanged, .unchanged)
+        return (text, .unchanged, .unchanged)
     }
 
     /// For optional model fields: `.set(value)` (incl. `.set(nil)` = explicit

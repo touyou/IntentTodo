@@ -69,6 +69,15 @@ struct TodoPlaceTests {
         #expect(!isUnchanged(update.latitude))
     }
 
+    @Test("両方を空にすると、名前の無い場所の座標も外す")
+    func bothEmptyClearsCoordinate() {
+        let update = UpdateTodoIntent.placeUpdate(trigger: nil, place: .set(nil), text: .set(nil))
+        #expect(!isUnchanged(update.name))
+        #expect(value(update.name) == nil)
+        #expect(!isUnchanged(update.latitude))
+        #expect(!isUnchanged(update.longitude))
+    }
+
     @Test("どれも指定が無ければ、場所には触らない")
     func nothingGivenLeavesPlace() {
         let update = UpdateTodoIntent.placeUpdate(trigger: nil, place: .unchanged, text: .unchanged)
