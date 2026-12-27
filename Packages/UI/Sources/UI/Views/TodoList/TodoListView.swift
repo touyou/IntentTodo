@@ -445,8 +445,15 @@ private struct TodoListSidebar<Banners: View>: View {
         .dragContainer(for: TodoAppEntity.self, itemID: \.id) { ids in
             todos.filter { ids.contains($0.id) }
         }
-        // The default keeps the drag inside the app on iOS.
-        .dragConfiguration(DragConfiguration(operationsOutsideApp: .init(allowCopy: true)))
+        // Setting this replaces what `.reorderable()` relies on by itself, and a reorder is a
+        // move, so without `allowMove` the rows lift but never land. Outside the app only a
+        // copy is offered; the default on iOS offers nothing.
+        .dragConfiguration(
+            DragConfiguration(
+                operationsWithinApp: .init(allowMove: isReorderable),
+                operationsOutsideApp: .init(allowCopy: true)
+            )
+        )
         #if os(macOS)
         // ⌫ / ⌦ on the focused list. Routed through the responder chain rather than a
         // plain-key `keyboardShortcut`, which would swallow backspace in the search

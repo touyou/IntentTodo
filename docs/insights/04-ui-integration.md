@@ -838,7 +838,9 @@ Python から ICU 照合は再現できないので、並べ替えが必要な�
 タイトルの文字（受け取れる相手には担当者 / 場所）が渡る。
 
 - **`.dragConfiguration` を省くと iOS では他のアプリに落とせない**。Apple の `OperationsOutsideApp` は
-  既定を「iOS ではアプリの外へのドラッグを許可しない」としている。アプリ内は既定でコピーが許される
+  既定を「iOS ではアプリの外へのドラッグを許可しない」としている。アプリ内は既定でコピーだけが許される
+- **手動ソート中は `operationsWithinApp` に `allowMove: true` を渡す**。並べ替えは move なので、
+  `.dragConfiguration` をコピーだけで付けると、行は持ち上がるのに順番が変わらない
 - **アプリ内の移動は id で決める**。`TodoAppEntity` の `Transferable` は書き出し専用で、ドロップ先が
   entity として受け取る形は無い。`DropSession.localSession?.draggedItemIDs(for:)` から id を取れば、
   独自の UTType を宣言せずに済む。他のアプリから来た文字は id を持たないので `.forbidden` で断る
