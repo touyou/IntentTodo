@@ -38,7 +38,7 @@ Record the excluded intents and the reason next to the conformances, so the next
 
 ## Adopting
 
-A new intent that exists only on 27.3 and later takes the macro. If the target also supports earlier releases, mark the type `@available` as well (not built here with the macro):
+A new intent that exists only on 27.3 and later takes the macro. If the target also supports earlier releases, mark the type `@available` as well (not built here with the macro). In a target shared with watchOS or tvOS, wrap it in the same `#if` as the extension below:
 
 ```swift
 @AppIntent(.tool)

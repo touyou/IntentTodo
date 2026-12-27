@@ -100,7 +100,7 @@ python3 app-intents-testing/scripts/inspect_appintents_metadata.py --find MyProj
 python3 app-intents-testing/scripts/inspect_appintents_metadata.py path/to/MyApp.app -v
 
 # Intent コピーが catalog から漏れていないか（ビルド後）
-python3 app-intents-localization/scripts/check_intent_copy_localization.py --name MyApp --catalog MyApp/Localizable.xcstrings
+python3 app-intents-localization/scripts/check_intent_copy_localization.py --name MyApp --catalog ../MyApp/Localizable.xcstrings
 
 # システムが query を呼んだ記録（アプリ側に QueryCallLog 相当を入れてから。DEBUG 限定）
 python3 app-intents-testing/scripts/dump_query_call_log.py --group group.com.example.App --empty-only

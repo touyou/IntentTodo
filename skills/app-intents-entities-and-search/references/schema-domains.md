@@ -49,7 +49,7 @@ So `.messages.sendMessage` on its own "to try it" is not enough for Siri, but co
 |---|---|
 | generates | the schema conformance, required properties' `@Property`, `typeDisplayRepresentation` (delete your hand-written one) |
 | does **not** generate | `Hashable` / `Equatable`, your query, your `perform()`, an initialiser |
-| `#if` around the macro line | works for an **intent**: `#if !os(watchOS)` / `@AppIntent(schema: …)` / `#endif` above one `struct` [measured, Xcode 27]. An **entity or enum** needs a second type with its own name on watchOS, for the reason below |
+| `#if` around the macro line | works for an **intent**: `#if !os(watchOS)` / `@AppIntent(schema: …)` / `#endif` above one `struct` [measured, Xcode 27]; add `&& !os(tvOS)` when the target also builds for tvOS and the domain is not `video`. An **entity or enum** needs a second type with its own name on watchOS, for the reason below |
 
 "The generated init clashes with mine" is a common worry and not a real one: the macro adds conformances, not initialisers.
 

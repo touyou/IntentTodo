@@ -110,19 +110,25 @@ class Bundle:
     def hidden_parameters(self) -> list[tuple[str, list[str]]]:
         """(action, parameters its parameterSummary never mentions).
 
-        The summary nests conditional branches, so any mention inside it counts. An action
-        without a summary is skipped: the allowlist only exists once one is written.
+        The summary nests conditional branches, so every string value inside it counts, as an
+        exact name or as `${name}` in a format string. An action without a summary is skipped:
+        the allowlist only exists once one is written.
         """
+        def mentioned(node) -> set[str]:
+            if isinstance(node, str):
+                return {node, *re.findall(r"\$\{([^}]+)\}", node)}
+            children = node.values() if isinstance(node, dict) else node if isinstance(node, list) else ()
+            return set().union(*map(mentioned, children))
+
         out = []
         for name, a in sorted(self.actions().items()):
             summary = (a.get("actionConfiguration") or {}).get("actionSummary")
             if not summary:
                 continue
-            text = json.dumps(summary)
+            shown = mentioned(summary)
             hidden = [
                 p["name"] for p in (a.get("parameters") or [])
-                if isinstance(p.get("name"), str)
-                and not re.search(rf"\b{re.escape(p['name'])}\b", text)
+                if isinstance(p.get("name"), str) and p["name"] not in shown
             ]
             if hidden:
                 out.append((name, hidden))

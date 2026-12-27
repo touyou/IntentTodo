@@ -231,6 +231,7 @@ def main(argv: list[str]) -> int:
     if not app:
         print(f"error: no built {name}.app found under {DERIVED_DATA}. Build first.", file=sys.stderr)
         return 1
+    print(f"reading {app}")
 
     if args.catalog:
         return 1 if check(app, args.catalog, args.locale, args.fail_on) else 0

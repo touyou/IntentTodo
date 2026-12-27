@@ -452,12 +452,14 @@ def package_is_dynamic(root: str, f: SwiftFile) -> bool:
 @rule("app-intents-package-static-link", "includedPackages is for dynamically linked code — a static package needs no AppIntentsPackage")
 def r_package_static_link(files: list[SwiftFile]) -> Iterable[Finding]:
     static_packages: set[str] = set()
+    dynamic_packages: set[str] = set()
     for f in files:
         if not f.is_package or f.is_test:
             continue
         for d in f.decls:
-            if "AppIntentsPackage" in d.conformances and not package_is_dynamic(os.sep, f):
-                static_packages.add(d.name)
+            if "AppIntentsPackage" in d.conformances:
+                (dynamic_packages if package_is_dynamic(os.sep, f) else static_packages).add(d.name)
+    static_packages -= dynamic_packages  # one name in both kinds of package: cannot tell which is meant
     if not static_packages:
         return
     for f in files:
@@ -772,7 +774,7 @@ def r_conditional_assert(files: list[SwiftFile]) -> Iterable[Finding]:
             m = re.match(r"(?:\}\s*else\s+)?if\b.*?\b(waitForExistence|exists)\b", s)
             if not m:
                 continue
-            if re.match(r"(?:\}\s*else\s+)?if\s*!", s) and len(re.findall(r"\b(?:waitForExistence|exists)\b", s)) == 1:
+            if re.match(r"(?:\}\s*else\s+)?if\s*![^&|,]*\b(?:waitForExistence\s*\([^)]*\)|exists)\s*\{", s):
                 continue  # `if !x.exists { recover }` acts on absence; it hides no assertion
             window = "\n".join(f.code_lines[i : i + 8])
             if "XCTFail" in window:
