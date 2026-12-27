@@ -130,6 +130,20 @@ extension TodoService {
         return CategoryAppEntity(from: destination)
     }
 
+    /// Files todos under a list, or unfiles them for `CategoryAppEntity.uncategorizedID`.
+    ///
+    /// Backs dropping todos on a list. A todo already in that list is left alone, and so is
+    /// one that disappeared while it was being dragged.
+    ///
+    /// - Returns: the todos that changed list, as they are after the move.
+    @discardableResult
+    public func move(todoIDs: [String], toListID listID: String) throws -> [TodoAppEntity] {
+        try todoIDs
+            .compactMap { todo(id: $0) }
+            .filter { ($0.category?.id ?? CategoryAppEntity.uncategorizedID) != listID }
+            .map { try update(todoId: $0.id, listId: .set(listID)) }
+    }
+
     // MARK: - Private
 
     /// Resolves a list id that has to name a real, stored list.

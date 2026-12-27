@@ -426,6 +426,9 @@ private struct TodoListSidebar<Banners: View>: View {
                 ForEach(todos, id: \.id) { todo in
                     TodoListRow(todo: todo, searchTerm: searchTerm, organize: organize,
                                 showsMenu: showsRowMenu, onRequestDeletion: onRequestDeletion)
+                        // Not needed on the reorderable rows above, which already lift.
+                        // `draggable(_:)` keeps the id for in-app drops only from 27.3.
+                        .draggable(containerItemID: todo.id)
                         .tag(todo)
                 }
             }
@@ -438,6 +441,17 @@ private struct TodoListSidebar<Banners: View>: View {
             EntityIdentifier(for: TodoAppEntity.self, identifier: todo.id)
         }
         .modifier(ReorderContainer(enabled: isReorderable, todos: todos, onReorder: onReorder))
+        // Reordering stays inside the list; this is what a row carries when it leaves it.
+        .dragContainer(for: TodoAppEntity.self, itemID: \.id) { ids in
+            todos.filter { ids.contains($0.id) }
+        }
+        // The defaults only copy, and on iOS keep the drag inside the app.
+        .dragConfiguration(
+            DragConfiguration(
+                operationsWithinApp: .init(allowMove: true),
+                operationsOutsideApp: .init(allowCopy: true)
+            )
+        )
         #if os(macOS)
         // ⌫ / ⌦ on the focused list. Routed through the responder chain rather than a
         // plain-key `keyboardShortcut`, which would swallow backspace in the search
@@ -752,6 +766,8 @@ private struct TodoListToolbar: ToolbarContent {
                 Label(.copy("Lists"), systemImage: "folder")
                     .labelStyle(.iconOnly)
             }
+            // Holding a dragged todo over the button opens the lists to drop it on.
+            .springLoadingBehavior(.enabled)
             .accessibilityIdentifier("browseListsButton")
         }
 

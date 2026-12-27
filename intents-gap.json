@@ -2,6 +2,7 @@
   "actions": {
     "MockTodoRepository.deleteAttachments": "plumbing: test double",
     "SwiftDataTodoRepository.deleteAttachments": "plumbing: called by TodoService when a todo's attachments change",
+    "TodoService.move": "drop on a list; UpdateTodoIntent is the same action from Siri / Shortcuts and is donated for each todo moved",
     "TodoLiveActivityManager.startActivity": "plumbing: the Live Activity follows data changes (dataDidChange)",
     "TodoLiveActivityManager.updateActivities": "plumbing: the Live Activity follows data changes (dataDidChange)"
   },
@@ -28,6 +29,7 @@
     "ui-button Packages/UI/Sources/UI/Views/Organize/TagManagementView.swift: Button(role: .cancel) {} label: { Text(.copy(\"Cancel\")) }": "dismisses a dialog",
     "ui-button Packages/UI/Sources/UI/Views/Organize/TagManagementView.swift: Button(role: .destructive) {": "confirm step: the dialog's confirm button runs the non-asking intent",
     "ui-button Packages/UI/Sources/UI/Views/Organize/TagManagementView.swift: Button(role: .destructive) { (2)": "confirm step: the dialog's confirm button runs the non-asking intent",
+    "ui-button Packages/UI/Sources/UI/Views/Organize/TodoListsBrowseView.swift: Button {": "local UI state: narrows the todo list to the picked list",
     "ui-button Packages/UI/Sources/UI/Views/Settings/QueryCallLogView.swift: Button(role: .destructive) {": "debug screen: clears a local log",
     "ui-button Packages/UI/Sources/UI/Views/Settings/SettingsView.swift: Button {": "debug screen: reloads system surfaces by hand",
     "ui-button Packages/UI/Sources/UI/Views/Settings/SettingsView.swift: Button { (2)": "debug screen: reloads system surfaces by hand",

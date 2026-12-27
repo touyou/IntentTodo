@@ -17,6 +17,12 @@ enum UIActionDonation {
         donate(OpenTodoIntent(target: todo))
     }
 
+    /// Dropping a todo on a list is what `UpdateTodoIntent` does from Siri with only the
+    /// list filled in. Takes the todo as it is after the move.
+    static func fileTodo(_ todo: TodoAppEntity) {
+        donate(UpdateTodoIntent(todo: todo, list: todo.category))
+    }
+
     /// Never awaited by the caller: a failed donation must not hold up the interaction.
     private static func donate(_ intent: some AppIntent) {
         Task {

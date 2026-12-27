@@ -1699,8 +1699,9 @@ Siri から同じことができる操作なのに、アプリ内では View の
 |---|---|---|
 | 一覧のフィルタを選ぶ | `ShowTodosIntent(filter:)` | `FilterPicker` の Binding |
 | 行を選んで詳細を開く | `OpenTodoIntent(target:)` | 一覧の `List(selection:)` の Binding |
+| todo を別のリストへドロップする | `UpdateTodoIntent(todo:list:)` | リスト画面の行のドロップ処理 |
 
-- donate は **Binding の setter**（`Binding.onUserSet`）から呼ぶ。setter を通るのはコントロール
+- 選択の 2 つの donate は **Binding の setter**（`Binding.onUserSet`）から呼ぶ。setter を通るのはコントロール
   自身の書き込みだけで、Intent（`LaunchAppIntent` / `OpenTodoIntent`）は `NavigationModel` を直接
   書き換えるので、システムが donate 済みの実行を二重に数えない
 - ⏸ ドラッグでの並び替え（`TodoService` を直接呼ぶ）は donate しない。`ReorderTodosIntent` は

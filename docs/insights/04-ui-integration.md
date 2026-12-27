@@ -831,11 +831,35 @@ Python から ICU 照合は再現できないので、並べ替えが必要な�
 `TodoListViewModel.manualOrder(applying:to:)` で、**隠れていた行は今のスロットに固定したまま**
 見えていたスロットだけをドラッグ結果で埋め直してから渡す。
 
+## 行のドラッグは entity をそのまま運び、移す先は id で決める
+
+一覧の行は `.draggable(containerItemID:)` + `.dragContainer(for: TodoAppEntity.self, itemID:)` で
+ドラッグできる。運ぶ中身は `TodoAppEntity` の `Transferable` がそのまま使われるので、他のアプリには
+タイトルの文字（受け取れる相手には担当者 / 場所）が渡る。
+
+- **`.dragConfiguration` を省くと iOS では他のアプリに落とせない**。Apple の `OperationsOutsideApp` は
+  既定を「iOS ではアプリの外へのドラッグを許可しない」としている。アプリ内の `.move` も明示が要る
+- **アプリ内の移動は id で決める**。`TodoAppEntity` の `Transferable` は書き出し専用で、ドロップ先が
+  entity として受け取る形は無い。`DropSession.localSession?.draggedItemIDs(for:)` から id を取れば、
+  独自の UTType を宣言せずに済む。他のアプリから来た文字は id を持たないので `.forbidden` で断る
+- **`.draggable(_:)` が id を運ぶのは 27.3 から**（`Identifiable` 版）。deployment target 27.0 では
+  `containerItemID:` + `dragContainer` の組を使う
+- **移す先は `TodoListsBrowseView` の行**（「すべて」以外）。一覧とリストは同時に出ていないことがあるので、
+  フォルダボタンに `.springLoadingBehavior(.enabled)` を付け、ドラッグしたまま重ねると開くようにする。
+  行のほうは `.disabled`（重ねただけでリストが選ばれないように）
+- **手動ソート中は `.draggable` を付けない**。`.reorderable()` の行はそのまま持ち上がり、一覧の外へ
+  出たときの中身は `.reorderContainer` の外側に置いた同じ `.dragContainer` が渡す
+- ドロップは `Button(intent:)` に載らないので、並べ替えと同じく `TodoService.move(todoIDs:toListID:)` を
+  直接呼び、Siri の同じ操作に当たる `UpdateTodoIntent(todo:list:)` を donate する
+
+経緯: [docs/devlog/2026-12-27-drag-todos.md](../devlog/2026-12-27-drag-todos.md)
+
 ## 行の長押しは 1 つの意味しか持てない
 
 行のコンテキストメニューは macOS では常に出す（右クリックなので競合しない）。**iOS では
 手動ソート中だけ出さない** — その状態の長押しは `.reorderable()` のドラッグであり、同じ
-ジェスチャに 2 つの意味を持たせられない。`contextMenu` は中身が空でも空のメニューを開くので、
+ジェスチャに 2 つの意味を持たせられない（手動ソート以外の `.draggable` は、止めればメニュー、動かせば
+ドラッグとシステムが見分けるので両立する）。`contextMenu` は中身が空でも空のメニューを開くので、
 出し分けは modifier を当てるかどうかで決める（`RowMenu`）。
 
 ## 一覧行のタイトルは 3 行で止める
