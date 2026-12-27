@@ -43,3 +43,16 @@
 - 手動ソートの並べ替えは、main と be1b4ed では効いていて、この版で効かなくなった。2 つの版で一覧の側の違いは
   `.dragConfiguration` から `allowMove: true` を外したことだけだった。並べ替えには move の許可が要る、と判断した
 - 手動ソート中だけ `allowMove: true` を戻した。ドロップを受ける側は `.copy` のまま
+
+## 4 回目の Mac 確認（c63eedc）: 並べ替えもドロップも動く。ただし並べ替えた順番が保存されない
+
+- 手動ソートで行を動かすと順番が変わり、どのソートでもドロップが移った。ところが Title A-Z に切り替えて Manual に
+  戻すと、並べ替える前の順番に戻った（2 回とも）。main では残る。be1b4ed までの確認ではソートを切り替えていないので、
+  いつから起きていたかは分かっていない
+- 保存の処理（`persistReorder` → `TodoService.reorderTodos`）は main から変えていない。画面の順番だけが変わるので、
+  `.reorderContainer` の処理が呼ばれていないか、動かした行が空で渡っているかのどちらか、というのが**推定**
+- main との違いは一覧に足した `.dragContainer` と `.dragConfiguration` の 2 つ。Apple の記事とサンプルが
+  `.reorderContainer` と組み合わせているのは id を 1 つ受け取る `.dragContainer` で、配列の形は複数選択用だった。
+  1 つの形に変えた
+- 保存の失敗を `try?` で捨てていたのをやめ、`ManualOrder` カテゴリのログに、動いた行の数・順番が変わったか・
+  保存できたかを出すようにした

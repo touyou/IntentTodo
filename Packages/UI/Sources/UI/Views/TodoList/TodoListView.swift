@@ -3,10 +3,13 @@ import Domain
 #if os(iOS)
 import LiveActivity
 #endif
+import os.log
 import StoreKit
 import SwiftData
 import SwiftUI
 import TodoAppIntents
+
+private let reorderLogger = Logger(subsystem: "dev.touyou.IntentTodo", category: "ManualOrder")
 
 /// The main todo list view.
 ///
@@ -355,9 +358,14 @@ public struct TodoListView: View {
     private func persistReorder(_ orderedIDs: [String]) {
         let service = TodoService.swiftDataBacked(container: modelContext.container)
         let all = todoItems.map { TodoAppEntity(from: $0) }
-        try? service.reorderTodos(
-            orderedIDs: viewModel.manualOrder(applying: orderedIDs, to: all)
-        )
+        do {
+            try service.reorderTodos(
+                orderedIDs: viewModel.manualOrder(applying: orderedIDs, to: all)
+            )
+            reorderLogger.debug("Order saved")
+        } catch {
+            reorderLogger.error("Order not saved: \(String(reflecting: error))")
+        }
     }
 
     /// Puts a todo in front of the delete confirmation.
@@ -441,9 +449,10 @@ private struct TodoListSidebar<Banners: View>: View {
             EntityIdentifier(for: TodoAppEntity.self, identifier: todo.id)
         }
         .modifier(ReorderContainer(enabled: isReorderable, todos: todos, onReorder: onReorder))
-        // Reordering stays inside the list; this is what a row carries when it leaves it.
-        .dragContainer(for: TodoAppEntity.self, itemID: \.id) { ids in
-            todos.filter { ids.contains($0.id) }
+        // Reordering stays inside the list; this is what a row carries when it leaves it. The
+        // one-id form, as Apple pairs with a reorder container: the other is for selections.
+        .dragContainer(for: TodoAppEntity.self, itemID: \.id) { (id: TodoAppEntity.ID) in
+            todos.filter { $0.id == id }
         }
         // Setting this replaces what `.reorderable()` relies on by itself, and a reorder is a
         // move, so without `allowMove` the rows lift but never land. Outside the app only a
@@ -562,7 +571,11 @@ private struct ReorderContainer: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 27, macOS 27, visionOS 27, *), enabled {
             content.reorderContainer(for: TodoAppEntity.self, itemID: \.id) { difference in
-                onReorder(difference.newOrder(from: todos))
+                let order = difference.newOrder(from: todos)
+                reorderLogger.debug(
+                    "Reordered \(difference.sources.count) todo(s), order changed \(order != todos.map(\.id))"
+                )
+                onReorder(order)
             }
         } else {
             content

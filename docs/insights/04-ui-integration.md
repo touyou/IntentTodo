@@ -854,7 +854,8 @@ Python から ICU 照合は再現できないので、並べ替えが必要な�
   フォルダボタンに `.springLoadingBehavior(.enabled)` を付け、ドラッグしたまま重ねると開くようにする。
   行のほうは `.disabled`（重ねただけでリストが選ばれないように）
 - **手動ソート中は `.draggable` を付けない**。`.reorderable()` の行はそのまま持ち上がり、一覧の外へ
-  出たときの中身は `.reorderContainer` の外側に置いた同じ `.dragContainer` が渡す
+  出たときの中身は `.reorderContainer` の外側に置いた同じ `.dragContainer` が渡す。`.dragContainer` は
+  id を 1 つ受け取る形を使う（Apple が `.reorderContainer` と組み合わせている形。配列の形は複数選択用）
 - ドロップは `Button(intent:)` に載らないので、並べ替えと同じく `TodoService.move(todoIDs:toListID:)` を
   直接呼び、Siri の同じ操作に当たる `UpdateTodoIntent(todo:list:)` を donate する
 
