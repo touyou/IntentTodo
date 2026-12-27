@@ -31,8 +31,8 @@ private struct TodoListsBrowseContent: View {
 
     private var lists: [CategoryAppEntity] { snapshot?.lists ?? [] }
 
-    /// Todos in no list at all. Hidden when there are none, so the row does not advertise an
-    /// empty destination.
+    /// Todos in no list at all. The row stays at zero while there are lists, because dropping
+    /// a todo on it is how a drag takes one out of its list.
     private var uncategorizedCount: Int {
         snapshot?.todoCount(inList: CategoryAppEntity.uncategorizedID) ?? 0
     }
@@ -53,7 +53,7 @@ private struct TodoListsBrowseContent: View {
                     isSelected: selection == .all,
                     onPick: pick
                 )
-                if uncategorizedCount > 0 {
+                if uncategorizedCount > 0 || !lists.isEmpty {
                     ListDestinationRow(
                         filter: .uncategorized,
                         title: Text(.copy("Uncategorized")),
@@ -186,8 +186,11 @@ private struct ListDestinationRow: View {
     private func file(todoIDs: [TodoAppEntity.ID]) {
         guard let listID = filter.filingListID else { return }
         let service = TodoService.swiftDataBacked(container: modelContext.container)
-        let moved = (try? service.move(todoIDs: todoIDs, toListID: listID)) ?? []
-        moved.forEach(UIActionDonation.fileTodo)
+        // One at a time, so a todo that fails to save does not hide the ones already moved.
+        for id in todoIDs {
+            let moved = (try? service.move(todoIDs: [id], toListID: listID)) ?? []
+            moved.forEach(UIActionDonation.fileTodo)
+        }
     }
 }
 
