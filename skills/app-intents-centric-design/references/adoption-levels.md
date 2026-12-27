@@ -72,7 +72,7 @@ struct MyAppShortcuts: AppShortcutsProvider {
 Button(intent: AddTodoIntent(title: draft)) { Text("Add") }
 ```
 
-**Live at this level:** every action is an intent (1), one action = one intent (2), logic in a service (3), one `AppShortcutsProvider` next to its intents (5), the system runs the intent (7), and a button whose action is worth suggesting donates it (11, [service-and-side-effects](service-and-side-effects.md)).
+**Live at this level:** every action is an intent (1), one action = one intent (2), logic in a service (3), one `AppShortcutsProvider` next to its intents (5), the system runs the intent (7), and because buttons use `Button(intent:)`, the system records what people do (11, [service-and-side-effects](service-and-side-effects.md)).
 
 Two more shape how the app talks to the person:
 

@@ -49,7 +49,7 @@ SDK が上がったら同じ差分の取り方で棚卸しする（手順: [devl
 | `OpensIntent` | 別 Intent を続けて開く | ⏸ | 返り値の型に現れるので、バックグラウンド実行でもアプリを開こうとする。値を返す Intent は返すだけにし、開くのはスニペットのボタン（`LaunchAppIntent`）に分けた |
 | `CustomAppIntentErrorConvertible` | 自前エラーをシステムのエラー語彙へ | ✅ | `IntentError.notFound` → `entityNotFound` |
 | `CustomLocalizedStringResourceConvertible` | エラー文言のローカライズ | ⏸ | 上記の `CustomAppIntentErrorConvertible` を採用したので不要 |
-| `AppIntentsPackage` | Intent をパッケージに置く | ⏸ 意図的不使用 | 全パッケージが静的リンクなのでマージは宣言なしで起きる。宣言が足す `extract.packagedata`（マングル名での実行時参照）が、配布ビルドで App Intents がバンドルごと読まれない原因だったため全廃した。詳細は insights/03 |
+| `AppIntentsPackage` | framework / 動的ライブラリの Intent を共有する | ⏸ 出番なし | 全パッケージが静的リンクで、宣言なしでまとまる。動的な framework に分けるときに宣言し、使う側の `includedPackages` に並べる。詳細は insights/03 |
 | `PersistentlyIdentifiable.persistentIdentifier` | 型の永続 ID を型名から切り離す | ⏸ | 既定値が素の型名で、パッケージ名やモジュール名の変更では動かない。**型名を変えるときに旧名を固定する**用途なので、まだ必要になっていない |
 | `openAppWhenRun` | 旧・アプリを開くフラグ | ⛔ | `supportedModes` へ移行済み |
 
@@ -130,7 +130,7 @@ SDK が上がったら同じ差分の取り方で棚卸しする（手順: [devl
 | `SyncableEntity` | デバイス間 ID 一貫性 | ✅ | `TodoAppEntity`（String UUID id でそのまま適合） |
 | `SyncableEntityIdentifier` | ローカル ID と安定 ID のペア | ⏸ | id が最初から安定なのでペアにする必要がない |
 | `OwnershipProvidingEntity` / `EntityOwnership` | public / shared の宣言 | ⏸ | 共有機能がない（個人利用主体）。CloudKit 共有を入れるなら候補 |
-| `IntentPerson` / `PlaceDescriptor` への `ValueRepresentation` | システム値型へ bridge | ✅ | 担当者 → `IntentPerson` / 場所 → `PlaceDescriptor`。`TodoAppEntity.location` は `PlaceDescriptor?`（`@Property` は SSU バグを踏まない、2026-08-29 実測）。退避が必要なのは **App Shortcut 登録済み Intent の `@Parameter`** だけで、`AddTodoIntent.location` は `String` のまま（FB24548956 → #57。27.2 toolchain で直ったが、戻す条件は insights 03 の `ValueRepresentation` 節）。**受け取るだけの `init(importing:)` が 27.2 SDK で追加**（`anyAppleOS 27.2`）。export も持つ本アプリには不要 |
+| `IntentPerson` / `PlaceDescriptor` への `ValueRepresentation` | システム値型へ bridge | ✅ | 担当者 → `IntentPerson` / 場所 → `PlaceDescriptor`。`TodoAppEntity.location` は `PlaceDescriptor?`。`AddTodoIntent.location` はまだ `String` で、`PlaceDescriptor` に戻すのは #57（insights 03 の `ValueRepresentation` 節）。**受け取るだけの `init(importing:)` が 27.2 SDK で追加**（`anyAppleOS 27.2`）。export も持つ本アプリには不要 |
 | `Transferable` + `ProxyRepresentation` | 共有・ドラッグ&ドロップ | ✅ | `TodoAppEntity` |
 | `DataRepresentation` / `FileRepresentation` | バイト列 / ファイルでの転送 | 🚫 | Todo はファイルベースのコンテンツを持たない |
 | `URLRepresentableEntity` | URL で Identity を表現 | ✅ | `TodoAppEntity` + `TodoDeepLink` |
@@ -171,7 +171,7 @@ SDK が上がったら同じ差分の取り方で棚卸しする（手順: [devl
 
 | API | 一言 | 状態 | このアプリでの扱い |
 |---|---|:--:|---|
-| `AppShortcutsProvider` | フレーズの宣言的登録 | ✅ | `TodoAppShortcuts`（**アプリターゲット直下必須**）。8 件 |
+| `AppShortcutsProvider` | フレーズの宣言的登録 | ✅ | `TodoAppShortcuts`（アプリターゲット）。8 件 |
 | フレーズへの `AppEntity` / `AppEnum` 埋め込み | `Complete <todo> in <app>` の形 | ✅ | 8 件中 5 件がパラメータ入り |
 | `updateAppShortcutParameters()` | 候補の再取得 | ✅ | `App.init()` + `TodoService.dataDidChange()` から |
 | `shortTitle` / `systemImageName` | iOS 17 以降必須 | ✅ | 全件 |
@@ -296,7 +296,7 @@ Siri AI Developer Preview（iOS / macOS / visionOS 27.3）で、**スキーマ�
 5. `AudioPlaybackIntent` — 「この Todo をやる間これを流す」。未採用の Intent 種別
 
 ブロック中のものは #57（GM SDK 棚卸し）。App Schema と watch ターゲットの両立は Apple 報告済みで
-#57 にぶら下げた（FB24570185 / `docs/feedback/2026-08-30-app-schema-watch-metadata-merge.md`。Xcode 27.2 でも再現）。
+#57 にぶら下げた（FB24570185 / `docs/feedback/2026-08-30-app-schema-watch-metadata-merge.md`）。
 
 > このリストから外れたもの（`ShortcutsLink` / `AppShortcuts.xcstrings` など）が、いつ・どの判断で
 > 外れたかは [docs/devlog/](devlog/README.md) にある。ここには**現在の状態だけ**を置く。

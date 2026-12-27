@@ -135,8 +135,9 @@ The system already donates what Siri, Shortcuts and other system features run, s
 
 | Where the action happens | How to donate |
 |---|---|
-| a button in your app | `Button { Task { try await intent(donate: true) } }`: runs the intent and donates it. Use this form for the actions you want suggested; Apple's page for `Button(intent:)` does not mention a donation |
-| a UI path calls the service directly | build the matching intent and call `donate()` next to the service call |
+| `Button(intent:)` in your app | nothing to add: the system runs the intent and records the tap itself [measured on iOS 27: one record per tap, with no `donate()` in the app] |
+| code runs the intent, for example from a gesture | `try await intent(donate: true)`: runs it and donates it |
+| a UI path calls the service directly, or only changes the view (a filter, a selection) | build the matching intent and call `donate()` next to the service call |
 | you want the result included, or to know that it worked | `donate(result:)` or `IntentDonationManager.shared` |
 
 Donate from the UI code rather than inside `perform()`: `perform()` runs for Siri and Shortcuts too, and `systemContext` does not name the caller. `audit`: `donate-inside-perform`

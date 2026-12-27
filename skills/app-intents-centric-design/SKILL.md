@@ -87,7 +87,7 @@ Eleven rules that let the system do the most with your intents. **From** is the 
 | 8 | 0 | Ask for confirmation where the person is: `requestConfirmation` for Siri and Shortcuts, `.confirmationDialog` in your own UI | People are asked once, in the place they are looking at | `app-intents-parameters-and-prompts` |
 | 9 | 0 | Return a dialog, a value and (where it helps) a snippet; let widgets and controls answer with their own redraw | Each surface shows the feedback it is designed for, from one intent | `app-intents-ui-and-feedback` |
 | 10 | 1 | A data mutation reloads timelines **and** controls | They are separate APIs, and the system reloads only the widget or control that ran the intent | [side-effects](references/service-and-side-effects.md) · audit `widget-reload-coverage` |
-| 11 | 0 | Donate the actions people take in your app's UI | Donations are what the system predicts from; it records Siri and Shortcuts runs itself [Apple: Donations and discovery] | [side-effects](references/service-and-side-effects.md) · audit `donate-inside-perform` |
+| 11 | 0 | Donate the actions people take in your app's UI | Donations are what the system predicts from; it records Siri and Shortcuts runs itself [Apple: Donations and discovery], and `Button(intent:)` taps too, so this is about UI that bypasses an intent | [side-effects](references/service-and-side-effects.md) · audit `donate-inside-perform` |
 
 Rules 1, 2 and 4 are design decisions that no linter can check, and the ones that are most work to change later.
 
