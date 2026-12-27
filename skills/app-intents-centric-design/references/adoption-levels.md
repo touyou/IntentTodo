@@ -72,7 +72,7 @@ struct MyAppShortcuts: AppShortcutsProvider {
 Button(intent: AddTodoIntent(title: draft)) { Text("Add") }
 ```
 
-**Live at this level:** every action is an intent (1), one action = one intent (2), logic in a service (3), one `AppShortcutsProvider` next to its intents (5), the system runs the intent (7).
+**Live at this level:** every action is an intent (1), one action = one intent (2), logic in a service (3), one `AppShortcutsProvider` next to its intents (5), the system runs the intent (7), and a button whose action is worth suggesting donates it (11, [service-and-side-effects](service-and-side-effects.md)).
 
 Two more shape how the app talks to the person:
 
@@ -108,8 +108,8 @@ Adding one widget, control or Live Activity changes the architecture, because a 
 
 What you now owe:
 
-1. **Move intents, entities and the service into a Swift package** so the app and the extension share one definition. A static package, the default, works as it is; if you share a framework instead, declare `AppIntentsPackage` in it and list it in each target's `includedPackages` — rule 6.
-2. **Register dependencies in the extension's entry point too** (`WidgetBundle.init()`), or pin the intent with `allowedExecutionTargets` — rule 4. The system chooses the process, so register wherever the intent can run.
+1. **Move intents, entities and the service into a shared module** so the app and the extension use one definition. A static Swift package, the default, works as it is. If you already share a framework, keep it: declare `AppIntentsPackage` in it and list that in each target's `includedPackages` — rule 6.
+2. **Register dependencies in the extension's entry point too** (`WidgetBundle.init()`) — rule 4. The system chooses the process, and entity lookup, timelines and read-only intents run in the extension. Pin intents that write with `allowedExecutionTargets = [.main]`, so that one process owns the store.
 3. **Reload timelines *and* controls from the service's `defer`** — rule 10 ([service-and-side-effects](service-and-side-effects.md)).
 4. **One App Group store**, or the widget renders a different database than the app.
 5. **Decide what a failed control action looks like**: the control redraws in its old state, so a notification is what tells the person it failed — rule 9.

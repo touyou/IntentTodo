@@ -39,5 +39,16 @@
 旅行アプリのカードと認証）。結論はどれも資料どおりに出た。足りなかったのは完成形のコードと、文書どうしの食い違い
 （未登録の `@Dependency` が「落ちる」か「黙って失敗する」か、など）で、同じ PR で直した。
 
+基準を変えたあと、「2 つのアプリと拡張で Intent を framework から共有する」依頼を足した 4 つで試し直した。
+4 つとも `AppIntentsPackage` + `includedPackages`、パッケージに置く `AppShortcutsProvider`、`PlaceDescriptor`、donate など
+Apple の使い方で答えた。直したのは次のとおり。
+
+- `snippetIntent:` を返す Intent の型が `ShowsSnippetView` になっていた。正しくは `ShowsSnippetIntent`（Apple の資料と
+  このリポジトリの実装で確認）
+- 監査が、1 つのプロジェクトにアプリが 2 つある構成をエラーにしていた。`App` の数だけ provider を認める
+- 「ウィジェットから届くなら App Shortcut の枠を使わない」が、Siri で言えるフレーズまで削らせる書き方だった
+- 購入の Intent は tool にしないだけで、確認を挟む App Shortcut としては残せると書いた
+- Spotlight の索引・場所のパラメータ・provider への通知の見本を足した
+
 訳漏れチェックに「`needs_review` も未訳」と判定させたら、このリポジトリの日本語がほぼ全部引っかかった。
 `needs_review` の訳はそのまま出荷されるので、未訳に数えるのは空と `new` だけにした。

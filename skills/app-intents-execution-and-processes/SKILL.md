@@ -91,9 +91,9 @@ Details, escalation from inside `perform()`, and why `OpensIntent` conflicts wit
 
 | Thing | Placement |
 |---|---|
-| Intents, entities, enums, queries, the service | shared Swift package |
+| Intents, entities, enums, queries, the service | one shared module: a Swift package, or the framework you already share |
 | `AppIntentsPackage` | the framework that holds intents, plus one in each app or extension that lists it in `includedPackages`. A static Swift package needs none |
-| `AppShortcutsProvider` | next to the intents its shortcuts use: the app, an app extension, a Swift package or a library [Apple: App Shortcuts]. One per app |
+| `AppShortcutsProvider` | next to the intents its shortcuts use: the app, an app extension, a Swift package or a library [Apple: App Shortcuts]. One per app; when several apps share the intents, each app has its own |
 | `ControlConfigurationIntent` the app never references | the widget extension target |
 | Views, view models | packages, so they stay previewable and testable |
 | Extension targets | `@main` declaration, Info.plist, entitlements, a registration shim — nothing else |

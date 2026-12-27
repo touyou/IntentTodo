@@ -90,4 +90,16 @@ Some values are natural on the *entity* side but cannot be a parameter at all â€
 
 ### System value types
 
-`GeoToolbox.PlaceDescriptor`, `LinkPresentation.LinkMetadata`, `MediaIntents.AudioSearch` and `Photos.PHAsset` work as parameters, also on an intent in `AppShortcutsProvider`. Prefer them to a `String` that you parse yourself: Siri and Shortcuts can fill them from other apps, and a place keeps its coordinates.
+`GeoToolbox.PlaceDescriptor`, `LinkPresentation.LinkMetadata`, `MediaIntents.AudioSearch` and `Photos.PHAsset` work as parameters, also on an intent in `AppShortcutsProvider`. Prefer them to a `String` that you parse yourself: Siri and Shortcuts can fill them from other apps, and a place keeps its coordinates. A phrase cannot contain them (only `AppEntity` and `AppEnum` can), so Siri asks for the value after the phrase.
+
+```swift
+import GeoToolbox
+
+@Parameter(title: "Hotel") var place: PlaceDescriptor
+
+// place.commonName, place.address and place.coordinate are all optional.
+// Store what you get; ask again when what you need is missing.
+guard let coordinate = place.coordinate else {
+    throw $place.needsValueError("Which hotel?")
+}
+```

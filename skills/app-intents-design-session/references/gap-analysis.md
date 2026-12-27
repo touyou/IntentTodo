@@ -84,7 +84,7 @@ The baseline only sees what `--gap` sees. These shapes slip past it, so ask abou
 Read it as a menu, never as a checklist — the coverage output says so itself. The useful pattern is the reverse of completeness:
 
 - **Surfaces reached with nothing worth putting there.** A widget in the project and no repeated action to fill it is maintenance cost.
-- **Cheap semantics not claimed.** `OpenIntent`, `DeleteIntent`, `SetValueIntent` are usually a conformance on an intent that already exists, and each unlocks a surface (`app-intents-system-surfaces`).
+- **Cheap semantics not claimed.** `OpenIntent`, `DeleteIntent`, `SetValueIntent` are usually a small change to an intent that already exists (`DeleteIntent` takes an array), and each unlocks a surface (`app-intents-system-surfaces`).
 - **Entities with zero properties.** Invisible to Shortcuts filters, Siri and Spotlight, and the fix is small (`app-intents-entities-and-search`).
 
 ## Order of the conversation

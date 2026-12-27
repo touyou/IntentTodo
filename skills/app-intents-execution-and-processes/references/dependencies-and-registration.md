@@ -113,7 +113,7 @@ public final class TodoService {
 }
 ```
 
-Use `container.mainContext`, not a fresh `ModelContext(container)` per call — a new context does not see unsaved state from the other one.
+In the app, use `container.mainContext`, not a fresh `ModelContext(container)` per call — a new context does not see unsaved state from the other one. A widget extension that only reads can fetch with a fresh context, so that each timeline starts from what the app saved.
 
 This replaces `MyRouter.shared` / `Dependencies.shared` singletons, which are a separate instance in each process and hard to substitute in tests. Service responsibilities and the post-mutation hook are in `app-intents-centric-design`.
 

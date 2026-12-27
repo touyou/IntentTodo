@@ -64,9 +64,9 @@ extension TodoEntityQuery: EntityStringQuery {
 ## Spotlight conformance
 
 ```swift
-#if os(iOS) || os(macOS)
+#if os(iOS) || os(macOS) || os(visionOS)
 extension TodoAppEntity: IndexedEntity {
-    /// Only keys that NO @Property(indexingKey:) claims. Precedence is undocumented.
+    /// The keys that no @Property(indexingKey:) maps.
     public var attributeSet: CSSearchableItemAttributeSet {
         let a = CSSearchableItemAttributeSet()
         a.displayName = title
@@ -75,6 +75,11 @@ extension TodoAppEntity: IndexedEntity {
         return a
     }
 }
+
+// In the service, after a mutation. A named index, as in Apple's sample.
+let index = CSSearchableIndex(name: "com.example.MyApp.todos")
+try await index.indexAppEntities([entity])
+try await index.deleteAppEntities(identifiedBy: [entity.id], ofType: TodoAppEntity.self)
 #endif
 ```
 

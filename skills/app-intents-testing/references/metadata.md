@@ -19,7 +19,7 @@ print({k:len(v) for k,v in d.items() if isinstance(v,(list,dict))})"
 
 | Reading | Means |
 |---|---|
-| `autoShortcuts: 0` while the package's own bundle shows the expected entries | the app is not picking up the package's App Shortcuts. Check that the app links the package; if they stay out, put the provider in the app target (`app-intents-execution-and-processes`) |
+| `autoShortcuts: 0` while the package's own bundle shows the expected entries | the app is not picking up the package's App Shortcuts. Check that the app links the package, or for a framework that its package is in `includedPackages` (`app-intents-execution-and-processes`) |
 | an entity with `0 props` | no queryable property surface; inspect property macros. Identity, display representation and separately supplied Spotlight attributes are distinct |
 | no `assistantDefinedSchemas` entry on a type annotated `@AppEntity(schema:)` | the schema conformance did not land, even though `displayTypeName` shows the macro ran |
 | **two distinct types** claiming the same schema | keep the schema on one of them |

@@ -402,19 +402,23 @@ def r_shortcuts_limits(files: list[SwiftFile]) -> Iterable[Finding]:
     providers = [
         (f, d) for f in files for d in f.decls if "AppShortcutsProvider" in d.conformances
     ]
-    # A repository can hold several apps, one .xcodeproj each; the limit is per app.
+    # The limit is per app, and one project can build several apps (or an app and its
+    # watch app), each with its own provider. So allow one per `App` type in the project.
+    apps_in: dict[str | None, int] = {}
+    for f in files:
+        found = len(re.findall(r"\bstruct\s+\w+\s*:[^{]*\bApp\b[^{]*\{", f.code))
+        apps_in[f.project] = apps_in.get(f.project, 0) + found
     by_project: dict[str | None, list[tuple[SwiftFile, Decl]]] = {}
     for f, d in providers:
         by_project.setdefault(f.project, []).append((f, d))
-    for group in by_project.values():
-        if len(group) > 1:
-            f, d = group[1]
+    for project, group in by_project.items():
+        if len(group) > max(1, apps_in.get(project, 0)):
+            f, d = group[-1]
             yield Finding(
                 "app-shortcuts-limits", "error", f.path, d.line,
                 f"{len(group)} AppShortcutsProvider declarations found in one project "
                 f"({', '.join(p[1].name for p in group)}).",
-                "An app has one AppShortcutsProvider. Put all its shortcuts in that type. "
-                "If they belong to different app targets of one project, this is a false positive.",
+                "An app has one AppShortcutsProvider. Put all its shortcuts in that type.",
             )
     for f, _ in providers:
         count = len(re.findall(r"\bAppShortcut\s*\(", f.code))
@@ -819,8 +823,8 @@ def r_donate_inside_perform(files: list[SwiftFile]) -> Iterable[Finding]:
                     f"Donation issued inside perform(): {m.group(0).strip()}",
                     'Apple: "Restrict your donations to direct interactions with your app\'s '
                     'interface, and not to interactions started by Siri or the Shortcuts app." '
-                    "perform() cannot tell who called it (systemContext exposes only currentMode "
-                    "and isVoiceOnly), so this also donates the Siri/Shortcuts runs. Donate at the "
+                    "perform() cannot tell who called it (systemContext does not name the "
+                    "caller), so this also donates the Siri/Shortcuts runs. Donate at the "
                     f"UI site, or use callAsFunction(donate:). See app-intents-centric-design/references/service-and-side-effects.md",
                 )
 
@@ -938,8 +942,8 @@ SURFACES: list[tuple[str, str, str, str]] = [
      "the cheapest schema for an app that fits no domain", "schema"),
     ("Find X where", r"\bEntityPropertyQuery\b",
      "EntityPropertyQuery with properties/sortingOptions/comparators", "entities"),
-    ("Proactive prediction", r"\bPredictableIntent\b",
-     "PredictableIntent + IntentPrediction descriptions", "catalog"),
+    ("Proactive prediction", r"\bPredictableIntent\b|\bdonate\s*\(|\(\s*donate:\s*true|IntentDonationManager\.shared\.donate",
+     "donate the actions people take in your UI; PredictableIntent for custom wording", "catalog"),
     ("Undo", r"\bUndoableIntent\b",
      "UndoableIntent + register actions with the supplied undoManager", "sideeffects"),
     ("Focus filters", r"\bSetFocusFilterIntent\b",

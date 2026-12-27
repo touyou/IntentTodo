@@ -12,21 +12,28 @@ Two kinds, and they answer different questions:
 A `SnippetIntent` returns SwiftUI; the host intent attaches it. This is how a Siri or Spotlight result becomes something the person can act on rather than just read.
 
 ```swift
-public struct TodoSummarySnippetIntent: SnippetIntent {
-    public static let title: LocalizedStringResource = "Todo summary"
+public struct TodoCardSnippetIntent: SnippetIntent {
+    public static let title: LocalizedStringResource = "Todo card"
+
+    @Parameter(title: "Todo") public var todo: TodoAppEntity
+    @Dependency var todoService: TodoService
+    public init() {}
+    public init(todo: TodoAppEntity) { self.todo = todo }
 
     @MainActor
     public func perform() async throws -> some IntentResult & ShowsSnippetView {
-        let summary = try TodoEntityStore.summary()      // re-read every time
-        return .result(view: SummaryView(summary: summary))
+        let current = try todoService.entity(id: todo.id)     // re-read every time
+        return .result(view: TodoCard(todo: current))
     }
 }
 
-// host intent
-return .result(value: count, dialog: dialog, snippetIntent: TodoSummarySnippetIntent())
+// Host intent: the result type is ShowsSnippetIntent, not ShowsSnippetView.
+func perform() async throws -> some IntentResult & ReturnsValue<TodoAppEntity> & ProvidesDialog & ShowsSnippetIntent {
+    .result(value: todo, dialog: "Here is \(todo.title).", snippetIntent: TodoCardSnippetIntent(todo: todo))
+}
 ```
 
-`SnippetIntent` requires `perform()` to return a `ShowsSnippetView` result [Apple]. Buttons and toggles in the view are initialized with an intent, as in a widget. A snippet intent is an intent like any other: people can use it in their own shortcuts, and you can reuse it [Apple: Displaying static and interactive snippets]. Set `isDiscoverable = false` when it only makes sense as part of another result.
+`SnippetIntent` requires `perform()` to return a `ShowsSnippetView` result, and the intent that attaches it returns `ShowsSnippetIntent` [Apple]. Parameters are optional: a summary needs none, a card for one item takes the entity. Buttons and toggles in the view are initialized with an intent, as in a widget. A snippet intent is an intent like any other: people can use it in their own shortcuts, and you can reuse it [Apple: Displaying static and interactive snippets]. Set `isDiscoverable = false` when it only makes sense as part of another result.
 
 Rules that decide whether it works:
 

@@ -31,7 +31,7 @@ Apple draws the line at effects "that a person needs to start explicitly, such a
 
 The table's grouping is [inferred] from that sentence and from Apple's schemas, which cover sending and deleting but no purchase. Try the confirmations with Siri on a device.
 
-An App Shortcut whose action you keep from Siri ("Place my order") loses its Siri phrase where the preview is active. The step-before tool is what covers it there; the shortcut itself stays for Spotlight, the Action button and builds outside the preview. Apple's article on app skills sketches a shopping skill that runs up to confirming the purchase, so the checkout can be part of a conversation; what stays with the person is the act that charges.
+An App Shortcut whose action you keep from Siri ("Place my order") loses its Siri phrase where the preview is active. The step-before tool is what covers it there; the shortcut itself stays for Spotlight, the Action button and App Store users' Siri, where it states the total and asks with `requestConfirmation` before it charges. Apple's article on app skills sketches a shopping skill that runs up to confirming the purchase, so the checkout can be part of a conversation; what stays with the person is the act that charges.
 
 
 Record the excluded intents and the reason next to the conformances, so the next person does not re-litigate them.

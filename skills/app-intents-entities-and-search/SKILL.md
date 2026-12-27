@@ -51,7 +51,7 @@ Details, `displayRepresentation` rules and query choice: [entity-surface](refere
 |---|---|---|
 | `EntityQuery` | `entities(for:)` — id resolution. The minimum. | none |
 | `EntityStringQuery` | `entities(matching:)` — free-text lookup from Siri/Shortcuts | you filter; the framework does **not** filter for you [Apple] |
-| `EnumerableEntityQuery` | `allEntities()` — the full list in the Shortcuts picker | loads everything; wrong for large stores |
+| `EnumerableEntityQuery` | `allEntities()` — the full list, for the Shortcuts picker and for Siri's tools | loads what you return; for a large store use `IndexedEntity`, or return a bounded set such as recent orders |
 | `EntityPropertyQuery` | "Find X where…" with `properties` / `sortingOptions` / `comparators` | you execute the predicate; the framework only parses it [Apple] |
 | `IndexedEntityQuery` | system-driven Spotlight reindex | [spotlight](references/spotlight.md) |
 | `IntentValueQuery` | the system hands over a value to match (a camera image, a `video` request); may return a `@UnionValue`, *can* use `@Dependency` | `app-intents-system-surfaces` |

@@ -27,6 +27,7 @@ struct MyAppPackage: AppIntentsPackage {
 ```
 
 - Make the intents, entities, enums and queries you share `public`.
+- Embed the framework in the app; its extensions link it without embedding a second copy.
 - A package can include others: if `SharedIntentsPackage` builds on a second framework, it lists that framework's package in its own `includedPackages` [Apple: AppIntentsPackage].
 - Two apps that share the framework each declare their own `AppIntentsPackage` with the same entry.
 - `@Dependency` values are registered by each app and extension, not by the framework (`dependencies-and-registration`).
@@ -61,7 +62,7 @@ Give each intent, entity and query its own type name across the modules you link
 
 "Include this type in your app, app extension, Swift package, or library that you use to manage your intents-related code. […] Define your shortcuts in the same place you define the app intents that those shortcuts use." [Apple: App Shortcuts]
 
-An app has one provider. When several apps share a framework, put each app's provider in that app, because the phrases and the choice of shortcuts are its own.
+An app has one provider. When several apps share the intents, put each app's provider in that app, because the phrases and the choice of shortcuts are its own.
 
 To see what the system will read, look at `autoShortcuts` in the app's metadata:
 
@@ -77,7 +78,7 @@ Each extension target holds only:
 - `Info.plist` / entitlements,
 - a dependency-registration shim.
 
-Views, view models and intents live in packages so they stay previewable, reusable and testable.
+Views, view models and intents live in packages (or a framework you already share) so they stay previewable, reusable and testable.
 
 A `ControlConfigurationIntent` that the app never references can stay in the widget extension — putting it in a package compiles it for watchOS and visionOS too. Types defined in an extension target are a separate module and are **not** importable from the app; if you need to share one, move it into a package [Apple: wwdc2025-244 22:34].
 

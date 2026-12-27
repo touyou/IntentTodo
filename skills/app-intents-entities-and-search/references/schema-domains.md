@@ -96,6 +96,8 @@ struct SearchInAppIntent: ShowInAppSearchResultsIntent {
 }
 ```
 
+`.system.open` and a plain `OpenIntent` do the same job of opening an item. Write the `OpenIntent` first: Spotlight results and card taps use it. Add the `.system.open` schema when you also want Siri to recognise the action as "open" by its schema.
+
 ## Deployment target
 
 Check the domain's availability against your deployment target: `.reminders`, for example, is iOS 27+.

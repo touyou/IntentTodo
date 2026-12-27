@@ -86,6 +86,9 @@ public struct DeleteTodoImmediatelyIntent: AppIntent {      // UI, after .confir
     @MainActor
     public func perform() async throws -> some IntentResult {
         try todoService.delete(todoId: todo.id)
+        _ = try? await IntentDonationManager.shared.deleteDonations(
+            matching: .entityIdentifiers([EntityIdentifier(for: todo)])
+        )
         return .result()
     }
 }
@@ -93,6 +96,7 @@ public struct DeleteTodoImmediatelyIntent: AppIntent {      // UI, after .confir
 
 ```swift
 // UI side: SwiftUI asks, then the intent acts at once.
+// To let people undo it, add UndoableIntent: app-intents-centric-design/references/templates.md.
 .confirmationDialog("Delete this todo?", isPresented: $confirmingDelete) {
     Button(role: .destructive, intent: DeleteTodoImmediatelyIntent(todo: entity)) { Text("Delete") }
 }
@@ -108,7 +112,7 @@ public struct ShowTodoCountIntent: AppIntent {
     public init() {}
 
     @MainActor
-    public func perform() async throws -> some IntentResult & ReturnsValue<Int> & ProvidesDialog & ShowsSnippetView {
+    public func perform() async throws -> some IntentResult & ReturnsValue<Int> & ProvidesDialog & ShowsSnippetIntent {
         let pending = try todoService.pendingCount()
         return .result(
             value: pending,

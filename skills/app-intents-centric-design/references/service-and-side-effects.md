@@ -19,7 +19,7 @@ One `@MainActor final class` per domain, holding the repository. Intents call it
 
 The payoff: the service is unit-testable with a mock repository and no `AppDependencyManager`, and the intent file stays short enough to read in one screen.
 
-In the process that writes, use `container.mainContext` rather than a fresh `ModelContext(container)` per call — a new context does not see unsaved state from the other one.
+In the process that writes, use `container.mainContext` rather than a fresh `ModelContext(container)` per call — a new context does not see unsaved state from the other one. An extension that only reads what the app wrote is the other case: fetch with a fresh context, so each read starts from the store.
 
 This replaces `MyRouter.shared` / `Dependencies.shared` singletons, which are a separate instance in each process and hard to substitute in tests. Registration is per process: `app-intents-execution-and-processes`.
 
@@ -135,13 +135,13 @@ The system already donates what Siri, Shortcuts and other system features run, s
 
 | Where the action happens | How to donate |
 |---|---|
-| code runs the intent for a UI action | `try await intent(donate: true)`: runs it and donates it |
+| a button in your app | `Button { Task { try await intent(donate: true) } }`: runs the intent and donates it. Use this form for the actions you want suggested; Apple's page for `Button(intent:)` does not mention a donation |
 | a UI path calls the service directly | build the matching intent and call `donate()` next to the service call |
 | you want the result included, or to know that it worked | `donate(result:)` or `IntentDonationManager.shared` |
 
 Donate from the UI code rather than inside `perform()`: `perform()` runs for Siri and Shortcuts too, and `systemContext` does not name the caller. `audit`: `donate-inside-perform`
 
-Fill in as many parameters as make sense and leave out private content: for a message, the recipients but not the text [Apple]. Custom wording for suggestions comes from `PredictableIntent`.
+Fill in as many parameters as make sense and leave out private content: for a message, the recipients but not the text [Apple]. Custom wording for suggestions comes from `PredictableIntent`. A tap in a widget or control is run by the system, so leave donating it to the system.
 
 When a donated action stops making sense, for example because the item was deleted, remove it with `deleteDonations(matching:)`, as in the delete example above.
 

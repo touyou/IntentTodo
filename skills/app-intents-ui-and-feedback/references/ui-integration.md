@@ -7,7 +7,7 @@ Two patterns. Pick by platform and by where you want the navigation code to live
 | Pattern | Who knows whom | Notes |
 |---|---|---|
 | `@Dependency var navigationModel` written in `perform()` | the intent knows app state | works on every platform |
-| `.onAppIntentExecution(MyIntent.self)` on a `Scene` | the app knows the intent | declarative, iOS/visionOS only |
+| `.onAppIntentExecution(MyIntent.self)` on a `Scene` | the app knows the intent | declarative; iOS, iPadOS, tvOS and visionOS |
 
 ### `@Dependency` + a navigation model
 
@@ -57,7 +57,7 @@ A sheet whose submit button runs `AddTodoIntent` should be closed by the intent 
 
 One rule to keep: **intent completion is what closes the sheet**, one-to-one.
 
-### `onAppIntentExecution` — iOS/visionOS only
+### `onAppIntentExecution`
 
 ```swift
 struct ShowTodoDetailIntent: TargetContentProvidingIntent {   // already an AppIntent

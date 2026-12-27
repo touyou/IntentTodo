@@ -15,7 +15,7 @@ So the words belong in the catalog of each target that links the intents, and a 
 
 Assumes the rules in `app-intents-centric-design`.
 
-The setup described here is an app with its intents in a Swift package. Inside `perform()`, `systemContext.locale` gives the locale the action runs in [Apple: IntentSystemContext].
+The setup described here is an app with its intents in a Swift package; the same lookup applies to a framework, because it is the running target's main bundle that counts. Inside `perform()`, `systemContext.locale` gives the locale the action runs in [Apple: IntentSystemContext].
 
 ## What is extracted, and what is not
 
@@ -23,7 +23,7 @@ The setup described here is an app with its intents in a Swift package. Inside `
 |---|---|---|
 | `parameterSummary` format strings | ✅ by `appshortcutstringsprocessor`, into **every linking target's** catalog | main bundle |
 | App Shortcut phrases | ✅ into `AppShortcuts.xcstrings` (a String Set) | main bundle |
-| `shortTitle` written in the app target | ✅ (ordinary Swift extraction) | main bundle |
+| `shortTitle` | ✅ when the provider is in the app target (ordinary Swift extraction); add it by hand when it is in a package | main bundle |
 | intent `title` | ❌ | main bundle |
 | `IntentDescription`, `categoryName`, `searchKeywords` | ❌ | main bundle |
 | `@Parameter(title:)` / `@Parameter(description:)` | ❌ | main bundle |
@@ -37,7 +37,7 @@ If the intents live in a package with no `defaultLocalization` and no resources,
 
 The built metadata stores the key, and the system looks it up in the main bundle of the target that runs the intent. The compiler checks it: a `LocalizedStringResource` with another bundle gives "AppIntents requires 'LocalizedStringResource' to use the main bundle".
 
-A catalog in the intents package is still useful as an extraction tool: Xcode fills it with all the keys, and you copy them to the targets ([intent-copy](references/intent-copy.md)).
+A catalog in the intents package is still useful as an extraction tool: Xcode fills it with all the keys, you copy them to the targets, and then remove it ([intent-copy](references/intent-copy.md)).
 
 ## The shape that works
 

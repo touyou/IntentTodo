@@ -93,9 +93,9 @@ Choosing tools:
 - **Tools are callable whenever Siri can reach the app**: when the request names it, while it is in the foreground, **while one of its Live Activities is running**, or after Siri retrieved one of its entities from search [Apple]. So leave out anything that only works on one screen or while the app is open.
 - **Finding the app's own items needs no tool.** Siri finds entities through Spotlight (`IndexedEntity`) and `EnumerableEntityQuery`; it does not call `suggestedEntities()`, `EntityStringQuery` or `EntityPropertyQuery` for tools. Write tools that **act on** an entity. A search over content you cannot index, such as a server-side catalogue, is an action and does make a good tool: Apple's example is a flight search that takes a `GenerableEntity` of origin, destination and date [Apple: GenerableEntity].
 - **For an action with effects, ask who has to start it.** Siri, not the person, decides which tool a request calls.
-  - **Buying stays with the person.** Apple lists "placing an order and paying for it" among the intents that don't make good tools, because a person needs to start it explicitly [Apple: ToolIntent]. Give Siri the steps before it (add to cart, read out the total, open the checkout) and keep the step that charges in your own UI. The same reasoning fits transfers and bookings with a fee [inferred].
+  - **Buying stays with the person.** Apple lists "placing an order and paying for it" among the intents that don't make good tools, because a person needs to start it explicitly [Apple: ToolIntent]. Give Siri the steps before it as tools (add to cart, read out the total, open the checkout). An intent that charges can still exist as an App Shortcut that the person starts by name; have it state the total and ask with `requestConfirmation`. The same reasoning fits transfers and bookings with a fee [inferred].
   - **Deleting, editing and sending can be tools**, and Siri already runs them through schemas such as `.messages.sendMessage`. Confirm the ones that lose data or reach another person with `requestConfirmation`. For a button in your own UI, confirm there and run a version that acts at once (`app-intents-parameters-and-prompts`). Also adopt `OwnershipProvidingEntity` on shared or public content so the system adds that context when it asks [Apple: OwnershipProvidingEntity].
-- **An intent that returns private data sets its own `authenticationPolicy`.** The default is `.alwaysAllowed`, which includes a locked device [Apple]. Use `.requiresAuthentication` or `.requiresLocalDeviceAuthentication`; both work on any intent, tool or not.
+- **An intent that returns private data, or does something only the owner should do, sets its own policy**: `static var authenticationPolicy: IntentAuthenticationPolicy { .requiresAuthentication }`. The default is `.alwaysAllowed`, which includes a locked device [Apple]. Use `.requiresAuthentication` or `.requiresLocalDeviceAuthentication`; both work on any intent, tool or not.
 - **Leave out duplicates** of a schema intent or of another tool. One clear tool beats two overlapping ones; the analyzer does not detect overlap between your own tools.
 - **The metadata Shortcuts shows is the metadata Siri reads.** There is no model-only description. Every tool parameter needs a description that says what the value means (`SMA202`), and `IntentDescription(_:searchKeywords:)` helps Siri retrieve the tool by words the title does not contain.
 - **A tool should return something useful and throw readable errors** (`CustomLocalizedStringResourceConvertible`): Siri reads both to decide the next step.
@@ -129,21 +129,21 @@ Keep one parameter-free phrase per intent so Siri can ask for the value instead 
 
 **Phrase variations should vary the vocabulary, not the grammar.** `Snooze` / `Delay` add a recognition path; "snooze it" / "snooze this" do not. Translating them mechanically collapses the variations into one — see `app-intents-localization`.
 
-Skip a shortcut slot for anything a widget or control already reaches (a pure "open the app" intent, for instance). System intents (`OpenIntent`, `DeleteIntent`) are understood semantically without a shortcut entry too.
+Give the slots to the actions people would say out loud, even when a widget or control offers them too: a phrase is how App Store users reach them with Siri. A pure "open the app" intent does not need one. System intents (`OpenIntent`, `DeleteIntent`) are understood semantically without a shortcut entry too.
 
 `AppShortcutsProvider` also carries `static let shortcutTileColor: ShortcutTileColor`, which sets the background of every tile the Shortcuts app draws for the app. One line, and the default is a colour nobody chose.
 
 ## Reuse rules
 
 - **Same intent, different surfaces.** Reuse before inventing. A different caller is not a different action.
-- **Same parameter shape everywhere.** Complication, widget and Siri all pass the entity.
+- **Same parameter shape everywhere.** Complication, widget and Siri all pass the entity. A control-only `SetValueIntent` can take the id, since no one fills it in by hand.
 - **Only the output forks.** Dialog, snippet, notification, redraw — feedback is per-caller (`app-intents-ui-and-feedback`); input and logic are not.
 
 ## Before adding a surface
 
-Four questions, in order. A no at any point means stop.
+For a widget, control, complication or Live Activity, three questions in order. (An intent for Siri and Shortcuts needs none of them: a rare action such as cancelling an order is a good one to say.)
 
-1. **Is the action repeated?** A surface for a once-a-month action is maintenance, not reach.
+1. **Is the action repeated?** A widget or control for a once-a-month action takes room that a daily one could use.
 2. **Can the surface show the truth?** A control needs a fixed target whose state the provider can read back; a widget needs data available in the extension's process.
 3. **Is failure distinguishable from nothing happening?** If not, you owe an error path (`app-intents-ui-and-feedback`).
 4. **Which existing intent does it reuse?** If the answer is "a new one", check it is a genuinely different behaviour and not a per-caller clone.

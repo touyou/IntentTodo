@@ -11,7 +11,7 @@ The last column names the Apple source. Most apps start with three or four of th
 | Shortcuts app, automations | any `AppIntent` with `isDiscoverable` true (the default) | parameters are editable only if listed in `parameterSummary` (`app-intents-parameters-and-prompts`) | [Apple] |
 | Siri phrase | one `AppShortcutsProvider`, ≤10 entries | only `AppEntity` / `AppEnum` can be embedded in a phrase [Apple: wwdc2022-10170 14:40]; parameterised phrases need `updateAppShortcutParameters()` | [Apple: App Shortcuts] |
 | Spotlight top hits / actions | `IndexedEntity` + intents; `OpenIntent` to open a result | index on mutation; the declarative `indexingKey:` form supports iOS/macOS/visionOS | [Apple] (`app-intents-entities-and-search`) |
-| Siri Suggestions, proactive prediction | `PredictableIntent` + `IntentPrediction` descriptions | the system decides when to suggest; you only control the phrasing | [Apple: `PredictableIntent`; wwdc2025-275] |
+| Siri Suggestions, proactive prediction | donate the actions people take in your app (`app-intents-centric-design`, side-effects); `PredictableIntent` for your own wording | the system learns from donations and decides when to suggest | [Apple: Donating your app's data and actions; `PredictableIntent`] |
 | Home-screen / lock-screen widget | `Button(intent:)` or `Toggle`; `Link` to merely open | Button and Toggle are the **only** interactive elements | [Apple: wwdc2023-10028 12:15] |
 | Control Center, lock screen, Action button control | `ControlWidgetButton(action:)` / `ControlWidgetToggle(isOn:action:)` | extension target; no visionOS; the control's redraw is its feedback | [Apple] ([controls](controls.md)) |
 | Live Activity / Dynamic Island | `LiveActivityIntent` under `#if os(iOS)` | required to start an activity from the background | [Apple] |
@@ -30,7 +30,7 @@ Conforming to one of these tells the system *what kind of action* it is, which i
 | Protocol | Meaning | Note |
 |---|---|---|
 | `OpenIntent` | open the associated entity | prerequisite for Spotlight results and Visual Intelligence results; `var target: Target where Target: AppEntity`, use `.foreground(.immediate)` |
-| `DeleteIntent` (`: SystemIntent`) | delete entities | takes an **array**; a single-entity delete cannot conform — make a separate bulk intent. From 27.3 it can declare `target` instead, as a `Set` or an `EntityCollection` [Apple] |
+| `DeleteIntent` (`: SystemIntent`) | delete entities | its parameter is an **array** (`var entities: [TodoAppEntity]`), so one intent deletes one item or several. From 27.3 it can declare `target` instead, as a `Set` or an `EntityCollection` [Apple] |
 | `SetValueIntent` | set a value absolutely | what `ControlWidgetToggle` requires |
 | `ShowInAppSearchResultsIntent` | take the person to search results, with `StringSearchScope` | pairs with the `.system.searchInApp` schema |
 | `AudioPlaybackIntent` / `AudioStartingIntent` / `AudioRecordingIntent` | this action changes audio state | the system avoids interrupting with dialogue |
@@ -54,7 +54,7 @@ All of them are `SystemIntent` refinements — conform directly, no schema macro
 | `IndexedEntity` | should be findable in Spotlight | index incrementally on mutation |
 | `SyncableEntity` | the same object across a person's devices | free if `id` is already stable |
 | `OwnershipProvidingEntity` | shared or public content | the system adds that context when it asks to confirm a destructive or sensitive action [Apple] |
-| `SnippetRepresentableEntity` | the item should have its own card in Siri (27.3+) | `app-intents-ui-and-feedback`, snippets |
+| `SnippetRepresentableEntity` | the item should have its own card in Siri (27.3+); App Store builds show it for schema entities | `app-intents-ui-and-feedback`, snippets |
 | `@UnionValue` enum | one value that may be several entity types | required for a multi-type value query |
 
 Details in `app-intents-entities-and-search`.

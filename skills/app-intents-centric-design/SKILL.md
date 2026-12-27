@@ -55,7 +55,7 @@ Most of these leave the build green, so the symptom rarely names the cause.
 | Nothing was said or shown after the action | that surface has its own way to give feedback | `app-intents-ui-and-feedback` |
 | Everything is translated except the intent's own words | intent copy needs its keys in the app's catalog | `app-intents-localization` |
 | Siri never calls an action it should (27.3+) | an external TestFlight or App Store build (tools are ignored there), not a tool or a primary-domain schema intent, or metadata the model cannot read | `app-intents-system-surfaces`, then `app-intents-testing` (analyzer) |
-| Siri shows an item with only a title and subtitle, and you want your own design | no card snippet on the entity (27.3+) | `app-intents-ui-and-feedback` (snippets) |
+| Siri shows an item with only a title and subtitle, and you want your own design | no snippet: `SnippetIntent` for an action's result, `CardSnippet` on the entity for the item itself (27.3+) | `app-intents-ui-and-feedback` (snippets) |
 | Build is green, feature does not exist | any of the above | `app-intents-testing` |
 
 ## Start at the smallest level that is true for this project
@@ -81,7 +81,7 @@ Eleven rules that let the system do the most with your intents. **From** is the 
 | 2 | 0 | One action = one intent, whichever surface calls it | The system resolves the entity from its `id` before `perform()`, so every caller can use the same type | [actions-and-intents](references/actions-and-intents.md) |
 | 3 | 0 | Intents stay thin; a `@MainActor` service owns persistence + side effects | `perform()` can be retried, and the logic is testable by itself | [side-effects](references/service-and-side-effects.md) · audit `swiftdata-in-intent` |
 | 4 | 1 | Register `@Dependency` in **every** process that may execute the intent | The system chooses the process, and each process has its own `AppDependencyManager` | `app-intents-execution-and-processes` |
-| 5 | 0 | One `AppShortcutsProvider`, next to the intents its shortcuts use | Shortcuts are then ready as soon as the app is installed [Apple: App Shortcuts] | `app-intents-execution-and-processes` · audit `app-shortcuts-limits` |
+| 5 | 0 | One `AppShortcutsProvider` per app, next to the intents its shortcuts use | Shortcuts are then ready as soon as the app is installed [Apple: App Shortcuts] | `app-intents-execution-and-processes` · audit `app-shortcuts-limits` |
 | 6 | 1 | Share intents the way Apple packages them: a static Swift package as it is, a framework with `AppIntentsPackage` and `includedPackages` | The app, its extensions and your other apps all use one definition | `app-intents-execution-and-processes` (packaging) · audit `app-intents-package-included` |
 | 7 | 0 | Let the system run the intent: `Button(intent:)` in UI, `try await intent(donate:)` from code | Parameters are resolved first, and `Button(intent:)` gives the intent its `@Dependency`; a direct `perform()` call skips both | `app-intents-ui-and-feedback` · audit `manual-perform` |
 | 8 | 0 | Ask for confirmation where the person is: `requestConfirmation` for Siri and Shortcuts, `.confirmationDialog` in your own UI | People are asked once, in the place they are looking at | `app-intents-parameters-and-prompts` |
