@@ -255,4 +255,4 @@ struct SearchFlights: AppIntent {
 ```
 
 - The descriptions tell the model what to write, so name the format ("IATA code"), not only the meaning.
-- Tools work only where the Siri AI Developer Preview does. For App Store users, give the same search ordinary parameters (an airport entity, a `Date`) in an intent with an App Shortcut, or open your search screen with `.system.searchInApp`.
+- Ship an App Shortcut for the same search beside the tool, with ordinary parameters (an airport entity, a `Date`), or open your search screen with `.system.searchInApp`. The tool answers free-form requests; these reach people on every release. When two or three ordinary parameters describe the search, one intent can be both the App Shortcut and the tool.

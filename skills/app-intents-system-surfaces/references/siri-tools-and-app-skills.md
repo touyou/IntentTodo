@@ -1,6 +1,6 @@
 # Siri tools and app skills (27.3+)
 
-Tried with Xcode 27.3 on a to-do app with 34 intents: builds, metadata and the analyzer. Siri calling the tools on a device is for you to try. Apple's own guidance is [Bringing custom actions and content to Siri](https://developer.apple.com/documentation/appintents/bringing-custom-actions-and-content-to-siri) and the `siri-app-integration` skill that Xcode 27.3 exports (`xcrun agent skills export <dir>`); this file records what held up when applied to a real app, and the decisions it forced.
+Tried with Xcode 27.3 on a to-do app with 34 intents: builds, metadata and the analyzer. How to try them with Siri on a device is in `app-intents-testing`. Apple's own guidance is [Bringing custom actions and content to Siri](https://developer.apple.com/documentation/appintents/bringing-custom-actions-and-content-to-siri) and the `siri-app-integration` skill that Xcode 27.3 exports (`xcrun agent skills export <dir>`); this file records what held up when applied to a real app, and the decisions it forced.
 
 ## Which intents become tools
 
@@ -23,7 +23,7 @@ Apple draws the line at effects "that a person needs to start explicitly, such a
 
 | Action | Tool? | What to add |
 |---|---|---|
-| reversible, only the person sees it (complete, favourite, add to cart) | yes | an undo where the app has one |
+| reversible and free (complete, favourite, add to cart, book a free class that can be cancelled) | yes | an undo where the app has one |
 | loses data (delete, clear, overwrite) | yes, it is what people ask Siri for | `requestConfirmation`; `UndoableIntent` if the data can come back |
 | reaches someone else (send, share, invite) | yes | `requestConfirmation` that names the recipient and the content; `OwnershipProvidingEntity` on shared or public items |
 | spends or commits the person's money (order, pay, transfer, book with a fee) | no | a tool for the step before: fill the cart, read out the total, open the checkout for the person to finish |
@@ -31,7 +31,7 @@ Apple draws the line at effects "that a person needs to start explicitly, such a
 
 The table's grouping is [inferred] from that sentence and from Apple's schemas, which cover sending and deleting but no purchase. Try the confirmations with Siri on a device.
 
-An App Shortcut whose action you keep from Siri ("Place my order") loses its Siri phrase where the preview is active. The step-before tool is what covers it there; the shortcut itself stays for Spotlight, the Action button and App Store users' Siri, where it states the total and asks with `requestConfirmation` before it charges. Apple's article on app skills sketches a shopping skill that runs up to confirming the purchase, so the checkout can be part of a conversation; what stays with the person is the act that charges.
+An App Shortcut whose action you keep from Siri's model ("Place my order") works beside the step-before tool: the tool answers people who ask Siri in their own words, and the shortcut serves Spotlight, the Action button and its phrase, where it states the total and asks with `requestConfirmation` before it charges. Apple's article on app skills sketches a shopping skill that runs up to confirming the purchase, so the checkout can be part of a conversation; what stays with the person is the act that charges.
 
 
 Record the excluded intents and the reason next to the conformances, so the next person does not re-litigate them.
@@ -70,8 +70,8 @@ extension SnoozeTodoIntent: ToolIntent {}
 - Gated extensions, not `@available` on the type: the intents keep working in Shortcuts and Spotlight on earlier releases.
 - The built metadata changes in exactly one place per tool: `com.apple.link.systemProtocol.ToolIntent` is added to `systemProtocols`. Identity, parameters and saved shortcuts are untouched.
 - **Toolchain:** build with Xcode 27.3 or later.
-- **Shipping:** the code can go to external testers and the App Store. The system ignores it there, and Siri works with the app as it does outside the preview [Apple]. 
-- **What App Store users get meanwhile:** App Shortcuts, schema intents and `.system.searchInApp`. The last one opens your own search screen and sits next to a search tool without duplicating it: the tool returns results, the schema shows them. Say so in the tool's description.
+- **Shipping:** put the conformances in the version you ship. Apple lists `ToolIntent`, `GenerableEntity` and the authentication policies among the API you can include in App Store builds; it is additive, so the rest of the app behaves the same [Apple: Siri AI Developer Preview].
+- **Ship these beside the tools:** App Shortcuts, schema intents and `.system.searchInApp`. They reach people on earlier releases too. The last one opens your own search screen and sits next to a search tool without duplicating it: the tool returns results, the schema shows them. Say so in the tool's description.
 
 ## Metadata Siri reads
 
@@ -79,7 +79,7 @@ Fix these before trusting any Siri behaviour, then run the analyzer (`app-intent
 
 - Every tool parameter has a description that says what the value means. An `AppEnum` mode parameter lists its cases in the description.
 - `IntentDescription(_:categoryName:searchKeywords:)` with words people say that the title does not contain. This API exists since iOS 16, so it needs no gate.
-- Entity property descriptions need `@Property(description:)`, which is **27.3-only on an entity that also ships earlier**. With a 27.0 deployment target they cannot be added yet; expect `SMA203` suggestions until then.
+- Entity property descriptions need `@Property(description:)`, which is **27.3-only on an entity that also ships earlier**. With a 27.0 deployment target, let the titles and the tool parameters' descriptions carry the meaning; `SMA203` stays as a suggestion until the target reaches 27.3.
 
 ## App skills (`Skills.skillsbundle`)
 

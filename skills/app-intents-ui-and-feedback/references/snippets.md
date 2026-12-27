@@ -66,7 +66,7 @@ The type is new in the 27.3 SDK, so the file needs Xcode 27.3 or later.
 - **Show only what can appear outside the app.** The card can surface in a conversation transcript. Leave private values off the card (`app-intents-entities-and-search`).
 - **Custom background:** `containerBackground(_:for: .cardSnippet)`. `contentMarginsDisabled(_:)` on the snippet removes the default margins [Apple].
 
-**Which entities get it:** Apple describes cards for entities that conform to an app schema. For other entities, Siri shows cards as part of the Siri AI Developer Preview, so not in App Store builds (`app-intents-system-surfaces`) [Apple: App Intents updates, December 2026; Siri AI Developer Preview]. The API itself carries no such limit, so nothing fails; the card is simply not shown. To show your own design to App Store users, return a `SnippetIntent` from an intent such as "Show trip": it covers that action's result, not every place Siri mentions the item.
+**Which entities get one:** every entity people ask Siri about, schema or your own. Siri shows cards for schema entities everywhere, and for your own entities in the same builds that run tools (`app-intents-testing` says where to try them) [Apple: App Intents updates, December 2026; Siri AI Developer Preview]. Put a "Show trip" intent that returns a `SnippetIntent` beside the card: it shows your design as that action's result on every install.
 
 ## When a snippet is the wrong answer
 

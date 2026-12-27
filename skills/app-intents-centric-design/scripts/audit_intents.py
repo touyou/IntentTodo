@@ -926,7 +926,7 @@ SURFACES: list[tuple[str, str, str, str]] = [
      "userActivity + appEntityIdentifier, or .appEntityIdentifier(forSelectionType:)", "onscreen"),
     ("Visual Intelligence", r"\bIntentValueQuery\b",
      "one IntentValueQuery over SemanticContentDescriptor; entities must be openable", "onscreen"),
-    ("Siri tools (27.3+, Developer Preview)", r"\bToolIntent\b|@AppIntent\s*\(\s*\.tool\b",
+    ("Siri tools (27.3+)", r"\bToolIntent\b|@AppIntent\s*\(\s*\.tool\b",
      "ToolIntent on actions no primary-domain schema covers", "siritools"),
     ("Entity cards in Siri (27.3+)", r"\bSnippetRepresentableEntity\b",
      "SnippetRepresentableEntity returning a CardSnippet", "snippets"),

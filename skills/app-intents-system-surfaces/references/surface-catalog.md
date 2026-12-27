@@ -9,6 +9,7 @@ The last column names the Apple source. Most apps start with three or four of th
 | Surface | What it needs | Good to know | Source |
 |---|---|---|---|
 | Shortcuts app, automations | any `AppIntent` with `isDiscoverable` true (the default) | parameters are editable only if listed in `parameterSummary` (`app-intents-parameters-and-prompts`) | [Apple] |
+| Siri's model, in the person's own words | a schema in a primary domain, or `ToolIntent` / `@AppIntent(.tool)` for everything else (27.3+) | takes no App Shortcut slot; ship it beside the App Shortcuts | [Apple: Bringing custom actions and content to Siri] ([siri-tools-and-app-skills](siri-tools-and-app-skills.md)) |
 | Siri phrase | one `AppShortcutsProvider`, ≤10 entries | only `AppEntity` / `AppEnum` can be embedded in a phrase [Apple: wwdc2022-10170 14:40]; parameterised phrases need `updateAppShortcutParameters()` | [Apple: App Shortcuts] |
 | Spotlight top hits / actions | `IndexedEntity` + intents; `OpenIntent` to open a result | index on mutation; the declarative `indexingKey:` form supports iOS/macOS/visionOS | [Apple] (`app-intents-entities-and-search`) |
 | Siri Suggestions, proactive prediction | donate the actions people take in your app (`app-intents-centric-design`, side-effects); `PredictableIntent` for your own wording | the system learns from donations and decides when to suggest | [Apple: Donating your app's data and actions; `PredictableIntent`] |
@@ -54,7 +55,7 @@ All of them are `SystemIntent` refinements — conform directly, no schema macro
 | `IndexedEntity` | should be findable in Spotlight | index incrementally on mutation |
 | `SyncableEntity` | the same object across a person's devices | free if `id` is already stable |
 | `OwnershipProvidingEntity` | shared or public content | the system adds that context when it asks to confirm a destructive or sensitive action [Apple] |
-| `SnippetRepresentableEntity` | the item should have its own card in Siri (27.3+); App Store builds show it for schema entities | `app-intents-ui-and-feedback`, snippets |
+| `SnippetRepresentableEntity` | the item should have its own card in Siri (27.3+) | `app-intents-ui-and-feedback`, snippets |
 | `@UnionValue` enum | one value that may be several entity types | required for a multi-type value query |
 
 Details in `app-intents-entities-and-search`.

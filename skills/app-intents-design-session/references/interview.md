@@ -53,9 +53,10 @@ When an answer names a screen or a feature, reflect it back as a verb and confir
 
 ## Round 3 — surfaces
 
-Ask per action, cheapest surface first, and stop at the first no.
+Ask per action, cheapest surface first. Ask the Siri question for every action; for the rest, stop at the first no.
 
 - How many times a day does someone do this? (Under "a few times a week" → no surface.)
+- Would someone ask Siri for this in their own words? (Yes → a matching schema or `ToolIntent`, however often it happens: it takes no slot and no screen space.)
 - Where are they when they do it — in the app, on the home screen, on a watch, in the car?
 - Does anything about it need to be *visible* between uses, or only done? Visible = widget/complication; done = control or App Shortcut.
 - If it fails — no network, item deleted, permission missing — how should the person find out? What if the place it ran cannot show a message?

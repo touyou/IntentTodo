@@ -53,6 +53,8 @@ One row per (intent, surface). The last three columns are the design work; a row
 | QuickSnoozeTodoIntent | Live Activity | title + remaining time | activity updates | activity keeps the old state | split version |
 | ShowTodosIntent | App Shortcut | — | opens the filtered list | Siri says the filter matched nothing | existing intent |
 | AddTodoIntent | App Shortcut | — | dialog: "Added <title>." | Siri reads the error | existing intent |
+| AddTodoIntent | Siri's model (schema `.reminders.createReminder`) | — | Siri says what was added | Siri reads the error | existing intent |
+| ToggleTodoCompletionIntent | Siri's model (`ToolIntent`) | — | Siri says what was completed | Siri reads the error | existing intent |
 ```
 
 App Shortcut slots: **8 of 10 used** — 2 deliberately left. The budget rules and the surface matrix are in `app-intents-system-surfaces`; feedback channels in `app-intents-ui-and-feedback`.

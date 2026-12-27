@@ -137,9 +137,10 @@ Now the entity surface matters more than the intent count. In rough order of pay
 2. **`OpenIntent`** for your main entity. Cheap, and it is the prerequisite for Spotlight results and Visual Intelligence.
 3. **Spotlight**: `IndexedEntity` + `indexingKey:` for semantic search.
 4. **A schema domain**, if one genuinely matches your app. This is what turns "runs when asked by name" into "Siri understands the concept".
-5. **Onscreen entities**, snippets, Visual Intelligence, scale APIs — as the need appears.
+5. **`ToolIntent`** on the actions people would ask Siri for that no primary-domain schema covers (27.3+). One line per existing intent, and it ships with the current version.
+6. **Onscreen entities**, snippets, Visual Intelligence, scale APIs — as the need appears.
 
-All five are in `app-intents-entities-and-search`, except onscreen entities and Visual Intelligence (`app-intents-system-surfaces`).
+These are in `app-intents-entities-and-search`, except tools, onscreen entities and Visual Intelligence (`app-intents-system-surfaces`).
 
 At this level, check with the verification ladder that schema conformances and index entries landed (`app-intents-testing`).
 
