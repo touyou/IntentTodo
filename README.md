@@ -16,7 +16,7 @@ App Intents 中心設計に基づいたマルチプラットフォーム Todo �
 ## 要件
 
 - iOS 27.0+ / macOS 27.0+ / watchOS 27.0+ / visionOS 27.0+
-- Xcode 27.0+
+- Xcode 27.3+
 - Swift 6.0+
 
 ## App Intents 中心設計の適応状況
@@ -101,7 +101,7 @@ Siri の音声経路 / Spotlight の実 UI での見え方 / 通知の cold star
 ```
 IntentTodo/
 ├── IntentTodo/                  # アプリターゲット (App.init で AppDependencyManager 登録)
-│   ├── TodoAppShortcuts.swift   # ★AppShortcutsProvider はここ必須（パッケージ不可）
+│   ├── TodoAppShortcuts.swift   # ★AppShortcutsProvider（アプリに 1 つ）
 │   └── SceneDelegate.swift      # AppIntentSceneDelegate（cold start のナビゲーション）
 ├── IntentTodoWidget/            # Widget + Control Center (WidgetBundle.init でも登録)
 ├── IntentTodoLiveActivity/      # Live Activity

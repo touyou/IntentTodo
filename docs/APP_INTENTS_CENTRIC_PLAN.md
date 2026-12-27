@@ -169,15 +169,12 @@ EventKit・Contacts 連携（別フレームワーク軸）。`PredictableIntent
 
 ## 既知の SDK 制約
 
-> **Xcode 27 RC（27A266a）時点で未解消**: system value 型（`PlaceDescriptor` ほか）の SSU training バグ
-> （**App Shortcut に登録した Intent の `@Parameter`** に置くと発火。`AddTodoIntent.location` の `String`
-> 退避のみ継続中。`TodoAppEntity.location` は 2026-08-29 に `PlaceDescriptor?` へ戻した。FB24548956）と、
-> watchOS での `reminders`/`system` assistant schema unavailable（フォールバック継続中）。SDK 更新時は
-> `35d772f` を revert + DerivedData クリア後クリーンビルドで再検証する
-> （SSU タスクは incremental ビルドだと stale エラーを再表示するため要注意）。GM SDK 到来時の棚卸しは **#57** で追跡。
-> **SSU の件は Apple 報告済み**で、リリース版 Xcode 26.6 でも再現するため GM で直る保証はない。
-> 経緯: [docs/devlog/2026-08-28-ssu-system-value-type-bug.md](devlog/2026-08-28-ssu-system-value-type-bug.md) /
-> [docs/devlog/app-intents-centric-plan.md](devlog/app-intents-centric-plan.md)
+- watchOS では `reminders` / `system` の assistant schema が使えないので、素の entity / enum を別の型名で用意している
+- `AddTodoIntent.location` と `UpdateTodoIntent.locationName` は `String` のまま。system value 型を App Shortcut に
+  登録した Intent で受けられなかった不具合（FB24548956）は Xcode 27.2 で直ったので、`PlaceDescriptor` に戻せる（#57）
+
+経緯: [docs/devlog/2026-08-28-ssu-system-value-type-bug.md](devlog/2026-08-28-ssu-system-value-type-bug.md) /
+[docs/devlog/app-intents-centric-plan.md](devlog/app-intents-centric-plan.md)
 
 ## availability 方針
 

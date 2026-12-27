@@ -2,25 +2,25 @@
 
 Every place an `AppIntent` or `AppEntity` can show up, the conformance it needs, and the gate. `SKILL.md` decides *which* surfaces your app deserves; this file exists so you never conclude "App Intents can't do that" when a protocol for it already ships.
 
-**Read the evidence column.** `[Apple]` means the framework vends it and the documentation says what it does — enough to design with, not proof it behaves as you imagine. `[measured]` means it was run. Nothing in this file is a recommendation to adopt: most apps should touch three or four rows.
+The last column names the Apple source. Most apps start with three or four of these rows.
 
 ## Discovery and invocation
 
-| Surface | What it needs | Gate | Evidence |
+| Surface | What it needs | Good to know | Source |
 |---|---|---|---|
 | Shortcuts app, automations | any `AppIntent` with `isDiscoverable` true (the default) | parameters are editable only if listed in `parameterSummary` (`app-intents-parameters-and-prompts`) | [Apple] |
-| Siri phrase | `AppShortcutsProvider` in the **app target**, ≤10 entries | only `AppEntity` / `AppEnum` can be embedded in a phrase [Apple: wwdc2022-10170 14:40]; parameterised phrases need `updateAppShortcutParameters()` | placement [measured] |
+| Siri phrase | one `AppShortcutsProvider`, ≤10 entries | only `AppEntity` / `AppEnum` can be embedded in a phrase [Apple: wwdc2022-10170 14:40]; parameterised phrases need `updateAppShortcutParameters()` | [Apple: App Shortcuts] |
 | Spotlight top hits / actions | `IndexedEntity` + intents; `OpenIntent` to open a result | index on mutation; the declarative `indexingKey:` form supports iOS/macOS/visionOS | [Apple] (`app-intents-entities-and-search`) |
-| Siri Suggestions, proactive prediction | `PredictableIntent` + `IntentPrediction` descriptions | the system decides when to suggest; you only control the phrasing | [Apple: `PredictableIntent`; wwdc2025-275] |
+| Siri Suggestions, proactive prediction | donate the actions people take in your app (`app-intents-centric-design`, side-effects); `PredictableIntent` for your own wording | the system learns from donations and decides when to suggest | [Apple: Donating your app's data and actions; `PredictableIntent`] |
 | Home-screen / lock-screen widget | `Button(intent:)` or `Toggle`; `Link` to merely open | Button and Toggle are the **only** interactive elements | [Apple: wwdc2023-10028 12:15] |
-| Control Center, lock screen, Action button control | `ControlWidgetButton(action:)` / `ControlWidgetToggle(isOn:action:)` | extension target; no visionOS; no dialog or snippet | [measured] ([controls](controls.md)) |
+| Control Center, lock screen, Action button control | `ControlWidgetButton(action:)` / `ControlWidgetToggle(isOn:action:)` | extension target; no visionOS; the control's redraw is its feedback | [Apple] ([controls](controls.md)) |
 | Live Activity / Dynamic Island | `LiveActivityIntent` under `#if os(iOS)` | required to start an activity from the background | [Apple] |
-| Apple Watch complication / Smart Stack | WidgetKit in the watch app | watchOS lacks `Button(role:intent:)` and **all** App Schema domains | [measured] (`app-intents-execution-and-processes`) |
+| Apple Watch complication / Smart Stack | WidgetKit in the watch app | App Schema domains are for the other platforms | [Apple SDK] (`app-intents-execution-and-processes`) |
 | Apple Watch Ultra Action button | any intent; `systemContext` carries a precise start timestamp on watchOS | timestamp is watchOS-specific context | [Apple: `IntentSystemContext`] |
 | Visual Intelligence (camera / screenshot) | `IntentValueQuery` + `SemanticContentDescriptor`, results `openable` | **one** such query per app; absent from the iOS simulator SDK | [Apple: wwdc2026-297 11:39] ([visual-intelligence-and-onscreen](visual-intelligence-and-onscreen.md)) |
-| Onscreen references ("that one", "this song") | `userActivity` + `appEntityIdentifier`, or `.appEntityIdentifier(forSelectionType:)` on a `List` | `List`-only for the collection form; fails silently elsewhere | [Apple: sample code] ([visual-intelligence-and-onscreen](visual-intelligence-and-onscreen.md)) |
+| Onscreen references ("that one", "this song") | `userActivity` + `appEntityIdentifier`, or `.appEntityIdentifier(forSelectionType:)` on a `List` | the collection form is for `List`; other views take the single-entity form | [Apple: sample code] ([visual-intelligence-and-onscreen](visual-intelligence-and-onscreen.md)) |
 | Focus filters (per-Focus app behaviour) | `SetFocusFilterIntent` | the system runs it on Focus changes, not on demand | [Apple: wwdc2022-10121] |
-| Universal links in / out | `OpenURLIntent`, `URLRepresentableEntity` / `URLRepresentableEnum` | only for entities that genuinely have a URL; **declare on the concrete type, not through a `typealias`** | [Apple: app-intent-types]; typealias limit [measured] |
+| Universal links in / out | `OpenURLIntent`, `URLRepresentableEntity` / `URLRepresentableEnum` | only for entities that genuinely have a URL; **declare on the concrete type, not through a `typealias`** | [Apple: app-intent-types] |
 | Side-button conversational assistant (Japan) | `.assistant` schema domain | region- and category-specific; iOS only | [Apple: app-schema-domains] |
 
 ## Action semantics the system already knows
@@ -30,7 +30,7 @@ Conforming to one of these tells the system *what kind of action* it is, which i
 | Protocol | Meaning | Note |
 |---|---|---|
 | `OpenIntent` | open the associated entity | prerequisite for Spotlight results and Visual Intelligence results; `var target: Target where Target: AppEntity`, use `.foreground(.immediate)` |
-| `DeleteIntent` (`: SystemIntent`) | delete entities | takes an **array**; a single-entity delete cannot conform — make a separate bulk intent |
+| `DeleteIntent` (`: SystemIntent`) | delete entities | its parameter is an **array** (`var entities: [TodoAppEntity]`), so one intent deletes one item or several. From 27.3 it can declare `target` instead, as a `Set` or an `EntityCollection` [Apple] |
 | `SetValueIntent` | set a value absolutely | what `ControlWidgetToggle` requires |
 | `ShowInAppSearchResultsIntent` | take the person to search results, with `StringSearchScope` | pairs with the `.system.searchInApp` schema |
 | `AudioPlaybackIntent` / `AudioStartingIntent` / `AudioRecordingIntent` | this action changes audio state | the system avoids interrupting with dialogue |
@@ -53,7 +53,8 @@ All of them are `SystemIntent` refinements — conform directly, no schema macro
 | `FileEntity` | the entity *is* a document or file | before hand-rolling a path-carrying entity |
 | `IndexedEntity` | should be findable in Spotlight | index incrementally on mutation |
 | `SyncableEntity` | the same object across a person's devices | free if `id` is already stable |
-| `OwnershipProvidingEntity` | shared / owned content where the system should know who owns it | not exercised here |
+| `OwnershipProvidingEntity` | shared or public content | the system adds that context when it asks to confirm a destructive or sensitive action [Apple] |
+| `SnippetRepresentableEntity` | the item should have its own card in Siri (27.3+); App Store builds show it for schema entities | `app-intents-ui-and-feedback`, snippets |
 | `@UnionValue` enum | one value that may be several entity types | required for a multi-type value query |
 
 Details in `app-intents-entities-and-search`.
@@ -70,12 +71,14 @@ A shortcut for the first pass. One row is usually enough to start.
 | Document / notes editor | `FileEntity` / document entity + `OpenIntent` | Spotlight index, then a Shortcuts-tier domain |
 | Utility with one switch | control (`SetValueIntent`) | `UniqueAppEntity` for its settings |
 | Content library / catalogue | Spotlight index + `OpenIntent` | `EntityPropertyQuery` for "Find X where…" |
-| Communication | the `.messages` / `.mail` domain — **all-or-nothing** | onscreen entities |
+| Communication | the `.messages` / `.mail` domain — adopt a whole use-case group (`app-intents-entities-and-search`) | onscreen entities |
 
 ## When a surface is not in this file
 
 Search before concluding it does not exist: `DocumentationSearch` on `AppIntents` for the noun ("focus", "camera", "undo", "ownership"), then the WWDC session index. The framework grows every cycle and the additions are usually *new conformances on the intents you already have*, which is the cheapest kind of reach there is.
 
-Add what you find here with an evidence label, and if you could not run it, say `[inferred]` and do not design around the timing or the UI it produces.
+Add what you find here with its Apple source.
 
-For a todo app, there is no matching context in the Xcode 27 beta 6 public SDK [Apple SDK: `AppEntityContext`, `AudioContext`]. `RelevantEntities.shared.updateEntities(_:for:)` needs an `AppEntityContext`; the exposed factory is `.audio(_:)`, with `.nowPlaying` as the available `AudioContext` value. Do not copy a `.workout(activityType:)` example without finding its declaration in the target SDK. There is **no general context**, so a list/todo/document entity has nothing correct to donate under. If contextual suggestion matters, look at `RelevantIntent` / `RelevantIntentManager` (widget-configuration based) instead — a different axis. Recheck when Apple adds domain contexts.
+### Suggesting content for a context
+
+`RelevantEntities.shared.updateEntities(_:for:)` donates media for a context: `.audio(.nowPlaying)`, or a workout, with `.audio(.workout)`, `.audio(.workout(activityType:))` or `.audio(.workout(intensityLevel:))` from the HealthKit overlay [Apple: RelevantEntities, AudioContext]. Each call replaces the previous set. For other kinds of content, `RelevantIntentManager` suggests widgets in the Apple Watch Smart Stack by time, location or other conditions [Apple: Donating your app's data and actions to the system].

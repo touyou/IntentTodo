@@ -81,7 +81,7 @@ Layered / Clean Architecture との対応表・砂時計図・置き場の判定
 - **SwiftData を書き換えるなら `allowedExecutionTargets = [.main]`**（`IntentExecutionTargetsTests` が検出）
 - **Intent が変えられるパラメータは全部 `parameterSummary` に載せる**（載せないと Shortcuts から設定できない）
 - 破壊的 / 不可逆なら `UndoableIntent` + `TodoUndoRegistrar`
-- 内部用なら `isDiscoverable = false`。`requestConfirmation` / `requestChoice` を含むなら UI から呼ばない
+- 内部用なら `isDiscoverable = false`。確認は Siri / Shortcuts なら Intent の `requestConfirmation`、アプリ内なら `.confirmationDialog` + 確認なし版
 - **1 アクション 1 Intent**。分けてよいのは振る舞いが違うときだけ（呼出元の都合では分けない）
 
 **AppEntity**
@@ -95,11 +95,10 @@ Layered / Clean Architecture との対応表・砂時計図・置き場の判定
 
 **App Shortcuts**
 
-- **`AppShortcutsProvider` はアプリターゲット直下**（パッケージに置くと `autoShortcuts: 0` で無言に壊れる）
 - String 型パラメータはフレーズに埋め込まない（`AppEntity` / `AppEnum` のみ）
 - `shortTitle` と `systemImageName` を設定。パラメータ無しのフレーズも 1 つ残す
-- `AppShortcutsProvider` は 1 つだけ。パラメータ入りフレーズには `updateAppShortcutParameters()` の配線が必要
-- 登録済み Intent の `@Parameter` に system value 型（`PlaceDescriptor` 等）を置かない（SDK バグ / FB24548956。外す条件は insights/03 の `ValueRepresentation` 節）
+- `AppShortcutsProvider` はアプリに 1 つ（このリポジトリではアプリターゲットの `TodoAppShortcuts.swift`）、App Shortcut は 10 個まで。パラメータ入りフレーズには `updateAppShortcutParameters()` の配線が必要
+- 場所・リンク・写真などの `@Parameter` は system value 型（`PlaceDescriptor` 等）で受ける。フレーズには入れられないので、値は Siri が続けて聞く
 
 **確認の手段**
 

@@ -25,6 +25,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import sys
 from dataclasses import dataclass, field
 
@@ -106,6 +107,33 @@ class Bundle:
                 out.append(name)
         return sorted(out)
 
+    def hidden_parameters(self) -> list[tuple[str, list[str]]]:
+        """(action, parameters its parameterSummary never mentions).
+
+        The summary nests conditional branches, so every string value inside it counts, as an
+        exact name or as `${name}` in a format string. An action without a summary is skipped:
+        the allowlist only exists once one is written.
+        """
+        def mentioned(node) -> set[str]:
+            if isinstance(node, str):
+                return {node, *re.findall(r"\$\{([^}]+)\}", node)}
+            children = node.values() if isinstance(node, dict) else node if isinstance(node, list) else ()
+            return set().union(*map(mentioned, children))
+
+        out = []
+        for name, a in sorted(self.actions().items()):
+            summary = (a.get("actionConfiguration") or {}).get("actionSummary")
+            if not summary:
+                continue
+            shown = mentioned(summary)
+            hidden = [
+                p["name"] for p in (a.get("parameters") or [])
+                if isinstance(p.get("name"), str) and p["name"] not in shown
+            ]
+            if hidden:
+                out.append((name, hidden))
+        return out
+
     def entity_rows(self) -> list[dict]:
         rows = []
         for name, e in sorted(self.entities().items()):
@@ -115,7 +143,7 @@ class Bundle:
             rows.append({
                 "name": name,
                 "properties": len(e.get("properties") or []),
-                "property_names": [p.get("identifier") for p in (e.get("properties") or [])],
+                "property_names": [p.get("identifier") or "?" for p in (e.get("properties") or [])],
                 "transient": bool(e.get("transient")),
                 "query": e.get("defaultQueryIdentifier"),
                 "system_protocols": protos,
@@ -221,8 +249,8 @@ def run_checks(bundles: list[Bundle]) -> list[Check]:
         checks.append(Check(
             "warn", top_apps[0].label,
             "no App Shortcuts anywhere in this build (autoShortcuts: 0 in every bundle).",
-            "Fine if the app intentionally has none. If you did write an AppShortcutsProvider, it is not "
-            "reaching the app's unified metadata — see the note below about package placement.",
+            "Fine if the app intentionally has none. If you wrote an AppShortcutsProvider, check that "
+            "the app target contains it or links the package that does.",
         ))
 
     for b in top_apps:
@@ -232,10 +260,8 @@ def run_checks(bundles: list[Bundle]) -> list[Check]:
                 "error", b.label,
                 f"autoShortcuts: 0 here, but {pkg_shortcuts[0].label} has "
                 f"{len(pkg_shortcuts[0].auto_shortcuts())}.",
-                "`autoShortcuts` is the one key that is NOT aggregated from packages into the app bundle "
-                "(actions/entities/queries are). An AppShortcutsProvider inside a package registers "
-                "nothing: no Siri phrase, no Shortcuts gallery entry, no Spotlight action — with a green "
-                "build. Move the provider into the app target and `import` the intents.",
+                "The app is not picking up the package's App Shortcuts. Check that the app target links "
+                "the package; if they stay out, put the provider in the app target and `import` the intents.",
             ))
         elif n > APPLE_SHORTCUT_LIMIT:
             checks.append(Check(
@@ -259,9 +285,8 @@ def run_checks(bundles: list[Bundle]) -> list[Check]:
                     "error", b.label,
                     f"App Shortcut references unknown action '{ident}'.",
                     "The intent did not make it into this bundle's metadata — check target membership "
-                    "and how the package is linked. A statically linked package merges with no "
-                    "AppIntentsPackage declaration; includedPackages only matters across a dynamic "
-                    "boundary.",
+                    "and how the package is linked. For a framework, "
+                    "add its AppIntentsPackage to the app's includedPackages.",
                 ))
         if not (b.is_app or b.is_appex):
             continue
@@ -301,8 +326,8 @@ def run_checks(bundles: list[Bundle]) -> list[Check]:
                 f"{', '.join(missing[:6])}{'…' if len(missing) > 6 else ''}",
                 "Expected when a platform #if excludes them (e.g. a watchOS-unavailable schema); "
                 "otherwise the target is not picking up the package's metadata — check target membership "
-                "and how the package is linked. A statically linked package merges with no "
-                "AppIntentsPackage declaration; includedPackages only matters across a dynamic boundary.",
+                "and how the package is linked. For a framework, add its "
+                "AppIntentsPackage to the app's includedPackages.",
             ))
 
         # Entity / enum schemas, unlike actions, can be *silently dropped* while the type
@@ -328,7 +353,7 @@ def run_checks(bundles: list[Bundle]) -> list[Check]:
                 "when the same type is declared twice behind a `#if` (schema variant + plain fallback for "
                 "a platform where the schema is unavailable) and both shapes reach one merge, e.g. an iOS "
                 "app that embeds a watchOS app. Give the fallback a distinct type name (plus a typealias) "
-                "so the type names no longer collide. Reported to Apple as FB24570185.",
+                "so the type names no longer collide.",
             ))
 
     # The same finding usually repeats across build configurations; report it once.
@@ -398,6 +423,11 @@ def print_report(bundles: list[Bundle], checks: list[Check], verbose: bool) -> N
             names = ", ".join(row["property_names"][:6])
             more = "…" if len(row["property_names"]) > 6 else ""
             print(f"     {row['name']}: {row['properties']} props ({names}{more}){suffix}")
+        hidden = b.hidden_parameters()
+        if hidden:
+            print("   parameters missing from parameterSummary (not editable in Shortcuts):")
+            for name, params in hidden:
+                print(f"     {name}: {', '.join(params)}")
         if b.auto_shortcuts():
             print("   app shortcuts:")
             for s in b.auto_shortcuts():
@@ -468,6 +498,7 @@ def main(argv: list[str]) -> int:
                         {"kind": k, "type": n, "schema": s} for k, n, s in b.schemas()
                     ],
                     "not_discoverable": b.not_discoverable(),
+                    "hidden_parameters": dict(b.hidden_parameters()),
                     "modules": b.modules(),
                 }
                 for b in bundles

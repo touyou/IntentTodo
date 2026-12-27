@@ -246,25 +246,26 @@ Apple は `AppShortcutsProvider.appShortcuts` の登録数を **10 件** に制�
 
 ### パッケージ内での定義
 
-Intent / AppEntity / EntityQuery / AppEnum は Swift Package 内に置ける。
+Intent / AppEntity / EntityQuery / AppEnum は Swift Package 内に置ける。共有のしかたはリンクの形で決まる。
 
-**本プロジェクトは `AppIntentsPackage` を宣言しない。** パッケージは全部静的リンクなので、宣言が
-無くても抽出結果は利用側の `extract.actionsdata` にマージされる（下表）。宣言が足すのは
-`extract.packagedata` という**マングル名での実行時参照**だけで、これが App Store / TestFlight 配布時に
-**バンドルごと App Intents が読み込まれない**症状の原因だった。
+| Intent の置き場 | すること |
+|---|---|
+| アプリターゲット | 何もしない |
+| 静的リンクの Swift Package（このリポジトリの 7 パッケージ全部） | 使うターゲットにリンクするだけ。Xcode が抽出結果をまとめる |
+| framework / 動的ライブラリ | 中で `AppIntentsPackage` を宣言し、使うアプリと拡張がそれぞれ `includedPackages` に並べる |
 
-Apple 公式手順（wwdc2025-244 23:29–24:00 "You must register each target as an App Intents Package to
-ensure proper indexing and validation."）は**動的リンクを前提にした話**として読む。同セッション
-24:00 の但し書きが条件を明示している:
+Apple の説明も同じ分け方をしている:
 
 > "You should use App Intents Package when referencing code not compiled into a static library."
+> （wwdc2025-244 `24:00`）
 
+このリポジトリに宣言が無いのは、全パッケージが静的リンクで出番が無いから。どれかを動的プロダクトに変えるときに足す。
 経緯: [docs/devlog/2026-09-15-appintentspackage-breaks-distribution.md](../devlog/2026-09-15-appintentspackage-breaks-distribution.md)
 
-#### メタデータが集約される条件は「リンクの形」で、`AppIntentsPackage` の有無ではない
+#### 静的リンクなら宣言なしでまとまることの実測
 
-メタデータ抽出はターゲットごとに走り、**静的リンクした依存先の抽出結果は宣言ゼロで利用側の
-`extract.actionsdata` にマージされる**。SDK 27 / tools `27A266a` のビルド生成物の実測:
+メタデータ抽出はターゲットごとに走り、静的リンクした依存先の抽出結果は利用側の `extract.actionsdata` に
+マージされる。SDK 27 / tools `27A266a` のビルド生成物の実測:
 
 | バンドル | `AppIntentsPackage` 宣言 | `extract.packagedata` | `actions` / `entities` / `queries` |
 |---|---|---|---|
@@ -279,16 +280,11 @@ ensure proper indexing and validation."）は**動的リンクを前提にした
 **マングル名**（`14TodoAppIntents0aC7PackageV` = `TodoAppIntents.TodoIntentsPackage`）。
 
 - Xcode の SPM は既定で静的リンクで、`IntentTodo.app` に `Frameworks/` は無い（7 パッケージ全部が静的）
-- 公式の言い方も条件付きになっている:
-  > "You should use App Intents Package when referencing code not compiled into a static library."
-  > （wwdc2025-244 `24:00`）
+- 動的リンク（framework / dynamic library）を跨いだ先を名指しするのが `includes` の役割で、
+  静的リンクならリンカが object を取り込む時点でマージが済んでいる
 
-  動的リンク（framework / dynamic library）を跨いだ先を名指しするのが `includes` の役割で、
-  静的リンクならリンカが object を取り込む時点でマージが済んでいる。
-
-**「メタデータに型が出てこない」を `includedPackages` の足し引きで直そうとしない。** 見るのは
-ターゲットメンバシップとリンク形態のほう。4 ターゲットの宣言は Apple のデモどおりで害が無く、
-どれかのパッケージを動的プロダクトに変えた瞬間に効き始めるので残している。
+型がメタデータに出てこないときは、静的リンクならターゲットメンバシップとリンクを、framework なら
+`includedPackages` を見る。
 
 経緯: [docs/devlog/03-app-intents-core.md](../devlog/03-app-intents-core.md) /
 [docs/devlog/2026-09-11-appintents-build-metadata.md](../devlog/2026-09-11-appintents-build-metadata.md)
@@ -344,39 +340,22 @@ struct name of the original entity declaration"）。ビルド時抽出なので
 
 経緯: [docs/devlog/2026-09-11-appintents-build-metadata.md](../devlog/2026-09-11-appintents-build-metadata.md)
 
-### ⚠️ `AppShortcutsProvider` は SPM パッケージに置いてはいけない（アプリターゲット必須）
+### `AppShortcutsProvider` の置き場
 
-**`AppShortcutsProvider` を Swift Package 内に置くと、App Shortcuts はアプリに登録されない。** メインアプリターゲット直下（本プロジェクトでは `IntentTodo/IntentTodo/TodoAppShortcuts.swift`）に置くこと。
+Apple は、アプリ・アプリ拡張・Swift Package・ライブラリのどれにでも置けて、使う Intent と同じ場所で定義するよう
+案内している（[App Shortcuts](https://developer.apple.com/documentation/appintents/app-shortcuts)）。1 つのアプリに 1 つ。
 
-**症状**: Siri / Shortcuts アプリ / Spotlight に App Shortcut が一切出てこない（ビルド・実行はエラー無しで成功するため気付きにくい）。
+このリポジトリではアプリターゲットの `IntentTodo/TodoAppShortcuts.swift` に置き、Intent 本体はパッケージの `public` な型を
+`import TodoAppIntents` で参照している。フレーズがアプリの統合メタデータに入ったかは `autoShortcuts` の件数で分かる:
 
-**根拠**: App Intents の実体はビルド時に生成される `Metadata.appintents` バンドル。DerivedData の `.appintents/extract.actionsdata`（JSON）を比較すると:
-
-| キー | パッケージ `TodoAppIntents.appintents` | アプリ `IntentTodo.app/Metadata.appintents` |
-|------|--------------------------------------|--------------------------------------------|
-| `actions`（Intent） | 20 | 20 ✅ 集約される |
-| `entities` | 3 | 3 ✅ 集約される |
-| `queries` | 3 | 3 ✅ 集約される |
-| **`autoShortcuts`（AppShortcut）** | **8** | **0 ❌ 集約されない** |
-
-`actions` / `entities` / `queries` は依存パッケージからアプリの統合メタデータへ集約されるが、**`autoShortcuts`（`AppShortcutsProvider.appShortcuts`）だけは集約されない**。システムが実際に読むのはアプリバンドル内の統合 `Metadata.appintents` 一つなので、そこで `autoShortcuts: 0` だと App Shortcut は存在しないのと同じ。
-
-`AppShortcutsProvider` をアプリターゲットへ移すと、同じ検証で `IntentTodo.app` 側の `autoShortcuts` が **0 → 8** になることを確認した。Intent 本体はパッケージ (`public`) のままでよく、`AppShortcutsProvider` から `import TodoAppIntents` で参照する。
-
-**検証手順（再確認したいとき）**:
 ```bash
-# アプリバンドルの統合メタデータで AppShortcut 件数を見る
-python3 -c "import json; d=json.load(open('<DerivedData>/.../IntentTodo.app/Metadata.appintents/extract.actionsdata')); print('autoShortcuts:', len(d['autoShortcuts']))"
+python3 skills/app-intents-testing/scripts/inspect_appintents_metadata.py --find IntentTodo
 ```
-`XcodeRefreshCodeIssuesInFile` や通常ビルドの成否では**一切露見しない**（メタデータ抽出は成功扱いのまま件数だけ 0 になる）タイプの問題。App Shortcuts を触ったら統合メタデータの件数を直接見るのが唯一確実。
 
-> **一次ソース未確認**: Apple 公式 API リファレンスで「アプリあたり 1 つまで」と明文化されている記述は 2026-04-15 時点で確認できていない。`AppIntentsPackage` / `includedPackages` のドキュメントには duplicate registration に関する注意書きが見つからないため、実機観測ベースの知見として扱う。
+ビルドの成否には出ないので、App Shortcuts を触ったときや置き場を変えるときは、件数（今は 8）が合うかを見る。
 
-> 本制約は上記「パッケージ内での定義」節の `AppIntentsPackage` 重複宣言問題とは**独立**。アプリ/Extension ターゲットに `includedPackages` 付き `AppIntentsPackage` を追加した状態でも `AppShortcutsProvider` がパッケージ内にある限り `autoShortcuts` は 0 のままで、パッケージ→アプリターゲットへ移動した時点でのみ 0→8 に変化する。
-
-経緯: [docs/devlog/03-app-intents-core.md](../devlog/03-app-intents-core.md)
-
-**注意**: アプリ内に `AppShortcutsProvider` が複数存在するとビルドエラーになる。
+経緯: [docs/devlog/03-app-intents-core.md](../devlog/03-app-intents-core.md) /
+[docs/devlog/2026-08-11-constraint-recheck.md](../devlog/2026-08-11-constraint-recheck.md)
 
 ### フレーズのパラメータ型制限
 
@@ -627,7 +606,8 @@ public static var title: LocalizedStringResource {
 **メタデータと catalog の突き合わせをスクリプトでやる**:
 
 ```
-python3 skills/app-intents-localization/scripts/check_intent_copy_localization.py
+python3 skills/app-intents-localization/scripts/check_intent_copy_localization.py \
+    --config scripts/intent-copy-targets.json
 ```
 
 Intent コピーを持つ 4 ターゲット（アプリ / watch アプリ / LiveActivity / Widget）を一度に見る。
@@ -1372,19 +1352,14 @@ Spotlight のセマンティックインデックスのキーへ宣言的にマ�
     `name: .displayName(name)`, `handle: nil`。
   - export closure は `async throws`。値が無い todo は `throw` してその表現を出さない（空値を返さない）。
   - これが計画 doc の「ValueRepresentation(→IntentPerson)」を兼ねる。`IntentPerson` 自体も `Transferable`。
-  - **`ValueRepresentation` も entity の `@Property` も SSU バグを踏まない**。踏むのは system value 型を
-    **App Shortcut に登録した Intent の `@Parameter`** に置いたときだけ（`PlaceDescriptor` / `LinkMetadata` /
-    `AudioSearch` / `PHAsset` の 4 型で実測）。SSU アセットが丸ごと出なくなり、ローカルは
-    `BUILD SUCCEEDED` のまま。`TodoAppEntity.location` は `PlaceDescriptor?` で持つ（出荷メタデータには
-    `GeoToolbox.PlaceDescriptorEntity` が入るが SSU は通る）。`AddTodoIntent.location` だけ `String` 退避。
-    ルールは [AGENTS.md](../../AGENTS.md#触る前に知っておくルール) の 8 番、
-    実測値は [devlog 2026-08-28](../devlog/2026-08-28-ssu-system-value-type-bug.md) /
-    [2026-08-29](../devlog/2026-08-29-entity-placedescriptor-restore.md)。Apple 報告済み（FB24548956 / #57）。
-  - **Xcode 27.2 の toolchain では直った**（SSU 変数名が `GeoToolbox_PlaceDescriptorEntity` になり
-    ドットが消えた。別 Intent の probe で確認）。ビルド時のバグなので、効くのは**配布ビルドの Xcode**。
-    `AddTodoIntent.location` を戻すのは、Xcode Cloud が 27.2 以上でビルドし、TestFlight で発話が通ってから
-    （Xcode Cloud の版は #57 で追う）
-    （[devlog 2026-11-01](../devlog/2026-11-01-xcode27.2-release-recheck.md)）
+  - **場所は intent の `@Parameter` でも `PlaceDescriptor` で受けるのが公式の形**。`TodoAppEntity.location` は
+    `PlaceDescriptor?` で持っている。`AddTodoIntent.location` と `UpdateTodoIntent.locationName` だけ `String` なのは、
+    App Shortcut に登録した Intent の system value 型でビルドが音声用のアセットを落とす不具合（FB24548956）を
+    避けていた名残。不具合は Xcode 27.2 で直っていて、戻す作業は #57。公開済みのパラメータの型が変わるので、
+    保存済みショートカットの扱い（[AGENTS.md](../../AGENTS.md#触る前に知っておくルール) の 7 番）を決めてから戻す。
+    経緯: [2026-08-28](../devlog/2026-08-28-ssu-system-value-type-bug.md) /
+    [2026-08-29](../devlog/2026-08-29-entity-placedescriptor-restore.md) /
+    [2026-11-01](../devlog/2026-11-01-xcode27.2-release-recheck.md)
 
 ### `IntentParameter.valueState`（部分更新、#344 / #45）
 

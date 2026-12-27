@@ -20,9 +20,9 @@ Choosing between them:
 
 - `@Property` when the value is already in the snapshot you built the entity from.
 - `@ComputedProperty` when it is a pure function of that snapshot. It still reaches Shortcuts filters, which makes "is overdue" filterable without storing a redundant column.
-- `@DeferredProperty` when getting the value needs a fetch. It is also the right home for a value that is **unsafe to read from the original model object** — a `@DeferredProperty` re-fetches by `id`, so it survives the model row being deleted, where a stored property populated in `init(from:)` would have trapped while reading it.
+- `@DeferredProperty` when getting the value needs a fetch. It re-fetches by `id`, so the value is current when it is read.
 
-## Two traps
+## Two details
 
 **Entities cannot use `@Dependency`** (`app-intents-execution-and-processes`). A deferred getter reads an ambient `@MainActor` store that every process registers:
 
@@ -36,7 +36,7 @@ public enum TodoEntityStore {
 }
 ```
 
-Registering the `@Dependency` service but *not* this store gives you a working intent with an empty snippet — register both, in every process.
+Registering the `@Dependency` service but *not* this store is easy to overlook: register both, in every process.
 
 **Property macros generate non-`Hashable` `EntityProperty` backing**, which breaks synthesised `Hashable` / `Equatable`. Implement them explicitly:
 

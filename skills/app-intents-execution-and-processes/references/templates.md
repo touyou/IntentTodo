@@ -48,7 +48,9 @@ struct MyApp: App {
         #endif
 
         // Parameterised App Shortcut phrases do nothing until this has run once.
-        AppShortcutParameterUpdater.registerAndPrime()
+        AppShortcutParameterUpdater.registerAndPrime {
+            MyAppShortcuts.updateAppShortcutParameters()
+        }
     }
 
     var body: some Scene {
@@ -59,6 +61,22 @@ struct MyApp: App {
 ```
 
 Everything in `init()` is synchronous on purpose. Wrapping registration in `Task { @MainActor in … }` lets `perform()` start first and resolution fail intermittently.
+
+The service tells the system when the entities behind a phrase change. If the service and the provider are in one module, call `MyAppShortcuts.updateAppShortcutParameters()` directly; otherwise this small type connects them:
+
+```swift
+// In the shared module. A service there cannot name the app's provider, so the app hands it in.
+@MainActor
+public enum AppShortcutParameterUpdater {
+    private static var update: (() -> Void)?
+    public static func registerAndPrime(_ update: @escaping () -> Void) {
+        Self.update = update
+        update()
+    }
+    /// Does nothing in a process that registered no provider, such as the widget extension.
+    public static func notifyEntitiesChanged() { update?() }
+}
+```
 
 ## Widget bundle entry point
 
@@ -87,29 +105,10 @@ struct MyWidgetBundle: WidgetBundle {
 
 Registered here for read-only intents, entity resolution during timeline rendering, and snippet bodies — writing intents are pinned to `[.main]` and never run in this process.
 
-## `AppIntentsPackage` set
+## `AppShortcutsProvider` — next to its intents, one per app
 
 ```swift
-// In the package that owns the intents
-public struct TodoIntentsPackage: AppIntentsPackage {
-    public init() {}
-}
-```
-
-```swift
-// One per consuming target: app, widget extension, Live Activity extension, watch app
-import AppIntents
-import TodoAppIntents
-
-struct MyAppIntentsPackage: AppIntentsPackage {
-    static var includedPackages: [any AppIntentsPackage.Type] { [TodoIntentsPackage.self] }
-}
-```
-
-## `AppShortcutsProvider` — app target only
-
-```swift
-// MyApp/MyAppShortcuts.swift  ← NOT in a package: autoShortcuts is not aggregated
+// MyAppShortcuts.swift, in the app, or `public` in the package that holds these intents
 import AppIntents
 import TodoAppIntents
 
@@ -141,7 +140,7 @@ struct MyAppShortcuts: AppShortcutsProvider {
 public enum SharedModelContainer {
     public static let appGroupIdentifier = "group.com.example.MyApp"
 
-    /// The app passes a migration plan; extensions must not (only one process may migrate).
+    /// The app passes a migration plan; extensions open the store without one.
     public static func createContainer(
         migrationPlan: (any SchemaMigrationPlan.Type)? = nil
     ) throws -> ModelContainer {

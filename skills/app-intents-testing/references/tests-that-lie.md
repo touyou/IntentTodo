@@ -1,10 +1,10 @@
 # Tests that lie
 
-Seven shapes that pass while the feature is broken. The first six have each hidden a real failure here for a long time.
+Seven shapes that pass while the feature is broken.
 
 ## 1. The conditional assertion
 
-**Never write one.**
+Assert that the element is there, then act on it.
 
 ```swift
 // ❌ green when the element never appears
@@ -19,9 +19,9 @@ deleteButton.tap()
 XCTAssertFalse(row.exists)
 ```
 
-This shape conceals exactly the failures intent tests cannot see: a confirmation-based intent failing silently from `Button(intent:)` (`app-intents-ui-and-feedback`) leaves the element absent, the branch unentered, and the suite green. `audit_intents.py` flags it (`conditional-assert`).
+When the element is absent, the branch is not entered and the suite stays green. `audit_intents.py` flags it (`conditional-assert`).
 
-The related lesson: an intent that works through Siri and AppIntentsTesting can still be broken from the UI, because **the caller changes the behaviour**. UI tests are not redundant with intent tests.
+UI tests complement intent tests: they cover the app's own buttons.
 
 ## 2. Waiting a fixed number of seconds
 
@@ -64,7 +64,7 @@ Make any outbound request **fail the test**, even when the app would recover. Th
 
 ## And when the measurement itself lies
 
-Two false negatives worth remembering, both from reading the wrong thing:
+Two readings that mislead:
 
 - **File `mtime` is not the last write.** A memory-mapped log can have a months-old `mtime` and current contents. Read the contents' timestamps.
 - **A derived record may not exist yet.** Some system streams are generated on a schedule — minutes, not seconds. `+0` right after the action can mean "not yet", not "never". Give a positive control the same patience you give the experiment, or the control produces the false negative too.

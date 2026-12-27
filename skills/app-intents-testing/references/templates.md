@@ -102,8 +102,7 @@ Each annotated screen uses a different annotation form (`List` selection type, s
 ## Enforcing the execution-target rule
 
 ```swift
-/// Mutating intents must pin the process, or a widget extension can become a second
-/// writer to the shared store when the app is not running. No linter knows this rule.
+/// Mutating intents run in the app, so the shared store has one writer.
 func testMutatingIntentsPinExecutionTarget() {
     let mutating: [any AppIntent.Type] = [
         AddTodoIntent.self, ToggleTodoCompletionIntent.self, DeleteTodoImmediatelyIntent.self,
@@ -115,7 +114,7 @@ func testMutatingIntentsPinExecutionTarget() {
 }
 ```
 
-## UI test that catches what intent tests cannot
+## UI test for the app's own buttons
 
 ```swift
 final class DeleteFlowUITests: XCTestCase {
@@ -132,8 +131,7 @@ final class DeleteFlowUITests: XCTestCase {
     }
     var app: XCUIApplication!
 
-    /// An interactive intent invoked from Button(intent:) fails with NO error UI.
-    /// AppIntentsTesting cannot see this; only an unconditional UI assertion can.
+    /// Covers the app's own button and confirmation, which AppIntentsTesting does not run.
     func testDeleteFromRowActuallyDeletes() throws {
         let row = app.cells.firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))         // assert, never `if`
