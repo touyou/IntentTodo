@@ -16,10 +16,22 @@ private struct AgeRangeRequest: ViewModifier {
 
     func body(content: Content) -> some View {
         content.task {
-            guard let features = try? await AgeRangeService.shared.requiredRegulatoryFeatures,
+            guard !isDisabledForTesting,
+                  let features = try? await AgeRangeService.shared.requiredRegulatoryFeatures,
                   features.contains(.declaredAgeRangeRequired) else { return }
             _ = try? await requestAgeRange(ageGates: 18)
         }
+    }
+
+    /// A simulator with no Apple Account reports the request as required on every launch, and
+    /// the failing system sheet swallows taps for about a second.
+    private var isDisabledForTesting: Bool {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        return arguments.contains("-uitest-ephemeral-store") || arguments.contains("-reviewPromptDisabled")
+        #else
+        return false
+        #endif
     }
 }
 #endif
