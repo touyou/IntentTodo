@@ -242,6 +242,57 @@ struct TodoFilingTests {
         #expect(item.section == nil)
     }
 
+    /// The model is shared with the next save, so what a rejected call leaves on it is written.
+    @Test("存在しない list を渡した更新は、todo を何も変えない")
+    func rejectedUpdateLeavesTodoUntouched() throws {
+        let work = Domain.Category(name: "Work")
+        let today = makeSection(name: "Today", in: work)
+        let (service, repo) = makeService(categories: [work], sections: [today])
+        let entity = try service.create(
+            title: "write the deck",
+            todoDescription: nil,
+            dueDate: nil,
+            isFavorite: false,
+            sectionId: today.id.uuidString
+        )
+
+        #expect(throws: IntentError.self) {
+            _ = try service.update(
+                todoId: entity.id,
+                title: .set("renamed"),
+                isCompleted: .set(true),
+                listId: .set(UUID().uuidString),
+                sectionId: .set(nil)
+            )
+        }
+
+        let item = try stored(in: repo)
+        #expect(item.title == "write the deck")
+        #expect(!item.isCompleted)
+        #expect(item.section?.id == today.id)
+        #expect(item.category?.id == work.id)
+    }
+
+    @Test("section だけを nil にすると、list は残る")
+    func clearingSectionKeepsList() throws {
+        let work = Domain.Category(name: "Work")
+        let today = makeSection(name: "Today", in: work)
+        let (service, repo) = makeService(categories: [work], sections: [today])
+        let entity = try service.create(
+            title: "write the deck",
+            todoDescription: nil,
+            dueDate: nil,
+            isFavorite: false,
+            sectionId: today.id.uuidString
+        )
+
+        _ = try service.update(todoId: entity.id, sectionId: .set(nil))
+
+        let item = try stored(in: repo)
+        #expect(item.section == nil)
+        #expect(item.category?.id == work.id)
+    }
+
     // MARK: - createSection
 
     @Test("createSection が list 配下に作り、sortIndex を詰める")

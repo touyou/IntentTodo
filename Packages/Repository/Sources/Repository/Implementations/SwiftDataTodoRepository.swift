@@ -12,6 +12,9 @@ public final class SwiftDataTodoRepository: TodoRepositoryProtocol {
 
     private let modelContext: ModelContext
 
+    /// Replaced in tests, because SwiftData offers no way to make a save fail on demand.
+    var writeChanges: (ModelContext) throws -> Void = { try $0.save() }
+
     // MARK: - Initialization
 
     /// Creates a new SwiftData repository with the given model context.
@@ -20,22 +23,39 @@ public final class SwiftDataTodoRepository: TodoRepositoryProtocol {
         self.modelContext = modelContext
     }
 
+    // MARK: - Save
+
+    /// Saves, or drops the change that could not be saved.
+    ///
+    /// A failed save leaves its changes pending, so the next save — autosave included — would
+    /// write something the person was told had failed. `rollback()` discards everything
+    /// pending in the context, which is only this write: callers mutate and save in one
+    /// synchronous main-actor call.
+    private func save() throws {
+        do {
+            try writeChanges(modelContext)
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
+    }
+
     // MARK: - Create
 
     public func create(_ todo: TodoItem) throws {
         modelContext.insert(todo)
-        try modelContext.save()
+        try save()
     }
 
     public func createSection(_ section: TodoSection, in category: Domain.Category) throws {
         modelContext.insert(section)
         section.category = category
-        try modelContext.save()
+        try save()
     }
 
     public func create(_ category: Domain.Category) throws {
         modelContext.insert(category)
-        try modelContext.save()
+        try save()
     }
 
     // MARK: - Read
@@ -119,14 +139,14 @@ public final class SwiftDataTodoRepository: TodoRepositoryProtocol {
         guard modelContext.model(for: todo.persistentModelID) is TodoItem else {
             throw RepositoryError.notFound(id: todo.id)
         }
-        try modelContext.save()
+        try save()
     }
 
     public func update(_ category: Domain.Category) throws {
         guard modelContext.model(for: category.persistentModelID) is Domain.Category else {
             throw RepositoryError.notFound(id: category.id)
         }
-        try modelContext.save()
+        try save()
     }
 
     // MARK: - Delete
@@ -135,17 +155,29 @@ public final class SwiftDataTodoRepository: TodoRepositoryProtocol {
         for attachment in attachments {
             modelContext.delete(attachment)
         }
-        try modelContext.save()
+        try save()
     }
 
+    // Both deletes remove the cascaded rows by hand first: rolling back a delete that
+    // cascaded traps inside SwiftData. [Apple: forums/thread/820173]
+
     public func delete(_ todo: TodoItem) throws {
+        for attachment in todo.attachments ?? [] {
+            modelContext.delete(attachment)
+        }
+        for subTask in todo.subTasks ?? [] {
+            modelContext.delete(subTask)
+        }
         modelContext.delete(todo)
-        try modelContext.save()
+        try save()
     }
 
     public func delete(_ category: Domain.Category) throws {
+        for section in category.sections ?? [] {
+            modelContext.delete(section)
+        }
         modelContext.delete(category)
-        try modelContext.save()
+        try save()
     }
 
     public func delete(by id: UUID) throws {
