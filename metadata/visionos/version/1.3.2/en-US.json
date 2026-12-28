@@ -3,5 +3,6 @@
   "keywords": "gtd,task,reminder,siri,shortcuts,checklist,planner,focus,organizer,schedule,daily,deadline",
   "marketingUrl": "https://github.com/touyou/IntentTodo",
   "promotionalText": "Say it and it's on the list. Add, complete and snooze from Siri, widgets, Control Center, the Lock Screen, Apple Watch and Spotlight — the app itself is optional.",
-  "supportUrl": "https://github.com/touyou/IntentTodo/issues"
+  "supportUrl": "https://github.com/touyou/IntentTodo/issues",
+  "whatsNew": "Thanks for using Intento. This update makes it easier to put todos where they belong.\n• Drag a todo onto a list to move it there, or onto another app to hand over its title (not while sorting manually)\n• Shortcuts and other apps can now give Intento a place from Maps, and the todo keeps its exact location"
 }
