@@ -38,15 +38,13 @@ let choice = try await requestChoice(
 - `style` is `.default` / `.destructive` / `.cancel`. `requestChoice(between:dialog:view:)` also exists.
 - Callable from a `.background` intent: it surfaces in the Siri / Shortcuts UI.
 
-## ⚠️ Both are Siri/Shortcuts-only
+## In your own UI
 
-From an in-app button, widget button or control, `requestConfirmation` and `requestChoice` fail with `LNPerformActionErrorCodeUnsupportedValueType` and **nothing visible happens** [measured 2026-08-12].
+A button in the app, a widget or a control already has the person's attention, so the question belongs there:
 
-Consequences:
-
-- Keep a **non-interactive twin** for those callers, named after the behaviour (`QuickSnoozeTodoIntent`, `DeleteTodoImmediatelyIntent`), with `isDiscoverable = false`. This is one of the three legitimate reasons to split an intent (`app-intents-centric-design`).
-- The UI does the asking itself: `.confirmationDialog` then `Button(intent: TheImmediateOne(...))` (`app-intents-ui-and-feedback`).
-- **AppIntentsTesting cannot exercise them either** — nothing can answer. Test the twin, and cover the button path with a UI test (`app-intents-testing`).
+- In the app, ask with `.confirmationDialog`, then run `Button(intent:)` with an intent that acts at once. Name it after the behaviour (`QuickSnoozeTodoIntent`, `DeleteTodoImmediatelyIntent`) and set `isDiscoverable = false` (`app-intents-ui-and-feedback`).
+- On a widget, control or Live Activity, offer actions that are fine without a question: a fixed snooze, or something people can undo.
+- In AppIntentsTesting, test the version that acts at once; cover the app's dialog with a UI test (`app-intents-testing`).
 
 ## Undo instead of confirmation
 

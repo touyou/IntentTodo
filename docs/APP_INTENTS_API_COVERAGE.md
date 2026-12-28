@@ -49,7 +49,7 @@ SDK が上がったら同じ差分の取り方で棚卸しする（手順: [devl
 | `OpensIntent` | 別 Intent を続けて開く | ⏸ | 返り値の型に現れるので、バックグラウンド実行でもアプリを開こうとする。値を返す Intent は返すだけにし、開くのはスニペットのボタン（`LaunchAppIntent`）に分けた |
 | `CustomAppIntentErrorConvertible` | 自前エラーをシステムのエラー語彙へ | ✅ | `IntentError.notFound` → `entityNotFound` |
 | `CustomLocalizedStringResourceConvertible` | エラー文言のローカライズ | ⏸ | 上記の `CustomAppIntentErrorConvertible` を採用したので不要 |
-| `AppIntentsPackage` | Intent をパッケージに置く | ⏸ 意図的不使用 | 全パッケージが静的リンクなのでマージは宣言なしで起きる。宣言が足す `extract.packagedata`（マングル名での実行時参照）が、配布ビルドで App Intents がバンドルごと読まれない原因だったため全廃した。詳細は insights/03 |
+| `AppIntentsPackage` | framework / 動的ライブラリの Intent を共有する | ⏸ 出番なし | 全パッケージが静的リンクで、宣言なしでまとまる。動的な framework に分けるときに宣言し、使う側の `includedPackages` に並べる。詳細は insights/03 |
 | `PersistentlyIdentifiable.persistentIdentifier` | 型の永続 ID を型名から切り離す | ⏸ | 既定値が素の型名で、パッケージ名やモジュール名の変更では動かない。**型名を変えるときに旧名を固定する**用途なので、まだ必要になっていない |
 | `openAppWhenRun` | 旧・アプリを開くフラグ | ⛔ | `supportedModes` へ移行済み |
 
@@ -130,8 +130,8 @@ SDK が上がったら同じ差分の取り方で棚卸しする（手順: [devl
 | `SyncableEntity` | デバイス間 ID 一貫性 | ✅ | `TodoAppEntity`（String UUID id でそのまま適合） |
 | `SyncableEntityIdentifier` | ローカル ID と安定 ID のペア | ⏸ | id が最初から安定なのでペアにする必要がない |
 | `OwnershipProvidingEntity` / `EntityOwnership` | public / shared の宣言 | ⏸ | 共有機能がない（個人利用主体）。CloudKit 共有を入れるなら候補 |
-| `IntentPerson` / `PlaceDescriptor` への `ValueRepresentation` | システム値型へ bridge | ✅ | 担当者 → `IntentPerson` / 場所 → `PlaceDescriptor`。`TodoAppEntity.location` は `PlaceDescriptor?`（`@Property` は SSU バグを踏まない、2026-08-29 実測）。退避が必要なのは **App Shortcut 登録済み Intent の `@Parameter`** だけで、`AddTodoIntent.location` は `String` のまま（FB24548956 → #57。27.2 toolchain で直ったが、戻す条件は insights 03 の `ValueRepresentation` 節）。**受け取るだけの `init(importing:)` が 27.2 SDK で追加**（`anyAppleOS 27.2`）。export も持つ本アプリには不要 |
-| `Transferable` + `ProxyRepresentation` | 共有・ドラッグ&ドロップ | ✅ | `TodoAppEntity` |
+| `IntentPerson` / `PlaceDescriptor` への `ValueRepresentation` | システム値型へ bridge | ✅ | 担当者 → `IntentPerson` / 場所 → `PlaceDescriptor`。`TodoAppEntity.location` は `PlaceDescriptor?`。`AddTodoIntent` / `UpdateTodoIntent` は `place: PlaceDescriptor?` で受ける（insights 03 の `ValueRepresentation` 節）。**受け取るだけの `init(importing:)` が 27.2 SDK で追加**（`anyAppleOS 27.2`）。export も持つ本アプリには不要 |
+| `Transferable` + `ProxyRepresentation` | 共有・ドラッグ&ドロップ | ✅ | `TodoAppEntity`。一覧の行をドラッグして他のアプリへ渡す（手動ソート中を除く） |
 | `DataRepresentation` / `FileRepresentation` | バイト列 / ファイルでの転送 | 🚫 | Todo はファイルベースのコンテンツを持たない |
 | `URLRepresentableEntity` | URL で Identity を表現 | ✅ | `TodoAppEntity` + `TodoDeepLink` |
 | `IntentFile` / `FileEntity` / `FileEntityIdentifier` | ファイルの受け渡し | 🚫 | 同上 |
@@ -171,7 +171,7 @@ SDK が上がったら同じ差分の取り方で棚卸しする（手順: [devl
 
 | API | 一言 | 状態 | このアプリでの扱い |
 |---|---|:--:|---|
-| `AppShortcutsProvider` | フレーズの宣言的登録 | ✅ | `TodoAppShortcuts`（**アプリターゲット直下必須**）。8 件 |
+| `AppShortcutsProvider` | フレーズの宣言的登録 | ✅ | `TodoAppShortcuts`（アプリターゲット）。8 件 |
 | フレーズへの `AppEntity` / `AppEnum` 埋め込み | `Complete <todo> in <app>` の形 | ✅ | 8 件中 5 件がパラメータ入り |
 | `updateAppShortcutParameters()` | 候補の再取得 | ✅ | `App.init()` + `TodoService.dataDidChange()` から |
 | `shortTitle` / `systemImageName` | iOS 17 以降必須 | ✅ | 全件 |
@@ -194,7 +194,7 @@ SDK が上がったら同じ差分の取り方で棚卸しする（手順: [devl
 | `@AppIntent(schema: .system.open)` | 「開く」の適合 | ✅ | `OpenTodoIntent` / `OpenCategoryIntent`。`OpenIntent` の形がそのまま要求を満たすのでマクロ 1 行（`#if !os(watchOS)`）。**素のプロトコル適合では `assistantDefinedSchemas` が空**で Siri 実行の宣言が付かないので、適合は上乗せではなく必須 |
 | `@AppIntent(schema: .reminders.deleteReminders)` | 削除の適合 | ✅ | `DeleteTodosIntent`（`entities: [TodoAppEntity]` が要求と一致。マクロ 1 行） |
 | `@AppIntent(schema: .reminders.createReminder)` | 作成の適合 | ✅ | `AddTodoIntent`（#138）。`todoDescription` → `note: AttributedString?` / `isFavorite` → `isFlagged: Bool?` / `dueDate: DateComponents?` / `tags: Set<String>` / `urls: [URL]` / 頻度+間隔 → `recurrence: Calendar.RecurrenceRule?` / `locationTrigger` entity。**非 optional コレクションには `default: []` が必須**（無いと値を聞かれて「やることを追加」だけで動かなくなる）。`images` は `public.image` の**サブタイプ**を `supportedTypeIdentifiers` に列挙する |
-| `@AppIntent(schema: .reminders.updateReminder)` | 更新の適合 | ✅ | `UpdateTodoIntent`（#138）。`todo` → `target` リネーム + 上と同じ型変更 + `isCompleted` 追加。アプリ固有のパラメータ（`estimatedDuration` / `assigneeName` / `locationName` / `locationTriggerEvent` / `section` / `images`）は optional のまま残せる |
+| `@AppIntent(schema: .reminders.updateReminder)` | 更新の適合 | ✅ | `UpdateTodoIntent`（#138）。`todo` → `target` リネーム + 上と同じ型変更 + `isCompleted` 追加。アプリ固有のパラメータ（`estimatedDuration` / `assigneeName` / `place` / `locationName` / `locationTriggerEvent` / `section` / `images`）は optional のまま残せる |
 | `@AppIntent(schema: .reminders.createList)` | リスト作成 | ✅ | `CreateListIntent`。要求は `name` + `type` → `ListEntity` で、`type` は唯一のケースなので `default: .standard` を付けて聞かれないようにしている。**同名を渡すと既存のリストを返す**（リストは名前でしか識別されない面が多いので、2 本目を作ると Todo が静かに分かれる） |
 | `@AppIntent(schema: .reminders.createSection)` | セクション作成 | ✅ | `CreateSectionIntent`。要求は `name` + `list` → `SectionEntity` を返す形で、初回ビルドで一致した |
 | `@AppEntity(schema: .reminders.section)` | セクション | ✅ | `TodoSectionAppEntity`（watch 用は `WatchTodoSectionAppEntity`）。`TodoSection` をモデルに足してカテゴリ配下のセクションを実装した |
@@ -218,7 +218,7 @@ Intent 側の適合は**要求がビルドでしか出ない**（ライブ診断
 | `MusicContent.appEntityIdentifiers` / `AlarmConfiguration.appEntityIdentifier` | Now Playing / AlarmKit との紐付け | 🚫 | 該当機能がない |
 | `RelevantEntities` + `AppEntityContext` | 文脈に応じた entity 寄付 | 🚫 | **todo / reminders 向けの `AppEntityContext` が存在しない**ため適合不能（RC 27A266a / 27.1 / 27.2 でもファクトリは `.audio(_:)` の 1 つだけ） |
 | `RelevantIntent` / `RelevantIntentManager` | Smart Stack への Intent 提案 | ⬜ | `WidgetConfigurationIntent` があるので donation なしで成立する経路 |
-| `IntentDonationManager.donate(_:)` / `AppIntent.donate()` | 実行履歴の寄付 | ✅ | **Intent を通らない UI 操作だけ**（フィルタ選択 → `ShowTodosIntent` / 行の選択 → `OpenTodoIntent`、`UIActionDonation`）。`perform()` 内では donate しない（#53）。`Button(intent:)` の実行はシステムが既に donation として記録する |
+| `IntentDonationManager.donate(_:)` / `AppIntent.donate()` | 実行履歴の寄付 | ✅ | **Intent を通らない UI 操作だけ**（フィルタ選択 → `ShowTodosIntent` / 行の選択 → `OpenTodoIntent` / リストへのドロップ → `UpdateTodoIntent`、`UIActionDonation`）。`perform()` 内では donate しない（#53）。`Button(intent:)` の実行はシステムが既に donation として記録する |
 | `AppIntent.callAsFunction(donate:)` | Intent を直接実行し、任意で donate する | ⏸ | **#99 で不採用決着**。アプリ内 UI を `Button(intent:)` からこれに載せ替える案。donate は既にシステムが記録しているので動機が消え、残る利点（戻り値 / エラー / 対話 API）は `@Dependency` + `NavigationModel` と Intent の 2 本立てで足りている。別プロセスでは使えないので、載せ替えると呼び出し形が 2 種類に増える |
 | `deleteDonations(matching:)` | 消えた entity の提案を消す | ✅ | 削除 3 経路すべて（呼出元に関係なく正しい後片付け） |
 | EventKit / Contacts 連携 | 期限 → カレンダー等 | 🚫 | 別フレームワーク軸。記録のみ |
@@ -278,10 +278,10 @@ Siri AI Developer Preview（iOS / macOS / visionOS 27.3）で、**スキーマ�
 | `@Property(authenticationPolicy:)` / `AppEntity.authenticationPolicy` | プロパティ / entity 単位の認証 | ⏸ | 認証が要るデータが無い |
 | `IntentDescription(_:searchKeywords:)` | ツール検索に使われるキーワード | ✅ | 既存（iOS 16 からある）。ツールの多くが既に持っている |
 | `Skills.skillsbundle`（app skills） | Siri が実行時に読むタスクの手引き | ✅ | `IntentTodo/Skills.skillsbundle`（同期フォルダなのでプロジェクトファイルの編集は不要） |
-| `SnippetRepresentableEntity` / `EntitySnippetContent` | entity 単位の標準スニペット | 🚫 | SDK にあるが説明が無い（27.3 beta）。ドキュメントが出たら判断する（#57） |
+| `SnippetRepresentableEntity` / `CardSnippet` / `EntitySnippetContent` | entity 単位のカード。Siri の返答や会話の履歴で既定の表示の代わりに出る | ⬜ | Apple の説明が出た（[Presenting an entity as a card snippet](https://developer.apple.com/documentation/appintents/presenting-an-entity-as-a-card-snippet)、2026-12-27 確認）。**スキーマ適合の `TodoAppEntity` なら App Store 版の Siri でも対象**。事前に描画される静止画なので中身は entity のプロパティだけで作る。未実装・未計測 |
 | `DeleteIntent.Target`（`AppEntityCollectionValue`） | 削除対象を `EntityCollection` / `Set` でも受ける | ⏸ | `DeleteTodosIntent` は `[TodoAppEntity]` のままで要求を満たす（既定の `Target = [Entity]`） |
 | `EntityCollectionSearchCriteria` | `EntityCollection` を検索条件に | ⏸ | 宣言は 27.3 SDK から、可用性は anyAppleOS 27.0。使い道が見えるまで据え置き |
-| `@AppIntent(schema: .video.*)` ほか video ドメイン | 動画の再生・ウォッチリスト | 🚫 | 題材に動画が無い。iOS / tvOS / visionOS のみ（macOS 不可） |
+| `@AppIntent(schema: .video.*)` ほか video ドメイン | 動画の再生・ウォッチリスト | 🚫 | 題材に動画が無い。API のページは iOS / tvOS / visionOS（iOS 27.3 のリリースノートは macOS も挙げている） |
 
 ---
 
@@ -296,7 +296,7 @@ Siri AI Developer Preview（iOS / macOS / visionOS 27.3）で、**スキーマ�
 5. `AudioPlaybackIntent` — 「この Todo をやる間これを流す」。未採用の Intent 種別
 
 ブロック中のものは #57（GM SDK 棚卸し）。App Schema と watch ターゲットの両立は Apple 報告済みで
-#57 にぶら下げた（FB24570185 / `docs/feedback/2026-08-30-app-schema-watch-metadata-merge.md`。Xcode 27.2 でも再現）。
+#57 にぶら下げた（FB24570185 / `docs/feedback/2026-08-30-app-schema-watch-metadata-merge.md`）。
 
 > このリストから外れたもの（`ShortcutsLink` / `AppShortcuts.xcstrings` など）が、いつ・どの判断で
 > 外れたかは [docs/devlog/](devlog/README.md) にある。ここには**現在の状態だけ**を置く。

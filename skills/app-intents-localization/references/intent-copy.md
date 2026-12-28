@@ -1,6 +1,6 @@
 # Intent copy: extraction and resolution
 
-Extraction and resolution are **two separate questions**, and getting them confused is what makes this area hard.
+Extraction (which words Xcode collects) and resolution (where the system looks them up) are **two separate questions**.
 
 ## Resolution: the linking target's main bundle, enforced
 
@@ -15,7 +15,7 @@ public static var title: LocalizedStringResource {
 }
 ```
 
-So intent copy goes in the app's / extension's / watch app's own `Localizable.xcstrings`. There is no way to serve it from the package that declares the intents.
+So intent copy goes in the app's / extension's / watch app's own `Localizable.xcstrings`.
 
 Where the built app actually keeps it:
 
@@ -40,21 +40,7 @@ If the intents package has no `defaultLocalization` and no resources, **string e
 
 Everything else — `title`, `IntentDescription`, `categoryName`, `searchKeywords`, `@Parameter(title:/description:)`, entity and enum `DisplayRepresentation`, `IntentDialog` — is in **neither**.
 
-A measured example of the gap, on a project that already looked fully localised:
-
-| Kind | In the catalog | Missing |
-|---|---|---|
-| intent `title` | 7 | 16 |
-| `IntentDescription` | 0 | 20 |
-| `@Parameter(title:)` | 0 | 19 |
-| `@Parameter(description:)` | 0 | 17 |
-| `parameterSummary` | 14 | 0 |
-| `categoryName` / `searchKeywords` | 0 | 27 |
-| entity / enum `DisplayRepresentation` | 1 | 27 |
-
-The seven present `title`s were a coincidence: the same strings had also been written as `shortTitle` in the app target.
-
-**`parameterSummary` is duplicated into every linking target's catalog** with the same key. That means the same 14 keys appear in 7 catalogs — and fixing the phrasing in one of them leaves the wording varying by which target ran the intent, with nothing failing.
+**`parameterSummary` is duplicated into every linking target's catalog** with the same key. Change the wording in all of them together.
 
 ## The workflow
 
@@ -63,12 +49,12 @@ The seven present `title`s were a coincidence: the same strings had also been wr
 3. Run the checker after any intent-copy change:
 
    ```bash
-   python3 scripts/check_intent_copy_localization.py
+   python3 scripts/check_intent_copy_localization.py --name MyApp --catalog MyApp/Localizable.xcstrings
    ```
 
-   It reads the keys the system will look up out of the built metadata and diffs them against every catalog that needs them.
+   It reads the keys the system will look up out of the built metadata and diffs them against the catalog; `--config` covers every target in one run.
 4. If symbol generation collides — intent copy commonly puts `todo` and `Todo`, or `category` and `Category`, in one catalog — set `STRING_CATALOG_GENERATE_SYMBOLS = NO` on those targets. The generated symbols are usually referenced nowhere.
-5. **Fill in every catalog.** Do not fix one and move on.
+5. **Fill in every linking target's catalog.**
 
 ### `IntentDialog` needs a different inventory method
 
@@ -77,16 +63,16 @@ Dialogs are built inside `perform()`, so they never appear in the metadata and t
 1. Temporarily add `defaultLocalization: "en"` + `resources: [.process("Resources")]` + an empty `Localizable.xcstrings` to the intents package.
 2. Build. Xcode extracts everything, including the runtime dialog strings.
 3. Read the key list; add the ones you need as manual keys in the real targets.
-4. **Remove the package catalog again** — left in place it is translated and never read, which is worse than absent.
+4. **Remove the package catalog again** once you have copied the keys.
 
-### Keys whose spelling you cannot guess
+### Keys to read from the build
 
-- **Write the source copy in the source language.** With a `ja` source catalog, `TypeDisplayRepresentation(name: "Work")` has no `ja` translation to fall back to, so Japanese devices show English. A check that looks for "untranslated Japanese" passes it, because the literal is not Japanese [measured: GRAPHICA, 2026-10].
-- **A numeric-format key is stored in its metadata spelling.** `TypeDisplayRepresentation(numericFormat: "\(placeholder: .int) 件の作品")` is looked up as `${int} 件の作品`, not as the Swift literal. Build, read the key out of `extract.actionsdata`, and only then add it to the catalog [measured: GRAPHICA].
+- **Write the source copy in the source language.** With a `ja` source catalog, `TypeDisplayRepresentation(name: "Work")` shows English on Japanese devices until you add a `ja` value.
+- **A numeric-format key is stored in its metadata spelling.** `TypeDisplayRepresentation(numericFormat: "\(placeholder: .int) 件の作品")` is looked up as `${int} 件の作品`, not as the Swift literal. Build, read the key out of `extract.actionsdata`, and only then add it to the catalog.
 
-### Words that fail App Store processing
+### Device names
 
-An intent's `title` / `IntentDescription` containing an Apple trademark such as "iPhone" was rejected with **ITMS-90626** when the build was processed for distribution, after local builds and installs had all passed [measured: GRAPHICA, 2026-10]. Keep device names out of intent copy ("Open on iPhone"): the same strings are what Siri reads out, so it is also the wrong wording on every other device. Nothing in the build flags it, so run one build through TestFlight early.
+Leave device names such as "iPhone" out of titles and descriptions ("Open on iPhone"): the same words are shown and read out on every device, and App Store Connect can reject an Apple trademark there (ITMS-90626).
 
 ## Sharing enum labels with your own UI
 
@@ -120,6 +106,6 @@ But catalogs written by a *script* are usually in codepoint order already, so a 
 
 ## Adding a language
 
-Adding to `knownRegions` and attaching catalogs to targets both modify the project file (`project.pbxproj`, or `project.xcproj` in the Xcode 27.2+ format). **Do not hand-edit it** — Xcode can crash if the file changes underneath an open project, and a `git checkout` of it counts as a hand edit too. Use a tool that owns the project file (in Xcode, the localisation planner via `xcode-integration:translation-coordinator`).
+Adding to `knownRegions` and attaching catalogs to targets both modify the project file (`project.pbxproj`, or `project.xcproj` in the Xcode 27.2+ format). **Let Xcode make the change** (the localisation planner via `xcode-integration:translation-coordinator`).
 
 Note also that **an extension's catalog may not live in its own folder.** Xcode's planner sometimes attaches one catalog to several targets via `membershipExceptions`, so a widget's strings can live in the watch app's file. Follow the target membership, not the directory name.

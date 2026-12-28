@@ -308,6 +308,8 @@ public final class TodoService {
         estimatedDuration: FieldUpdate<TimeInterval?> = .unchanged,
         assigneeName: FieldUpdate<String?> = .unchanged,
         locationName: FieldUpdate<String?> = .unchanged,
+        locationLatitude: FieldUpdate<Double?> = .unchanged,
+        locationLongitude: FieldUpdate<Double?> = .unchanged,
         tags: FieldUpdate<[String]> = .unchanged,
         urls: FieldUpdate<[URL]> = .unchanged,
         recurrenceFrequency: FieldUpdate<TodoRecurrenceFrequency?> = .unchanged,
@@ -339,6 +341,9 @@ public final class TodoService {
         if case .set(let value) = estimatedDuration { item.estimatedDuration = value }
         if case .set(let value) = assigneeName { item.assigneeName = value }
         if case .set(let value) = locationName { apply(locationName: value, to: item) }
+        // After the name, which drops the previous place's coordinate.
+        if case .set(let value) = locationLatitude { item.locationLatitude = value }
+        if case .set(let value) = locationLongitude { item.locationLongitude = value }
 
         try applyFiling(to: item, listId: listId, sectionId: sectionId)
         try applyAttachments(to: item, attachments)

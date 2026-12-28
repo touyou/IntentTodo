@@ -1,6 +1,7 @@
 import AppIntents
 import Domain
 import Foundation
+import GeoToolbox
 import UniformTypeIdentifiers
 
 /// An intent that creates a new todo item.
@@ -46,6 +47,7 @@ public struct AddTodoIntent: AppIntent {
             \.$isFlagged
             \.$estimatedDuration
             \.$assignee
+            \.$place
             \.$location
             \.$tags
             \.$urls
@@ -90,14 +92,13 @@ public struct AddTodoIntent: AppIntent {
     @Parameter(title: "Assignee", description: "Person responsible for the todo")
     public var assignee: PersonNameComponents?
 
-    /// Place name, deliberately a `String` rather than `GeoToolbox.PlaceDescriptor`.
-    ///
-    /// A system value type in the `@Parameter` of an App Shortcut-registered intent makes
-    /// `AppIntentsSSUTraining` emit `GeoToolbox.PlaceDescriptorEntity` as a variable name;
-    /// the dot fails its `^[a-zA-Z_][a-zA-Z_$0-9]*$` check and **no voice-training assets
-    /// are produced at all** — while the local build still reports success. SDK bug,
-    /// reported as FB24548956. `TodoPlace` rebuilds a `PlaceDescriptor` from this name plus
-    /// the coordinates.
+    /// The todo's place, as the system's own type, so Maps and other apps can hand one over
+    /// with its coordinate.
+    @Parameter(title: "Place on the Map", description: "A place from Maps or another app")
+    public var place: PlaceDescriptor?
+
+    /// The place as plain text: what the app's form edits, and what shortcuts saved before
+    /// `place` existed still fill in. `place` wins when both arrive.
     @Parameter(title: "Location", description: "Place associated with the todo")
     public var location: String?
 
@@ -133,7 +134,7 @@ public struct AddTodoIntent: AppIntent {
     public var locationTrigger: TodoLocationTriggerAppEntity?
     #endif
 
-    /// The arrive/depart half on its own, for callers that set a place through `location`.
+    /// The arrive/depart half on its own, for callers that set a place through `place` or `location`.
     ///
     /// Kept alongside the schema's `locationTrigger` because that entity requires **both**
     /// halves, while the app supports a place with no trigger and a trigger set before the
@@ -228,10 +229,11 @@ public struct AddTodoIntent: AppIntent {
     @MainActor
     public func perform() async throws -> some IntentResult & ReturnsValue<TodoAppEntity> & ProvidesDialog & ShowsSnippetIntent {
         #if !os(watchOS)
-        let trigger = locationTrigger.map { TodoPlace.decompose($0.place) }
+        // A trigger names its own place, so it wins over `place`.
+        let chosenPlace = (locationTrigger?.place ?? place).map(TodoPlace.decompose)
         let triggerEvent = locationTrigger?.event ?? locationTriggerEvent
         #else
-        let trigger: TodoPlace.Components? = nil
+        let chosenPlace = place.map(TodoPlace.decompose)
         let triggerEvent = locationTriggerEvent
         #endif
         let recurrenceParts = TodoRecurrence.decompose(recurrence)
@@ -242,11 +244,10 @@ public struct AddTodoIntent: AppIntent {
             isFavorite: isFlagged ?? false,
             estimatedDuration: estimatedDuration.map { Double($0.components.seconds) },
             assigneeName: assignee.map { PersonNameComponentsFormatter().string(from: $0) },
-            // A trigger names its own place, so it wins over the bare `location` string.
-            locationName: trigger?.name ?? location.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            locationName: chosenPlace?.name ?? location.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .flatMap { $0.isEmpty ? nil : $0 },
-            locationLatitude: trigger?.latitude,
-            locationLongitude: trigger?.longitude,
+            locationLatitude: chosenPlace?.latitude,
+            locationLongitude: chosenPlace?.longitude,
             // Sorted so the stored order doesn't depend on the set's hashing.
             tags: tags.sorted { $0.localizedStandardCompare($1) == .orderedAscending },
             urls: urls,

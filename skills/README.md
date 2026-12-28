@@ -4,6 +4,9 @@ Apple プラットフォーム向けの **App Intent 中心設計** を、別プ
 Agent Skills 群。**場面ごとに 9 本**に分かれていて、やりたいことに応じて自動発火する。
 Claude Code / Codex / Gemini CLI / GitHub Copilot / Cursor で同じファイルが使える（[INSTALL.md](INSTALL.md)）。
 
+App Intents を中心に置くのは、**Apple の公式の形に乗って、Siri・Spotlight・ショートカット・
+Apple Intelligence の恩恵を最大限に受けるため**。どの skill も、Apple が勧める使い方を先に案内する。
+
 このリポジトリ ([IntentTodo](https://github.com/touyou/IntentTodo)) はサンプル実装であり、skill 自体は
 他のプロジェクトでも独立して使える。
 
@@ -16,24 +19,21 @@ Claude Code / Codex / Gemini CLI / GitHub Copilot / Cursor で同じファイル
 |---|---|
 | **app-intents-centric-design** | アプリの機能を Siri / ショートカットから使えるようにしたい。既存アプリに後付けしたい。何を Intent にすべきか。設計をレビューしてほしい |
 | **app-intents-design-session** | 何を Intent にすべきか一緒に考えてほしい / 既存の App Intents を棚卸ししたい / 画面ベースの機能一覧をアクションに落としたい / どのアクションにウィジェットやコントロールを与えるか / 名前と Siri の言い回しを決めたい |
-| **app-intents-system-surfaces** | ウィジェットにボタンを付けたい / コントロールセンターに出したい / Dynamic Island / Apple Watch / Action ボタン / カメラで検索 / 集中モード。「どこに出すべき？」 |
-| **app-intents-execution-and-processes** | ウィジェットのボタンが動かない / `Failed to retrieve dependency` / アプリが勝手に開く・開かない / パッケージに置いたら Shortcuts に出ない / 複数プラットフォーム対応 |
-| **app-intents-ui-and-feedback** | アプリ内ボタンから実行したい / 押しても何も起きない / 確認ダイアログが出ない / 実行後に画面遷移したい / Siri に喋らせたい / 通知が来ない |
+| **app-intents-system-surfaces** | ウィジェットにボタンを付けたい / コントロールセンターに出したい / Dynamic Island / Apple Watch / Action ボタン / カメラで検索 / 集中モード。「どこに出すべき？」 / Siri に自前の操作を呼ばせたい（`ToolIntent`）/ 購入や削除を Siri に任せてよいか / アプリの Siri 用スキル（`Skills.skillsbundle`） |
+| **app-intents-execution-and-processes** | ウィジェットのボタンが動かない / `Failed to retrieve dependency` / アプリが勝手に開く・開かない / Swift パッケージや framework で Intent を共有したい（`AppIntentsPackage`）/ 共有した Intent が Shortcuts に出ない / 複数プラットフォーム対応 |
+| **app-intents-ui-and-feedback** | アプリ内ボタンから実行したい / 押しても何も起きない / 確認ダイアログが出ない / 実行後に画面遷移したい / Siri に喋らせたい / Siri が見せるカードを自分のデザインにしたい（`CardSnippet`）/ 通知が来ない |
 | **app-intents-parameters-and-prompts** | パラメータを追加したい / Shortcuts の編集画面にパラメータが出ない / ユーザーに選ばせたい・確認を取りたい / 値を空にできない / 場所や写真をパラメータにしたい |
-| **app-intents-entities-and-search** | データを Entity にしたい / Shortcuts が値を読めない・絞り込めない / Spotlight に出したい / Siri の読み上げが変 / 大量データ / App Schema（reminders 等）に適合したい |
+| **app-intents-entities-and-search** | データを Entity にしたい / Shortcuts が値を読めない・絞り込めない / Spotlight に出したい / Siri の読み上げが変 / 大量データ / App Schema（reminders 等）に適合したい / Siri に見せる前に認証を求めたい |
 | **app-intents-testing** | ちゃんと動いているか確かめたい / ビルドは緑なのに機能が存在しない / テストを書きたい / テストは緑なのに壊れている |
 | **app-intents-localization** | 多言語対応したい / Intent の文言だけ英語のまま / String Catalog に出てこない / Siri のフレーズを訳したい / 訳文に英語が混じる |
 
-横断ルール（11 の非交渉ルール・既知のダメな回避策・根拠ラベル運用）は**複製せず入口だけに置いて
+横断ルール（11 の基本ルール・用途ごとに使う API・根拠の付け方）は**複製せず入口だけに置いて
 ある**。同じ情報を 2 箇所に書かない、という [docs/devlog/README.md](../docs/devlog/README.md) の
 方針をそのまま適用している。
 
-検証ベースは **iOS 27 / Xcode 27 RC（27A266a）で実行して測ったもの**。
-宣言（`[Apple SDK]`）については **Xcode 27.2 正式版（27B52）の swiftinterface まで再確認済み**で、
-27.2 で増えたもの（`caseDisplayRepresentations` の既定実装 / `@UnionValue` の `default:`・`size:` /
-`ValueRepresentation` の `init(importing:)`）は該当箇所に注記してある。記述には根拠ラベル
-（`[Apple]` / `[Apple SDK]` / `[measured]` / `[inferred]`）が付いているので、SDK が上がったら `[measured]` を
-優先的に再確認すればよい。
+基準は**今の最新版（Xcode 27.3）と、その Apple の資料**。記述の根拠は `[Apple]` / `[Apple SDK]` /
+`[measured]`（27.3 で動かして確かめたもの）/ `[inferred]`（推測）で示す。古い版やベータでだけ起きたことは
+載せない。Swift の例はビルドしていないので、使うときに手元の Xcode で確かめる。
 
 資料と SDK が食い違う場合の手順: [source-verification](app-intents-centric-design/references/source-verification.md)。
 宣言の確認と実行時の検証を分けて記録する。
@@ -44,9 +44,9 @@ Claude Code / Codex / Gemini CLI / GitHub Copilot / Cursor で同じファイル
 skills/
 ├── app-intents-centric-design/          # 入口: 11 ルール・レベル判定・症状の振り分け
 │   ├── SKILL.md
-│   ├── scripts/audit_intents.py         # 24 ルールの静的監査 + サーフェス到達状況
-│   └── references/{adoption-levels, actions-and-intents,
-│                   service-and-side-effects, templates}.md
+│   ├── scripts/audit_intents.py         # 21 ルールの静的監査 + サーフェス到達状況
+│   └── references/{adoption-levels, actions-and-intents, service-and-side-effects,
+│                   source-verification, templates}.md
 ├── app-intents-design-session/             # 対話でユースケース → Intent 集合を導く進行役
 │   └── references/{interview, gap-analysis, artifacts}.md
 ├── app-intents-system-surfaces/
@@ -81,7 +81,7 @@ skills/
 skill を入れていなくても単体で使える。すべて標準ライブラリのみ・`--help` あり。
 
 ```bash
-# 静的監査（ビルド不要）— 24 ルール
+# 静的監査（ビルド不要）— 21 ルール
 python3 app-intents-centric-design/scripts/audit_intents.py . --fail-on error
 python3 app-intents-centric-design/scripts/audit_intents.py . --list-rules
 python3 app-intents-centric-design/scripts/audit_intents.py . --json
@@ -97,7 +97,7 @@ python3 app-intents-testing/scripts/inspect_appintents_metadata.py --find MyProj
 python3 app-intents-testing/scripts/inspect_appintents_metadata.py path/to/MyApp.app -v
 
 # Intent コピーが catalog から漏れていないか（ビルド後）
-python3 app-intents-localization/scripts/check_intent_copy_localization.py
+python3 app-intents-localization/scripts/check_intent_copy_localization.py --name MyApp --catalog ../MyApp/Localizable.xcstrings
 
 # システムが query を呼んだ記録（アプリ側に QueryCallLog 相当を入れてから。DEBUG 限定）
 python3 app-intents-testing/scripts/dump_query_call_log.py --group group.com.example.App --empty-only
@@ -107,8 +107,8 @@ python3 app-intents-testing/scripts/inspect_donation_stream.py --snapshot /tmp/d
 python3 app-intents-testing/scripts/inspect_donation_stream.py --diff /tmp/donations-before
 ```
 
-`inspect_appintents_metadata.py` は「ビルドは緑なのに機能が存在しない」タイプの失敗を唯一可視化できる:
-`autoShortcuts: 0`（`AppShortcutsProvider` がパッケージにある）、プロパティ 0 件の entity、
+`inspect_appintents_metadata.py` はビルドの成否だけでは分からないことを見せる:
+アプリに届いていない App Shortcut、プロパティ 0 件の entity、
 Shortcuts 編集画面に出ていないパラメータ、登録されなかった schema 適合、**同じ schema を主張する型が 2 つ**。
 
 ## インストール
@@ -149,8 +149,7 @@ skill 本体（`SKILL.md` / `references/`）は**現在のルールとその根�
 
 追いたい場合の入口は 2 つ:
 
-- **根拠ラベル**（`[measured 2026-08-29, iOS 27 / Xcode 27 beta 6]`）— SDK が上がったとき何を
-  再確認すべきかは、これだけで足りる
+- **根拠ラベル**: 新しい SDK が出たら、Apple の資料を読み直して合わなくなった記述を消す
 - 上流リポジトリ [touyou/IntentTodo](https://github.com/touyou/IntentTodo) の `docs/devlog/`
   （トピック別・時系列の調査ログ）と `docs/insights/`（各知見の詳細）
 

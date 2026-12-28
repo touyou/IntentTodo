@@ -1,37 +1,78 @@
-# Interactive snippets
+# Snippets
+
+Two kinds, and they answer different questions:
+
+| | Shows | Attached to | From |
+|---|---|---|---|
+| **`SnippetIntent`** | the outcome of one action | the intent's result (`snippetIntent:`) | iOS 26 |
+| **`CardSnippet`** | one of your items, wherever the system shows it | the entity (`SnippetRepresentableEntity`) | 27.3 |
+
+## The result of an action: `SnippetIntent`
 
 A `SnippetIntent` returns SwiftUI; the host intent attaches it. This is how a Siri or Spotlight result becomes something the person can act on rather than just read.
 
 ```swift
-public struct TodoSummarySnippetIntent: SnippetIntent {
-    public static let title: LocalizedStringResource = "Todo summary"
-    public static let isDiscoverable = false     // presented via snippetIntent:, not Shortcuts
+public struct TodoCardSnippetIntent: SnippetIntent {
+    public static let title: LocalizedStringResource = "Todo card"
+
+    @Parameter(title: "Todo") public var todo: TodoAppEntity
+    @Dependency var todoService: TodoService
+    public init() {}
+    public init(todo: TodoAppEntity) { self.todo = todo }
 
     @MainActor
     public func perform() async throws -> some IntentResult & ShowsSnippetView {
-        let summary = try TodoEntityStore.summary()      // re-read every time
-        return .result(view: SummaryView(summary: summary))
+        let current = try todoService.entity(id: todo.id)     // re-read every time
+        return .result(view: TodoCard(todo: current))
     }
 }
 
-// host intent
-return .result(value: count, dialog: dialog, snippetIntent: TodoSummarySnippetIntent())
+// Host intent: the result type is ShowsSnippetIntent, not ShowsSnippetView.
+func perform() async throws -> some IntentResult & ReturnsValue<TodoAppEntity> & ProvidesDialog & ShowsSnippetIntent {
+    .result(value: todo, dialog: "Here is \(todo.title).", snippetIntent: TodoCardSnippetIntent(todo: todo))
+}
 ```
 
-`SnippetIntent` requires `perform()` to return a `ShowsSnippetView` result [Apple SDK: Xcode 27 beta 6]. A `var snippet: some View` alone does not satisfy it. Use intent-backed buttons in the returned view; a plain closure button from an overview example is not a substitute for system dispatch.
+`SnippetIntent` requires `perform()` to return a `ShowsSnippetView` result, and the intent that attaches it returns `ShowsSnippetIntent` [Apple]. Parameters are optional: a summary needs none, a card for one item takes the entity. Buttons and toggles in the view are initialized with an intent, as in a widget. A snippet intent is an intent like any other: people can use it in their own shortcuts, and you can reuse it [Apple: Displaying static and interactive snippets]. Set `isDiscoverable = false` when it only makes sense as part of another result.
 
 Rules that decide whether it works:
 
-- **Buttons inside a snippet run intents with `Button(intent:)`**, exactly like a widget. All the `Button(intent:)` rules apply, including the interactive-intent trap.
-- **Every button press re-runs the whole `SnippetIntent`**, so `perform()` must re-fetch current state rather than close over a stale snapshot. A snippet built from a value captured by the host intent shows the *pre-action* state forever.
-- **Snippets render in Siri, Spotlight and Shortcuts — not in Control Center** ([feedback-channels](feedback-channels.md)).
-- **Snippet bodies cannot use `@Dependency` on the entity side**; read the ambient store — and register that store in the widget extension too, or the snippet renders **empty** when resolved there [measured 2026-08-12]. That symptom (a working intent with a blank snippet) is the hardest one in this file to localise, and it is always a missing second registration (`app-intents-execution-and-processes`).
+- **Buttons inside a snippet run intents with `Button(intent:)`**, like a widget. A button can start an intent that asks for confirmation with a second snippet, using `requestConfirmation(…snippetIntent:)` [Apple: Displaying static and interactive snippets].
+- **Every button press re-runs the whole `SnippetIntent`**, so `perform()` must re-fetch current state rather than close over a stale snapshot. 
+- **Snippets appear in Siri, Spotlight and Shortcuts** [Apple]. When Siri AI runs the intent, it can answer without the snippet, so return a value as well.
+- **Read shared state through what each process has registered**: the snippet can run in the widget extension too, so register its store there (`app-intents-execution-and-processes`).
+
+## An item's own card: `SnippetRepresentableEntity` (27.3+)
+
+By default Siri shows an entity as its `DisplayRepresentation`: a title, a subtitle and an image, in a layout you do not control. A card snippet replaces that with a SwiftUI view in Siri responses and conversation transcripts [Apple: Presenting an entity as a card snippet].
+
+```swift
+@available(iOS 27.3, macOS 27.3, watchOS 27.3, tvOS 27.3, visionOS 27.3, *)
+extension RecipeEntity: SnippetRepresentableEntity {
+    static var snippet: some EntitySnippetContent<RecipeEntity> {
+        CardSnippet(supportedFamilies: [.standard]) { recipe, context in
+            RecipeCard(recipe: recipe, family: context.family)
+        }
+    }
+}
+```
+
+The type is new in the 27.3 SDK, so the file needs Xcode 27.3 or later.
+
+- **The card is a picture taken in advance.** The system renders it into an archive and can show it while the app is not running. Have everything ready in the entity's properties before the closure returns; `AsyncImage`, a later `@State` change or an async fetch shows up stale or missing [Apple].
+- **Keep `displayRepresentation` good.** The system falls back to it for every family you do not list. `.standard` is the full-size card on iPhone and iPad, `.compact` is for places with little room such as Apple Watch [Apple]. List a family only when the layout fits it.
+- **Controls run intents**, as in a widget: `Button(intent:)` or `Toggle`. After the intent runs, the system makes a new card, so the intent updates the item and returns the updated entity [Apple]. Give an icon-only button a title anyway; VoiceOver reads it.
+- **Tapping the card opens the app**, or runs your `OpenIntent` (`.system.open`) for that entity if there is one [Apple].
+- **Show only what can appear outside the app.** The card can surface in a conversation transcript. Leave private values off the card (`app-intents-entities-and-search`).
+- **Custom background:** `containerBackground(_:for: .cardSnippet)`. `contentMarginsDisabled(_:)` on the snippet removes the default margins [Apple].
+
+**Which entities get one:** every entity people ask Siri about, schema or your own. Siri shows cards for schema entities everywhere, and for your own entities in the same builds that run tools (`app-intents-testing` says where to try them) [Apple: App Intents updates, December 2026; Siri AI Developer Preview]. Put a "Show trip" intent that returns a `SnippetIntent` beside the card: it shows your design as that action's result on every install.
 
 ## When a snippet is the wrong answer
 
 - The person only needs to *hear* it → dialog alone.
 - The action needs a full screen → `.foreground(.immediate)` and navigate.
-- The caller is a control → neither renders; redraw the control instead.
+- The action runs from a control → the control's redraw is the feedback.
 - The snippet would need to be scrollable or paginated → that is a screen.
 
 ## Design

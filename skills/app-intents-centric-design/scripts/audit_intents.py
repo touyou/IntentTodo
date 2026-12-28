@@ -291,8 +291,8 @@ def in_swift_package(root: str, dirpath: str) -> bool:
     """True when a Package.swift sits in dirpath or an ancestor up to root.
 
     A folder named Sources is not enough: app targets often keep their code in
-    App/Sources/, and treating that as a package flags the AppShortcutsProvider
-    that is correctly placed in the app target.
+    App/Sources/, and treating that as a package would misread
+    code that belongs to the app target.
     """
     root = os.path.abspath(root)
     d = os.path.abspath(dirpath)
@@ -397,120 +397,94 @@ def body_lines(f: SwiftFile, header: re.Pattern[str]) -> Iterable[tuple[int, str
             depth = None
 
 
-@rule("shortcuts-provider-placement", "AppShortcutsProvider must live in the app target, never in a package")
-def r_shortcuts_placement(files: list[SwiftFile]) -> Iterable[Finding]:
+@rule("app-shortcuts-limits", "One AppShortcutsProvider per app, at most 10 App Shortcuts")
+def r_shortcuts_limits(files: list[SwiftFile]) -> Iterable[Finding]:
     providers = [
         (f, d) for f in files for d in f.decls if "AppShortcutsProvider" in d.conformances
     ]
-    for f, d in providers:
-        if f.is_package:
-            yield Finding(
-                "shortcuts-provider-placement", "error", f.path, d.line,
-                f"{d.name} conforms to AppShortcutsProvider inside a Swift package.",
-                "autoShortcuts is NOT aggregated from packages into the app's unified "
-                "Metadata.appintents — App Shortcuts silently never register. Move the "
-                f"provider to the app target and `import` the intents. See app-intents-execution-and-processes/references/packaging.md",
-            )
-    # A repository can hold several apps, one .xcodeproj each; the limit is per app.
+    # The limit is per app, and one project can build several apps (or an app and its
+    # watch app), each with its own provider. So allow one per `App` type in the project.
+    apps_in: dict[str | None, int] = {}
+    for f in files:
+        found = len(re.findall(r"\bstruct\s+\w+\s*:[^{]*\bApp\b[^{]*\{", f.code))
+        apps_in[f.project] = apps_in.get(f.project, 0) + found
     by_project: dict[str | None, list[tuple[SwiftFile, Decl]]] = {}
     for f, d in providers:
         by_project.setdefault(f.project, []).append((f, d))
-    for group in by_project.values():
-        if len(group) > 1:
-            f, d = group[1]
+    for project, group in by_project.items():
+        if len(group) > max(1, apps_in.get(project, 0)):
+            f, d = group[-1]
             yield Finding(
-                "shortcuts-provider-placement", "error", f.path, d.line,
+                "app-shortcuts-limits", "error", f.path, d.line,
                 f"{len(group)} AppShortcutsProvider declarations found in one project "
                 f"({', '.join(p[1].name for p in group)}).",
-                "An app supports exactly one AppShortcutsProvider; more than one is a build error. "
-                "If they belong to different app targets of one project, this is a false positive.",
+                "An app has one AppShortcutsProvider. Put all its shortcuts in that type.",
             )
     for f, _ in providers:
         count = len(re.findall(r"\bAppShortcut\s*\(", f.code))
         if count > 10:
             yield Finding(
-                "shortcuts-provider-placement", "error", f.path, 1,
+                "app-shortcuts-limits", "error", f.path, 1,
                 f"{count} AppShortcut entries declared (Apple's limit is 10).",
                 "Collapse variants into one AppShortcut with an AppEnum/AppEntity parameter "
                 f"and several phrases. See app-intents-system-surfaces/SKILL.md",
             )
 
 
-@rule("app-intents-package-registration", "Every target that consumes a shared intents package needs its own AppIntentsPackage with includedPackages")
-def r_package_registration(files: list[SwiftFile]) -> Iterable[Finding]:
-    base_modules: set[str] = set()
-    declaring_targets: set[str] = set()
-    for f in files:
-        for d in f.decls:
-            if "AppIntentsPackage" not in d.conformances:
-                continue
-            declaring_targets.add(f.target)
-            if f.module and "includedPackages" not in f.code:
-                base_modules.add(f.module)
-    if not base_modules:
-        return
-    entry_targets: dict[str, SwiftFile] = {}
-    for f in files:
-        if f.is_package or f.is_test:
-            continue
-        if re.search(r"^\s*@main\b", f.code, re.M):
-            entry_targets.setdefault(f.target, f)
-    for target, f in sorted(entry_targets.items()):
-        imports_intents = any(
-            g.target == target and any(g.has(rf"^\s*import\s+{m}\b") for m in base_modules)
-            for g in files
-        )
-        if imports_intents and target not in declaring_targets:
-            yield Finding(
-                "app-intents-package-registration", "warn", f.path, 1,
-                f"Target '{target}' links {'/'.join(sorted(base_modules))} but declares no AppIntentsPackage.",
-                "Apple's documented step (wwdc2025-244 23:29): register EACH consuming target as an "
-                "AppIntentsPackage with `includedPackages: [YourPackage.self]` so indexing and "
-                "validation cover it. It is required across a dynamic boundary and inert for a "
-                "statically linked package, so do not read this as the cause of missing metadata. "
-                f"See app-intents-execution-and-processes/references/packaging.md",
-            )
+def package_dir(f: SwiftFile) -> str | None:
+    """The directory of the Package.swift that owns `f`."""
+    d = os.path.dirname(os.path.abspath(f.abspath))
+    while True:
+        if os.path.isfile(os.path.join(d, "Package.swift")):
+            return d
+        if os.path.dirname(d) == d:
+            return None
+        d = os.path.dirname(d)
 
 
-@rule("interactive-intent-from-button", "requestConfirmation / requestChoice intents must not be invoked from Button(intent:) or a control")
-def r_interactive_from_button(files: list[SwiftFile]) -> Iterable[Finding]:
-    interactive: dict[str, str] = {}
+def package_is_dynamic(directory: str) -> bool:
+    """True when the manifest in `directory` declares a dynamic library product."""
+    text = open(os.path.join(directory, "Package.swift"), encoding="utf-8", errors="replace").read()
+    return re.search(r"type\s*:\s*\.dynamic\b", blank_noncode(text)) is not None
+
+
+@rule("app-intents-package-included", "A dynamic package with intents declares an AppIntentsPackage, and its app includes it")
+def r_package_included(files: list[SwiftFile]) -> Iterable[Finding]:
+    packages: dict[str, list[SwiftFile]] = {}
     for f in files:
-        if not f.declares_intent():
-            continue
-        for name in f.intent_type_names():
-            if re.search(r"\brequest(?:Confirmation|Choice)\s*\(", f.type_body(name)):
-                interactive[name] = f.path
-    if not interactive:
-        return
-    call_sites = [
-        (r"Button\s*\(\s*(?:role\s*:[^,]+,\s*)?intent\s*:\s*{name}\s*\(", "Button(intent:)"),
-        (r"ControlWidgetButton\s*\(\s*action\s*:\s*{name}\s*\(", "ControlWidgetButton(action:)"),
-        (r"action\s*:\s*{name}\s*\(", "a widget/control action:"),
-    ]
+        directory = package_dir(f) if f.is_package and not f.is_test else None
+        if directory:
+            packages.setdefault(directory, []).append(f)
+    included: set[str] = set()
     for f in files:
         if f.is_test:
             continue
-        for name, decl_path in interactive.items():
-            if name not in f.code:
-                continue
-            for tmpl, label in call_sites:
-                rx = re.compile(tmpl.format(name=re.escape(name)))
-                for i, ln in enumerate(f.lines):
-                    if rx.search(ln):
-                        yield Finding(
-                            "interactive-intent-from-button", "error", f.path, i + 1,
-                            f"{name} uses requestConfirmation/requestChoice ({decl_path}) "
-                            f"but is invoked from {label}.",
-                            "There is no surface to answer on: the run fails with "
-                            "LNPerformActionErrorCodeUnsupportedValueType and NOTHING happens — no error UI. "
-                            "Confirm in SwiftUI (.confirmationDialog) and call a non-interactive twin intent. "
-                            f"See app-intents-parameters-and-prompts/references/asking-and-updating.md",
-                        )
-                        break
+        for line, _ in f.find(r"\bincludedPackages\b"):
+            included.update(re.findall(r"\b(\w+)\.self\b", "\n".join(f.code_lines[line - 1 : line + 12])))
+    for directory, members in sorted(packages.items()):
+        intents = next((f for f in members if f.declares_intent()), None)
+        if intents is None or not package_is_dynamic(directory):
+            continue
+        declared = [(f, d) for f in members for d in f.decls if "AppIntentsPackage" in d.conformances]
+        see = "See app-intents-execution-and-processes/references/packaging.md"
+        if not declared:
+            yield Finding(
+                "app-intents-package-included", "warn", intents.path, 1,
+                f"{os.path.basename(directory)} is a dynamic library with intents and no AppIntentsPackage.",
+                "Declare one in the package, and list it in includedPackages in each app or extension "
+                f"that uses the intents. {see}",
+            )
+        elif not any(d.name in included for _, d in declared):
+            f, d = declared[0]
+            yield Finding(
+                "app-intents-package-included", "warn", f.path, d.line,
+                f"{d.name} is not listed in any includedPackages.",
+                "Each app or extension that uses these intents declares its own AppIntentsPackage with "
+                f"{d.name}.self in includedPackages. {see}",
+            )
 
 
-@rule("manual-perform", "Never call intent.perform() directly — @Dependency is only resolved on system dispatch")
+@rule("manual-perform", "Run an intent with Button(intent:) or intent(donate:) — a direct perform() has no @Dependency")
 def r_manual_perform(files: list[SwiftFile]) -> Iterable[Finding]:
     # `SomeIntent(...).perform()` or `someIntent.perform()` — an intent-shaped receiver.
     rx = re.compile(
@@ -527,8 +501,8 @@ def r_manual_perform(files: list[SwiftFile]) -> Iterable[Finding]:
                 "manual-perform", "error", f.path, i + 1,
                 f"Direct `perform()` call: {m.group(0).strip()}",
                 "@Dependency is injected by the system when it dispatches the intent; a manual call "
-                "leaves it zero-initialised and traps at first use. Use Button(intent:) from UI, or "
-                f"AppIntentsTesting's `run()` from tests. See app-intents-ui-and-feedback/references/ui-integration.md",
+                "leaves it without a value. Use Button(intent:) from UI, `try await intent(donate:)` "
+                f"from other code, or AppIntentsTesting's `run()` from tests. See app-intents-ui-and-feedback/references/ui-integration.md",
             )
 
 
@@ -573,36 +547,6 @@ def r_widget_reload(files: list[SwiftFile]) -> Iterable[Finding]:
                 "Funnel surface refresh through one helper called from the Service's `defer`, so no "
                 "intent can forget it.",
             )
-
-
-@rule("control-feedback", "Controls show neither dialog nor snippet — don't return them, notify only on failure")
-def r_control_feedback(files: list[SwiftFile]) -> Iterable[Finding]:
-    control_intents: set[str] = set()
-    for f in files:
-        for m in re.finditer(
-            r"ControlWidget(?:Button|Toggle)\s*\((?:[^()]|\([^()]*\))*?action\s*:\s*(\w+)\s*[.(]",
-            f.code,
-            re.S,
-        ):
-            control_intents.add(m.group(1))
-    if not control_intents:
-        return
-    for f in files:
-        names = f.intent_type_names() & control_intents
-        if not names:
-            continue
-        for pattern, what in (
-            (r"\bdialog\s*:", "a dialog"),
-            (r"\bsnippetIntent\s*:", "a snippet"),
-        ):
-            for line, _ in f.find(pattern):
-                yield Finding(
-                    "control-feedback", "warn", f.path, line,
-                    f"{'/'.join(sorted(names))} is wired to a Control but returns {what}.",
-                    "Verified on device (dialog 2026-04-14, snippet 2026-08-12): Control Center presents "
-                    "neither. Feedback = the control's own redraw after perform() returns; add a local "
-                    f"notification for FAILURES only. See app-intents-ui-and-feedback/references/feedback-channels.md",
-                )
 
 
 @rule("deprecated-app-intents-api", "Deprecated or renamed App Intents API")
@@ -723,22 +667,6 @@ def r_transient(files: list[SwiftFile]) -> Iterable[Finding]:
                 )
 
 
-@rule("snippet-intent-discoverability", "SnippetIntent should not be discoverable")
-def r_snippet(files: list[SwiftFile]) -> Iterable[Finding]:
-    for f in files:
-        for d in f.decls:
-            if "SnippetIntent" not in d.conformances:
-                continue
-            if re.search(r"isDiscoverable\s*(?::\s*Bool\s*)?=\s*false", f.code):
-                continue
-            yield Finding(
-                "snippet-intent-discoverability", "warn", f.path, d.line,
-                f"{d.name} is a SnippetIntent without `isDiscoverable = false`.",
-                "Snippets are presented via `snippetIntent:`; exposing them in Shortcuts adds an action "
-                f"nobody can use meaningfully. See app-intents-ui-and-feedback/references/snippets.md",
-            )
-
-
 @rule("app-enum-display", "Every AppEnum needs caseDisplayRepresentations")
 def r_app_enum(files: list[SwiftFile]) -> Iterable[Finding]:
     for f in files:
@@ -765,6 +693,8 @@ def r_conditional_assert(files: list[SwiftFile]) -> Iterable[Finding]:
             m = re.match(r"(?:\}\s*else\s+)?if\b.*?\b(waitForExistence|exists)\b", s)
             if not m:
                 continue
+            if re.match(r"(?:\}\s*else\s+)?if\s*![^&|,]*\b(?:waitForExistence\s*\([^)]*\)|exists)\s*\{", s):
+                continue  # `if !x.exists { recover }` acts on absence; it hides no assertion
             window = "\n".join(f.code_lines[i : i + 8])
             if "XCTFail" in window:
                 continue  # the else-branch fails explicitly: that is a real assertion
@@ -893,8 +823,8 @@ def r_donate_inside_perform(files: list[SwiftFile]) -> Iterable[Finding]:
                     f"Donation issued inside perform(): {m.group(0).strip()}",
                     'Apple: "Restrict your donations to direct interactions with your app\'s '
                     'interface, and not to interactions started by Siri or the Shortcuts app." '
-                    "perform() cannot tell who called it (systemContext exposes only currentMode "
-                    "and isVoiceOnly), so this also donates the Siri/Shortcuts runs. Donate at the "
+                    "perform() cannot tell who called it (systemContext does not name the "
+                    "caller), so this also donates the Siri/Shortcuts runs. Donate at the "
                     f"UI site, or use callAsFunction(donate:). See app-intents-centric-design/references/service-and-side-effects.md",
                 )
 
@@ -977,7 +907,7 @@ SURFACES: list[tuple[str, str, str, str]] = [
     ("Shortcuts actions", r":\s*(?:[\w\s,]*\b)?AppIntent\b|@AppIntent\s*\(",
      "any discoverable AppIntent is already a Shortcuts action", "levels"),
     ("Siri phrases", r"\bAppShortcutsProvider\b",
-     "AppShortcutsProvider in the APP target, <=10 entries", "packaging"),
+     "one AppShortcutsProvider next to the intents it uses, <=10 entries", "packaging"),
     ("App UI via intents", r"Button\s*\(\s*(?:role\s*:[^,]+,\s*)?intent\s*:",
      "replace view-model calls with Button(intent:)", "ui"),
     ("Widget", r"\bTimelineProvider\b|\bAppIntentTimelineProvider\b|:\s*Widget\b",
@@ -989,14 +919,18 @@ SURFACES: list[tuple[str, str, str, str]] = [
     ("Spotlight index", r"\bIndexedEntity\b",
      "IndexedEntity + index incrementally on mutation", "spotlight"),
     ("Semantic Spotlight", r"indexingKey\s*:",
-     "@Property(title:indexingKey:) on iOS/macOS", "spotlight"),
+     "@Property(title:indexingKey:) on iOS/macOS/visionOS", "spotlight"),
     ("Interactive snippets", r"\bSnippetIntent\b",
      "SnippetIntent returning SwiftUI, attached via snippetIntent:", "snippets"),
     ("Onscreen entities", r"\bappEntityIdentifier\b",
      "userActivity + appEntityIdentifier, or .appEntityIdentifier(forSelectionType:)", "onscreen"),
     ("Visual Intelligence", r"\bIntentValueQuery\b",
      "one IntentValueQuery over SemanticContentDescriptor; entities must be openable", "onscreen"),
-    ("Schema domain", r"@App(?:Intent|Entity|Enum)\s*\(\s*schema\s*:",
+    ("Siri tools (27.3+)", r"\bToolIntent\b|@AppIntent\s*\(\s*\.tool\b",
+     "ToolIntent on actions no primary-domain schema covers", "siritools"),
+    ("Entity cards in Siri (27.3+)", r"\bSnippetRepresentableEntity\b",
+     "SnippetRepresentableEntity returning a CardSnippet", "snippets"),
+    ("Schema domain", r"@App(?:Intent|Entity|Enum)\s*\((?:\s*\.\w+\s*,)?\s*schema\s*:",
      "adopt a domain that GENUINELY matches; check the tier first", "schema"),
     ("Open semantics", r"\bOpenIntent\b",
      "OpenIntent on the main entity - prerequisite for Spotlight/VI results", "catalog"),
@@ -1008,8 +942,8 @@ SURFACES: list[tuple[str, str, str, str]] = [
      "the cheapest schema for an app that fits no domain", "schema"),
     ("Find X where", r"\bEntityPropertyQuery\b",
      "EntityPropertyQuery with properties/sortingOptions/comparators", "entities"),
-    ("Proactive prediction", r"\bPredictableIntent\b",
-     "PredictableIntent + IntentPrediction descriptions", "catalog"),
+    ("Proactive prediction", r"\bPredictableIntent\b|\bdonate\s*\(|\(\s*donate:\s*true|IntentDonationManager\.shared\.donate",
+     "donate the actions people take in your UI; PredictableIntent for custom wording", "catalog"),
     ("Undo", r"\bUndoableIntent\b",
      "UndoableIntent + register actions with the supplied undoManager", "sideeffects"),
     ("Focus filters", r"\bSetFocusFilterIntent\b",
@@ -1036,6 +970,7 @@ REF_FILES = {
     "onscreen":    "app-intents-system-surfaces/references/visual-intelligence-and-onscreen.md",
     "packaging":   "app-intents-execution-and-processes/references/packaging.md",
     "ui":          "app-intents-ui-and-feedback/references/ui-integration.md",
+    "siritools":   "app-intents-system-surfaces/references/siri-tools-and-app-skills.md",
     "snippets":    "app-intents-ui-and-feedback/references/snippets.md",
     "entities":    "app-intents-entities-and-search/references/entity-surface.md",
     "spotlight":   "app-intents-entities-and-search/references/spotlight.md",
@@ -1111,7 +1046,7 @@ ACTION_OWNER_RE = re.compile(
 UI_ACTION_PROBES: list[tuple[str, str, str, str]] = [
     ("url-handler", "URL / universal link handling",
      r"\.onOpenURL\s*\(|func\s+application\s*\([^)]*open\s+url|NSUserActivityTypeBrowsingWeb",
-     "each branch of the handler is an action candidate; the handler should call the service, never perform()"),
+     "each branch of the handler is an action candidate; the handler and the intent both call the service"),
     ("action-bus", "NotificationCenter used as an action bus",
      r"NotificationCenter\.default\.post\s*\(",
      "if a user-visible action travels this bus, an intent should own it instead"),

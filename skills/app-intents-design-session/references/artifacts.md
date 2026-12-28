@@ -29,7 +29,7 @@ Rules being applied: verb → intent candidate, noun → entity candidate, no ve
 | SetTodoCompletionIntent | todo, isCompleted | TodoAppEntity | no | split: Control Center toggle needs an absolute set | SetValueIntent |
 | ShowTodosIntent | filter | — | no | merged from show-work / show-home / show-starred | — |
 | SnoozeTodoIntent | todo | TodoAppEntity | requestChoice (duration) | — | — |
-| QuickSnoozeTodoIntent | todo | TodoAppEntity | no — fixed 30 min | split: Live Activity buttons cannot be asked | — |
+| QuickSnoozeTodoIntent | todo | TodoAppEntity | no — fixed 30 min | split: one tap on a Live Activity, no question | — |
 | DeleteTodoIntent | todos (array) | TodoAppEntity | requestConfirmation | — | DeleteIntent |
 | OpenTodoIntent | todo | TodoAppEntity | no | — | OpenIntent |
 
@@ -39,7 +39,7 @@ Rules being applied: verb → intent candidate, noun → entity candidate, no ve
 | CategoryAppEntity | UUID | yes | name | same |
 ```
 
-Every split needs a reason in the "split from" column, and the only legitimate reasons are behavioural — above all *whether the caller can be asked a question*. "A widget calls it" is not one.
+Every split needs a reason in the "split from" column, and the reason is a behaviour, such as *asks a question* or *acts at once*, rather than which surface calls it.
 
 ## 3. Surface assignment
 
@@ -49,10 +49,12 @@ One row per (intent, surface). The last three columns are the design work; a row
 | Intent | Surface | Shows at rest | After it runs | If it fails | Reuses |
 |--------|---------|---------------|---------------|-------------|--------|
 | ToggleTodoCompletionIntent | widget (small) | next 2 todos, one line each | row redraws | timeline shows a stale-safe empty state | existing intent |
-| ToggleUrgentTodoIntent | control | one glyph + done/not-done for the single most urgent todo | control redraws | notification — a control can show neither dialog nor snippet | existing intent |
-| QuickSnoozeTodoIntent | Live Activity | title + remaining time | activity updates | activity keeps the old state; no dialog available | split twin |
+| ToggleUrgentTodoIntent | control | one glyph + done/not-done for the single most urgent todo | control redraws | notification, since the control redraws in its old state | existing intent |
+| QuickSnoozeTodoIntent | Live Activity | title + remaining time | activity updates | activity keeps the old state | split version |
 | ShowTodosIntent | App Shortcut | — | opens the filtered list | Siri says the filter matched nothing | existing intent |
 | AddTodoIntent | App Shortcut | — | dialog: "Added <title>." | Siri reads the error | existing intent |
+| AddTodoIntent | Siri's model (schema `.reminders.createReminder`) | — | Siri says what was added | Siri reads the error | existing intent |
+| ToggleTodoCompletionIntent | Siri's model (`ToolIntent`) | — | Siri says what was completed | Siri reads the error | existing intent |
 ```
 
 App Shortcut slots: **8 of 10 used** — 2 deliberately left. The budget rules and the surface matrix are in `app-intents-system-surfaces`; feedback channels in `app-intents-ui-and-feedback`.

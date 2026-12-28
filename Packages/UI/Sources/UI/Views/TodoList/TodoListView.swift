@@ -3,10 +3,13 @@ import Domain
 #if os(iOS)
 import LiveActivity
 #endif
+import os.log
 import StoreKit
 import SwiftData
 import SwiftUI
 import TodoAppIntents
+
+private let reorderLogger = Logger(subsystem: "dev.touyou.IntentTodo", category: "ManualOrder")
 
 /// The main todo list view.
 ///
@@ -355,9 +358,13 @@ public struct TodoListView: View {
     private func persistReorder(_ orderedIDs: [String]) {
         let service = TodoService.swiftDataBacked(container: modelContext.container)
         let all = todoItems.map { TodoAppEntity(from: $0) }
-        try? service.reorderTodos(
-            orderedIDs: viewModel.manualOrder(applying: orderedIDs, to: all)
-        )
+        do {
+            try service.reorderTodos(
+                orderedIDs: viewModel.manualOrder(applying: orderedIDs, to: all)
+            )
+        } catch {
+            reorderLogger.error("Order not saved: \(String(reflecting: error))")
+        }
     }
 
     /// Puts a todo in front of the delete confirmation.
@@ -426,6 +433,9 @@ private struct TodoListSidebar<Banners: View>: View {
                 ForEach(todos, id: \.id) { todo in
                     TodoListRow(todo: todo, searchTerm: searchTerm, organize: organize,
                                 showsMenu: showsRowMenu, onRequestDeletion: onRequestDeletion)
+                        // Not on the reorderable rows above, whose drag changes the order.
+                        // `draggable(_:)` keeps the id for in-app drops only from 27.3.
+                        .draggable(containerItemID: todo.id)
                         .tag(todo)
                 }
             }
@@ -437,7 +447,7 @@ private struct TodoListSidebar<Banners: View>: View {
         .appEntityIdentifier(forSelectionType: TodoAppEntity.self) { todo in
             EntityIdentifier(for: TodoAppEntity.self, identifier: todo.id)
         }
-        .modifier(ReorderContainer(enabled: isReorderable, todos: todos, onReorder: onReorder))
+        .modifier(ListDragBehavior(isReorderable: isReorderable, todos: todos, onReorder: onReorder))
         #if os(macOS)
         // ⌫ / ⌦ on the focused list. Routed through the responder chain rather than a
         // plain-key `keyboardShortcut`, which would swallow backspace in the search
@@ -533,23 +543,30 @@ private struct RowMenu<MenuContent: View>: ViewModifier {
     }
 }
 
-// MARK: - Reorder wiring (WWDC 2026 reorderable containers)
+// MARK: - Drag wiring (WWDC 2026 reorderable and drag containers)
 
-/// Attaches `.reorderContainer(for:itemID:)` to the list when manual reordering is
-/// active and the OS supports it. Kept as a `ViewModifier` so the `#available`
-/// gate lives in one place and the list body stays readable.
-private struct ReorderContainer: ViewModifier {
-    let enabled: Bool
+/// What dragging a row does: change the manual order, or carry the todo to a list or
+/// another app.
+///
+/// One or the other. With a `dragContainer` around it, the reorder container reports the
+/// order from before the drag, so the row moves on screen and nothing is saved.
+private struct ListDragBehavior: ViewModifier {
+    let isReorderable: Bool
     let todos: [TodoAppEntity]
     let onReorder: ([String]) -> Void
 
     func body(content: Content) -> some View {
-        if #available(iOS 27, macOS 27, visionOS 27, *), enabled {
+        if isReorderable {
             content.reorderContainer(for: TodoAppEntity.self, itemID: \.id) { difference in
                 onReorder(difference.newOrder(from: todos))
             }
         } else {
             content
+                .dragContainer(for: TodoAppEntity.self, itemID: \.id) { (id: TodoAppEntity.ID) in
+                    todos.filter { $0.id == id }
+                }
+                // The default keeps the drag inside the app on iOS.
+                .dragConfiguration(DragConfiguration(operationsOutsideApp: .init(allowCopy: true)))
         }
     }
 }
@@ -752,6 +769,8 @@ private struct TodoListToolbar: ToolbarContent {
                 Label(.copy("Lists"), systemImage: "folder")
                     .labelStyle(.iconOnly)
             }
+            // Holding a dragged todo over the button opens the lists to drop it on.
+            .springLoadingBehavior(.enabled)
             .accessibilityIdentifier("browseListsButton")
         }
 

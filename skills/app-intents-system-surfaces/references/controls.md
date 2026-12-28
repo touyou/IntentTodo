@@ -1,6 +1,6 @@
 # Control Center
 
-Controls are the surface with the least feedback and the tightest correctness requirements, so they are worth their own file.
+Controls show one glyph and one state, so what they show has to be right.
 
 ## Button or toggle
 
@@ -12,7 +12,7 @@ Controls are the surface with the least feedback and the tightest correctness re
 
 **A toggle needs a fixed target.** `isOn` must be a value the provider can read back on the next reload. "Complete the most urgent item" cannot be a toggle: completing it makes the provider return a *different*, incomplete item, so the on-state never persists. Either pin the target through configuration, or use a button.
 
-Because the system supplies the destination state, a toggle's intent must be an **absolute setter**, not a flip. That is the one legitimate reason to have both `ToggleXIntent` and `SetXIntent` (`app-intents-centric-design`).
+Because the system supplies the destination state, a toggle's intent must be an **absolute setter**, not a flip. That is why an app can have both `ToggleXIntent` and `SetXIntent` (`app-intents-centric-design`).
 
 ## Configuration
 
@@ -30,26 +30,24 @@ A `ControlConfigurationIntent` the app never references can stay **in the widget
 
 **The configuration's entity snapshot is stale.** Re-read by id on every `currentValue(configuration:)`, and fall back to an "unconfigured" state if the target was deleted meanwhile — otherwise the control renders a title for a row that no longer exists.
 
-## Value providers must throw
+## Value providers throw
 
 ```swift
 struct Provider: ControlValueProvider {
     var previewValue: Int { 3 }        // gallery preview; for a toggle, return the OFF state
     func currentValue() async throws -> Int {
-        try await MainActor.run { … }  // throw, don't paper over
+        try await MainActor.run { … }  // let the error through
     }
 }
 ```
 
-"You can also throw an error to tell the system that the state couldn't be computed" [Apple: wwdc2024-10157 10:26]. Collapsing to `try? … ?? 0` displays a **confident lie** — "all done", "nothing due" — which is worse than an error state, because the person acts on it.
+"You can also throw an error to tell the system that the state couldn't be computed" [Apple: wwdc2024-10157 10:26]. `try? … ?? 0` would read as "all done" or "nothing due", and the person acts on it.
 
 Async fetching belongs in the provider, not in `body`; the system runs provider → body on reload.
 
-## Feedback: three channels, and none of them is a dialog
+## Feedback
 
-Controls present **neither `.result(dialog:)` nor `snippetIntent:`** [measured 2026-08-12, iOS 27]. That is not inferred from a documentation omission — it was settled by running the same intent from Spotlight (snippet appears) and from a control (it does not), changing nothing else. Full method and matrix in `app-intents-ui-and-feedback`.
-
-What you do have:
+A control answers by updating itself:
 
 1. **Automatic reload after `perform()` returns** — "the system automatically reloads it when the control's app intent's `perform()` function returns" [Apple]. This is the primary feedback: the control redraws with the new truth.
 2. **`controlWidgetStatus(_:)`** — transient status text. Apple: "Use status text sparingly and only in situations where important information isn't conveyed by the control." If the toggle state or the count already says it, this is noise.
@@ -57,11 +55,11 @@ What you do have:
 
 **Notify on failure only.** A failed control action redraws in the previous state, which is indistinguishable from "nothing happened". Success needs no notification: it would double up with the redraw and linger in Notification Center.
 
-And **do not let the only channel fail silently**: `UNUserNotificationCenter.add` returns no error when notifications are denied. Check `authorizationStatus` before sending, and if you cannot send, record the miss somewhere the app can surface later (a banner offering to open Settings). Same for a Live Activity disabled in Settings.
+`UNUserNotificationCenter.add` returns no error when notifications are denied, so check `authorizationStatus` before sending, and if you cannot send, record the miss somewhere the app can surface later (a banner offering to open Settings). Same for a Live Activity disabled in Settings.
 
-If the point is to *read* something, a control is the wrong surface. Send the person to the right screen with a `.foreground(.immediate)` launch intent, and put the summary in Siri / Spotlight / Shortcuts where dialogs and snippets do render.
+If the point is to *read* something, Siri, Spotlight or a widget fits better. Send the person to the right screen with a `.foreground(.immediate)` launch intent.
 
-Calling `continueInForeground()` from a control-invoked intent is **unverified** [inferred]. Use a `.foreground(.immediate)` launch intent from `ControlWidgetButton` instead.
+To take the person into the app, use a `.foreground(.immediate)` launch intent in `ControlWidgetButton`.
 
 ## Availability
 
@@ -160,7 +158,8 @@ extension TodoCountControl {
             // Throw on failure — `try? … ?? 0` would render a confident lie ("all done").
             try await MainActor.run {
                 let descriptor = FetchDescriptor<TodoItem>(predicate: #Predicate { !$0.isCompleted })
-                return try sharedWidgetModelContainer.mainContext.fetchCount(descriptor)
+                // A fresh context: the extension's long-lived mainContext can return stale rows.
+                return try ModelContext(sharedWidgetModelContainer).fetchCount(descriptor)
             }
         }
     }

@@ -12,11 +12,20 @@ main bundle"). So the keys have to be carried as **manual entries** in the app t
 A missing key is invisible: the build is green and the app is fine in the source
 language — only the translated build falls back to English.
 
-Usage (the built-in TARGETS catalogs are resolved from the Git repository that contains
-the working directory, or from --root; a --catalog path is used as given):
-    python3 check_intent_copy_localization.py            # every target that links the package
+Usage, after a build:
+    # one target
     python3 check_intent_copy_localization.py --app path/to/MyApp.app \
-        --catalog IntentTodo/Localizable.xcstrings
+        --catalog MyApp/Localizable.xcstrings
+    # newest build of MyApp.app in DerivedData, by product name (not scheme name)
+    python3 check_intent_copy_localization.py --name MyApp --catalog MyApp/Localizable.xcstrings
+    # every target that links the intents, listed once in a file you commit
+    python3 check_intent_copy_localization.py --config intent-copy-targets.json
+
+The config names each bundle by its path inside the .app ("" is the app itself) and its
+catalog relative to --root (default: the Git repository that contains the working directory):
+    {"name": "MyApp", "targets": [
+        {"bundle": "", "catalog": "MyApp/Localizable.xcstrings"},
+        {"bundle": "PlugIns/MyWidgetExtension.appex", "catalog": "MyWidget/Localizable.xcstrings"}]}
 
 Not covered here: `IntentDialog` strings. They are built inside `perform()` and never
 reach the metadata, so this script can't see them. To inventory those, temporarily give
@@ -24,10 +33,9 @@ the package a `defaultLocalization` plus a `Resources/Localizable.xcstrings`, bu
 read the keys Xcode extracts into it (then revert — a package catalog is never consulted
 for intent copy).
 
-Exit status: 0 when every metadata key is present in the catalog, 1 otherwise.
-
-現在のルール: docs/insights/03-app-intents-core.md「Intent のコピーがどこから引かれるか」
-経緯: docs/devlog/2026-08-28-intent-copy-localization.md
+Exit status: 0 when every metadata key is present in the catalog, 1 when keys are missing
+(with --fail-on untranslated, also when a translation is) or nothing could be checked,
+2 on a usage error.
 """
 
 from __future__ import annotations
@@ -59,20 +67,13 @@ def find_repo_root(start: str) -> str:
 
 REPO_ROOT = find_repo_root(os.getcwd())
 
-# Every target that links TodoAppIntents needs the keys in *its own* main bundle.
-# The Widget extension has no catalog of its own — it shares the watch app's via a
-# membership exception (see docs/devlog/2026-08-28-ja-localization.md).
-TARGETS = [
-    ("", "IntentTodo/Localizable.xcstrings"),
-    ("Watch/IntentTodoWatchApp.app", "IntentTodoWatchApp/Localizable.xcstrings"),
-    ("PlugIns/IntentTodoLiveActivityExtension.appex", "IntentTodoLiveActivity/Localizable.xcstrings"),
-    ("PlugIns/IntentTodoWidgetExtension.appex", "IntentTodoWatchApp/Localizable.xcstrings"),
-]
-
 
 def find_app(name: str) -> str | None:
-    """Newest built .app for `name` in DerivedData, preferring a simulator build."""
-    pattern = os.path.join(DERIVED_DATA, f"{name}-*", "Build", "Products", "*", f"{name}.app")
+    """Newest built `name`.app in DerivedData, preferring a simulator build.
+
+    The DerivedData folder is named after the project, which can differ from the product.
+    """
+    pattern = os.path.join(DERIVED_DATA, "*", "Build", "Products", "*", f"{name}.app")
     candidates = [p for p in glob.glob(pattern) if os.path.isdir(p)]
     if not candidates:
         return None
@@ -120,9 +121,42 @@ def localizable_keys(actionsdata: dict) -> dict[str, set[str]]:
     return groups
 
 
-def check(bundle: str, catalog: str, locale: str) -> int:
-    """Report and return the number of metadata keys the catalog doesn't carry."""
+def is_translated(localization: dict) -> bool:
+    """True when every unit has a value and none is still marked `new`.
+
+    `needs_review` and `machine_translated` values ship like any other, so they count.
+    Plural and device variations nest their units, so the whole entry is walked.
+    """
+    if localization.get("stringSet"):
+        return True
+    units = []
+
+    def walk(node) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == "stringUnit":
+                    units.append(value)
+                else:
+                    walk(value)
+
+    walk(localization)
+    return bool(units) and all(
+        unit.get("value") and unit.get("state") != "new" for unit in units
+    )
+
+
+def target_locales(catalog: dict) -> list[str]:
+    """Every language the catalog holds besides its source language."""
+    found = {code for entry in catalog["strings"].values() for code in entry.get("localizations", {})}
+    return sorted(found - {catalog.get("sourceLanguage")})
+
+
+def check(bundle: str, catalog: str, locale: str | None, fail_on: str) -> int:
+    """Report the gaps and return how many of them count as a failure."""
     data_path = os.path.join(bundle, "Metadata.appintents", "extract.actionsdata")
+    mac_path = os.path.join(bundle, "Contents", "Resources", "Metadata.appintents", "extract.actionsdata")
+    if not os.path.exists(data_path) and os.path.exists(mac_path):
+        data_path = mac_path
     label = f"{os.path.basename(bundle)} → {os.path.relpath(catalog, REPO_ROOT)}"
     if not os.path.exists(data_path):
         print(f"{label}\n  error: {data_path} not found", file=sys.stderr)
@@ -130,37 +164,52 @@ def check(bundle: str, catalog: str, locale: str) -> int:
 
     with open(data_path) as handle:
         groups = localizable_keys(json.load(handle))
+    if not os.path.exists(catalog):
+        print(f"{label}\n  error: {catalog} not found", file=sys.stderr)
+        return 1
     with open(catalog) as handle:
-        strings = json.load(handle)["strings"]
+        catalog_data = json.load(handle)
+    strings = catalog_data["strings"]
+    locales = [locale] if locale else target_locales(catalog_data)
 
     missing: list[tuple[str, str]] = []
-    untranslated: list[tuple[str, str]] = []
+    untranslated: dict[str, list[tuple[str, str]]] = {code: [] for code in locales}
     for group, keys in sorted(groups.items()):
         for key in sorted(keys):
             entry = strings.get(key)
             if entry is None:
                 missing.append((group, key))
             elif entry.get("shouldTranslate") is not False:
-                unit = entry.get("localizations", {}).get(locale, {}).get("stringUnit", {})
-                if not unit.get("value"):
-                    untranslated.append((group, key))
+                for code in locales:
+                    if not is_translated(entry.get("localizations", {}).get(code, {})):
+                        untranslated[code].append((group, key))
 
     total = sum(len(keys) for keys in groups.values())
     print(f"{label}")
-    print(f"  {total} metadata keys / {len(missing)} missing / {len(untranslated)} untranslated in {locale}")
-    for tag, rows in (("MISSING", missing), (f"UNTRANSLATED ({locale})", untranslated)):
+    summary = [f"{total} metadata keys", f"{len(missing)} missing"]
+    summary += [f"{len(rows)} untranslated in {code}" for code, rows in untranslated.items()]
+    if not locales:
+        summary.append("no translated language in the catalog")
+    print(f"  {' / '.join(summary)}")
+    for tag, rows in [("MISSING", missing)] + [(f"UNTRANSLATED ({c})", r) for c, r in untranslated.items()]:
         for group, key in rows:
             print(f"    {tag} [{group}] {key!r}")
+    if fail_on == "untranslated":
+        return len(missing) + sum(len(rows) for rows in untranslated.values())
     return len(missing)
 
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--app", help="path to the built .app (default: newest IntentTodo build in DerivedData)")
-    parser.add_argument("--name", default="IntentTodo", help="scheme/app name to look for in DerivedData")
-    parser.add_argument("--catalog", help="check only this catalog against --app (default: every target)")
-    parser.add_argument("--locale", default="ja", help="locale to report untranslated keys for")
-    parser.add_argument("--root", help="repository root the TARGETS catalogs are relative to "
+    parser.add_argument("--app", help="path to the built .app")
+    parser.add_argument("--name", help="product name to look for in DerivedData when --app is not given")
+    parser.add_argument("--catalog", help="the String Catalog to check --app / --name against")
+    parser.add_argument("--config", help="JSON file that lists every target and its catalog")
+    parser.add_argument("--locale", help="report untranslated keys for this language only "
+                        "(default: every language in the catalog except the source language)")
+    parser.add_argument("--fail-on", choices=["missing", "untranslated"], default="missing",
+                        help="what makes the exit status 1 (default: missing keys only)")
+    parser.add_argument("--root", help="directory the config's catalogs are relative to "
                         "(default: the Git repository that contains the working directory)")
     args = parser.parse_args(argv)
 
@@ -168,20 +217,32 @@ def main(argv: list[str]) -> int:
     if args.root:
         REPO_ROOT = os.path.abspath(args.root)
 
-    app = args.app or find_app(args.name)
+    config = {}
+    if args.config:
+        with open(args.config) as handle:
+            config = json.load(handle)
+    if not (args.catalog or config.get("targets")):
+        parser.error("say what to check: --catalog for one target, or --config for all of them")
+
+    name = args.name or config.get("name")
+    if not (args.app or name):
+        parser.error("say which build to read: --app PATH or --name PRODUCT")
+    app = args.app or find_app(name)
     if not app:
-        print(f"error: no built {args.name}.app found under {DERIVED_DATA}. Build first.", file=sys.stderr)
+        print(f"error: no built {name}.app found under {DERIVED_DATA}. Build first.", file=sys.stderr)
         return 1
+    print(f"reading {app}")
 
     if args.catalog:
-        return 1 if check(app, args.catalog, args.locale) else 0
+        return 1 if check(app, args.catalog, args.locale, args.fail_on) else 0
 
     missing = 0
-    for relative_bundle, relative_catalog in TARGETS:
+    for target in config["targets"]:
         missing += check(
-            os.path.join(app, relative_bundle) if relative_bundle else app,
-            os.path.join(REPO_ROOT, relative_catalog),
+            os.path.join(app, target["bundle"]) if target["bundle"] else app,
+            os.path.join(REPO_ROOT, target["catalog"]),
             args.locale,
+            args.fail_on,
         )
     return 1 if missing else 0
 

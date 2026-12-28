@@ -125,6 +125,9 @@ struct IntentTodoApp: App {
                 #if os(iOS) || os(visionOS) || os(macOS)
                 .whatsNewOnUpdate()
                 #endif
+                #if os(iOS) || os(macOS)
+                .requestsAgeRangeWhereRequired()
+                #endif
                 #if DEBUG
                 // Screenshot runs pass the ephemeral-store argument too, so this replaces
                 // the contents of a throwaway store rather than the person's own todos.
