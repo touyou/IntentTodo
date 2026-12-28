@@ -22,6 +22,9 @@ DeleteRule の `.deny` が CloudKit で未サポートである点も、同じ�
   27.3 で直ったかを書いた公式の資料は見つからず、回避策として載っている「子から消す」にした
 - 別の `ModelContext` で書く案は採らなかった。`@Query` や Intent が返すモデルと別のコンテキストになり、
   保存のたびに読み直しが要る
-- SwiftData の保存をテストから確実に失敗させる公式の方法は見つからず、保存の呼び出しをテストで差し替えた。
-  ディスクが一杯のときなど、本物の失敗では確かめていない
-- この環境には Xcode が無く、ビルドとテストは確かめずに PR にした
+- SwiftData の保存をテストから確実に失敗させる公式の方法は見つからず、保存の呼び出しをテストで差し替えた
+- Mac（Xcode 27.3）で確かめた結果: `rollback()` の 1 行を外すと `FailedSaveTests` は 5 件中 4 件が落ち、戻すと全部通った。
+  本物の失敗も、読み取り専用（`allowsSave: false`）で開いたストアに保存して見た。`save()` は throw し
+  （`NSCocoaErrorDomain` 513）、`hasChanges` は `true` のままで、`rollback()` で元の値に戻った
+- 同じ確認で、削除のあとに ⌘Z を押すと落ちる不具合が見つかった（`undo was called with too many nested undo groups`）。
+  この変更の前の版でも落ちるので、ここでは直していない
