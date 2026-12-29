@@ -8,9 +8,8 @@ import Foundation
 
 /// Registers undo handlers for todo mutations performed by `UndoableIntent`s.
 ///
-/// `undoManager` is provided by the surface that ran the intent; callers that do not have
-/// one (a widget `Button(intent:)`, for instance) leave it `nil` and every registration
-/// becomes a no-op. That is expected, not a failure.
+/// They land on `TodoService.undoManager`. Without a window it is `nil` and every registration
+/// becomes a no-op. That is expected, not a failure: only the app's interface can undo.
 enum TodoUndoRegistrar {
     /// Registers undo for a delete. `snapshots` must have been taken *before* deleting.
     ///
@@ -19,10 +18,9 @@ enum TodoUndoRegistrar {
     @MainActor
     static func registerRestore(
         _ snapshots: [TodoItemSnapshot],
-        undoManager: UndoManager?,
         service: TodoService
     ) {
-        guard let undoManager, !snapshots.isEmpty else { return }
+        guard let undoManager = service.undoManager, !snapshots.isEmpty else { return }
         undoManager.registerUndo(withTarget: service) { service in
             for snapshot in snapshots {
                 // One failure must not stop the rest: throwing mid-undo would leave a
@@ -44,10 +42,9 @@ enum TodoUndoRegistrar {
     static func registerCompletionChange(
         todoId: String,
         previousValue: Bool,
-        undoManager: UndoManager?,
         service: TodoService
     ) {
-        guard let undoManager else { return }
+        guard let undoManager = service.undoManager else { return }
         undoManager.registerUndo(withTarget: service) { service in
             _ = try? service.setCompletion(todoId: todoId, isCompleted: previousValue)
         }

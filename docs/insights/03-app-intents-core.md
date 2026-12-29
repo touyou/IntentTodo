@@ -1866,8 +1866,18 @@ struct DeleteAlarmIntent: UndoableIntent {
 - **`UndoManager.registerUndo(withTarget:handler:)` はハンドラごと `@MainActor`**（Foundation の
   swiftinterface で `handler: @escaping @MainActor (TargetType) -> Void`）。`Task { @MainActor in }` で
   ホップする必要はなく、`TodoService` をそのまま呼べる
-- **`undoManager` は呼出元が用意しなければ `nil`**。ウィジェットの `Button(intent:)` などでは登録が
-  丸ごと no-op になる。これは失敗ではなく想定どおりの分岐なので、`guard let` で静かに抜ける
+- 🚨 **登録先は `UndoableIntent.undoManager` ではなく、画面の `UndoManager`**（`TodoService.undoManager`。ルートの
+  View が `registersUndo(with:)` で渡す）。Apple は「いちばん合うものをシステムが渡す」と案内しているが、iOS 27.3 の
+  シミュレータで測ると 2 つの問題があった。上の CosmoTunes の形は、そのままでは落ちる
+  - 渡るものが画面のものと違う起動があり、⌘Z を押しても何も戻らない（10 回中 7 回）
+  - 読むたびに、取り消しのまとまりが 1 つ開いたまま残る。2 つ以上残ると、`undo()` が例外を投げてアプリが落ちる
+- `UndoableIntent` への準拠は残す。準拠だけならまとまりは開かない。SDK を上げたら `undoManager` を起動し直しながら
+  10 回測り、毎回画面のものが渡るようになっていたら公式の形へ戻す。経緯: [docs/devlog/2026-12-29-undo-crash.md](../devlog/2026-12-29-undo-crash.md)
+- **画面が無ければ `nil` で、登録は丸ごと no-op になる**。取り消しはアプリの画面から行うもので、画面なしでは戻す手段が
+  無いので、失敗ではなく想定どおりの分岐
+- **iPad でウィンドウを 2 つ並べると、最後にアクティブになったほうに登録される**。`appearsActive` は macOS 以外では
+  常に true なので、並んだどちらを操作したかは見分けられない。もう片方を閉じた直後も、残ったウィンドウがアクティブに
+  なり直すまでは戻せないことがある
 - **完了トグルの undo は「逆トグル」ではなく「元の値へ `setCompletion`」**。undo するまでの間に別経路
   （Siri / ウィジェット / 別デバイスの CloudKit マージ）で状態が変わっていると、トグルは意図と逆へ倒れる
 - **復元は idempotent にする**。`TodoService.restore(_:)` は同じ id の todo が既にあればそれを返すだけ。

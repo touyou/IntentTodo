@@ -10,7 +10,7 @@
       "name": "app-intents-centric-design",
       "source": "./",
       "description": "Nine scene-scoped skills for building Apple platform apps around App Intents, from a facilitated design session to finding out when they silently fail",
-      "version": "0.9.0",
+      "version": "0.10.0",
       "author": {
         "name": "touyou"
       },
