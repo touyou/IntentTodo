@@ -64,8 +64,8 @@ enum TodoUndoRegistrar {
     /// Each read of `UndoableIntent.undoManager` opens an undo group that App Intents never ends
     /// (measured on iOS 27.3), and `UndoManager.undo()` raises while more than one is open.
     ///
-    /// The outermost group stays: `groupsByEvent` opened it, and the run loop ends it without
-    /// checking, so ending it here raises at the end of the event.
+    /// The outermost group stays: it is the one `groupsByEvent` opens, and the run loop raises
+    /// if it is already gone. If an OS starts ending its own group, this has to go.
     @MainActor
     private static func closeGroupsOpenedByReading(_ undoManager: UndoManager) {
         UndoTrace.log("read done level=\(undoManager.groupingLevel)")
