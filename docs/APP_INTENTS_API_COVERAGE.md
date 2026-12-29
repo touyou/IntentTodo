@@ -211,7 +211,7 @@ Intent 側の適合は**要求がビルドでしか出ない**（ライブ診断
 | API | 一言 | 状態 | このアプリでの扱い |
 |---|---|:--:|---|
 | `NSUserActivity.appEntityIdentifier` | 表示中の単一 entity を提供 | ✅ | `TodoDetailView` ほか |
-| `.appEntityIdentifier(forSelectionType:)` | 一覧の各行を提供 | ✅ | `TodoListView` / `VisionOSTodoView`。**`List` の selection 型が手がかり**なので selection の無い watchOS は行ごとの単一 annotation |
+| `.appEntityIdentifier(forSelectionType:)` | 一覧の各行を提供 | ✅ | `TodoListView`。**`List` の selection 型が手がかり**なので selection の無い watchOS は行ごとの単一 annotation |
 | `.appEntityUIElements` | bounds を推測できない描画に明示 | 🚫 | `Canvas` 等を使っていない |
 | `UNMutableNotificationContent.appEntityIdentifiers` | 通知に entity を紐付け | ✅ | Control のエラー通知 |
 | `AppEntityAnnotatable` / `UICollectionViewAppIntentsDataSource` | UIKit 側の onscreen 提供 | 🚫 | SwiftUI アプリなので対象外 |
