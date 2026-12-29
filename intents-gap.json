@@ -34,6 +34,7 @@
     "ui-button Packages/UI/Sources/UI/Views/Settings/SettingsView.swift: Button {": "debug screen: reloads system surfaces by hand",
     "ui-button Packages/UI/Sources/UI/Views/Settings/SettingsView.swift: Button { (2)": "debug screen: reloads system surfaces by hand",
     "ui-button Packages/UI/Sources/UI/Views/Settings/SettingsView.swift: Button { (3)": "debug screen: reloads system surfaces by hand",
+    "ui-button Packages/UI/Sources/UI/Views/Settings/TipJarSection.swift: Button {": "a tip is an App Store purchase, confirmed in the app's own payment sheet; it unlocks nothing Siri / Shortcuts could use",
     "ui-button Packages/UI/Sources/UI/Views/TodoDetail/TodoDetailView.swift: Button(role: .destructive) {": "confirm step: the dialog's confirm button runs the non-asking intent",
     "ui-button Packages/UI/Sources/UI/Views/TodoList/TodoListView.swift: Button(role: .destructive) {": "confirm step: the dialog's confirm button runs the non-asking intent",
     "ui-button Packages/UI/Sources/UI/Views/VisionOS/VisionOSTodoDetailView.swift: Button(role: .destructive) {": "confirm step: the dialog's confirm button runs the non-asking intent",
