@@ -50,6 +50,7 @@ struct TodoDeadlineLiveActivity: Widget {
 
                     HStack(spacing: 16) {
                         Button(intent: ToggleTodoCompletionIntent(todo: todoEntity)) {
+                            // White is only about 2:1 on system green.
                             Label("Complete", systemImage: "checkmark.circle.fill")
                                 .foregroundStyle(.black)
                         }
