@@ -2049,6 +2049,16 @@
         }
       }
     },
+    "Upcoming" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期限前"
+          }
+        }
+      }
+    },
     "Update ${list}" : {
       "localizations" : {
         "ja" : {

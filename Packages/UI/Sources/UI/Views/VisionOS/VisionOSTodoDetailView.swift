@@ -167,11 +167,11 @@ private struct VisionOSTimeRemainingIndicator: View {
         }
     }
 
-    private static func label(for status: DueDateStatus) -> String {
+    private static func label(for status: DueDateStatus) -> LocalizedStringResource {
         switch status {
-        case .overdue: return "Overdue"
-        case .dueSoon: return "Due Soon"
-        case .normal: return "Upcoming"
+        case .overdue: return .copy("Overdue")
+        case .dueSoon: return .copy("Due Soon")
+        case .normal: return .copy("Upcoming")
         }
     }
 }
