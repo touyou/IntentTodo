@@ -122,6 +122,11 @@ struct IntentTodoApp: App {
         WindowGroup {
             TodoListView()
                 .environment(navigationModel)
+                #if DEBUG && os(iOS)
+                .overlay {
+                    if UndoProbeLog.isRequested { UndoProbeView() }
+                }
+                #endif
                 #if os(iOS) || os(visionOS) || os(macOS)
                 .whatsNewOnUpdate()
                 #endif
