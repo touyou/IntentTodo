@@ -63,11 +63,7 @@ public struct DeleteTodosIntent: DeleteIntent, UndoableIntent {
         for entity in entities {
             snapshots.append(try todoService.snapshot(todoId: entity.id))
             try todoService.delete(todoId: entity.id)
-            // Drop donations referencing a now-deleted todo so the system stops
-            // suggesting actions it can no longer perform (IntentDonationManager).
-            _ = try? await IntentDonationManager.shared.deleteDonations(
-                matching: .entityIdentifiers([EntityIdentifier(for: entity)])
-            )
+            TodoDonationCleanup.discardDonations(for: entity)
         }
         TodoUndoRegistrar.registerRestore(
             snapshots,

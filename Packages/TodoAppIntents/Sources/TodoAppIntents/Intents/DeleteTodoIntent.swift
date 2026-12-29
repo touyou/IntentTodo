@@ -47,16 +47,11 @@ public struct DeleteTodoIntent: UndoableIntent {
         // Taken before the delete: nothing can be read off a deleted `TodoItem`.
         let snapshot = try todoService.snapshot(todoId: todo.id)
         try todoService.delete(todoId: todo.id)
+        TodoDonationCleanup.discardDonations(for: todo)
         TodoUndoRegistrar.registerRestore(
             [snapshot],
             undoManager: undoManager,
             service: todoService
-        )
-
-        // The todo no longer exists — remove any donations that reference it so the
-        // system stops suggesting actions it can't perform (IntentDonationManager).
-        _ = try? await IntentDonationManager.shared.deleteDonations(
-            matching: .entityIdentifiers([EntityIdentifier(for: todo)])
         )
 
         return .result()
