@@ -19,10 +19,10 @@ enum TodoUndoRegistrar {
     @MainActor
     static func registerRestore(
         _ snapshots: [TodoItemSnapshot],
-        undoManager: UndoManager?,
+        undoManager given: @autoclosure () -> UndoManager?,
         service: TodoService
     ) {
-        guard let undoManager else { return }
+        guard let undoManager = UndoTrace.manager(given()) else { return }
         closeGroupsOpenedByReading(undoManager)
         guard !snapshots.isEmpty else { return }
         undoManager.registerUndo(withTarget: service) { service in
@@ -47,10 +47,10 @@ enum TodoUndoRegistrar {
     static func registerCompletionChange(
         todoId: String,
         previousValue: Bool,
-        undoManager: UndoManager?,
+        undoManager given: @autoclosure () -> UndoManager?,
         service: TodoService
     ) {
-        guard let undoManager else { return }
+        guard let undoManager = UndoTrace.manager(given()) else { return }
         closeGroupsOpenedByReading(undoManager)
         undoManager.registerUndo(withTarget: service) { service in
             _ = try? service.setCompletion(todoId: todoId, isCompleted: previousValue)
@@ -70,7 +70,6 @@ enum TodoUndoRegistrar {
     /// if it is already gone. If an OS starts ending its own group, this has to go.
     @MainActor
     private static func closeGroupsOpenedByReading(_ undoManager: UndoManager) {
-        UndoTrace.log("read done", undoManager)
         switch UndoTrace.form {
         case "none":
             break

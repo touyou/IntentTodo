@@ -285,8 +285,8 @@ final class IntentTodoUITest: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground, "Undo should not take the app down")
     }
 
-    /// One run in a process where nothing has been typed. The first key may not be delivered, so
-    /// this counts the presses it takes; the log tells a lost key from a refused undo.
+    /// One run in a process where nothing has been typed. ⌘J does nothing in the app: if the first
+    /// ⌘Z works after it, what gets lost is the first key of the process, whichever it is.
     @MainActor
     func testUndoWithoutTyping() throws {
         app.terminate()
@@ -302,6 +302,7 @@ final class IntentTodoUITest: XCTestCase {
         deleteButton.tap()
         XCTAssertTrue(findTodoCell(title: title).waitForNonExistence(timeout: 5), "Todo should be deleted")
 
+        app.typeKey("j", modifierFlags: .command)
         for press in 1...2 {
             app.typeKey("z", modifierFlags: .command)
             if findTodoCell(title: title).waitForExistence(timeout: 3) {

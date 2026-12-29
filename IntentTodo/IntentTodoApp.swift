@@ -124,6 +124,7 @@ struct IntentTodoApp: App {
         WindowGroup {
             TodoListView()
                 .environment(navigationModel)
+                .modifier(UndoTraceEnvironment())
                 #if os(iOS) || os(visionOS) || os(macOS)
                 .whatsNewOnUpdate()
                 #endif
@@ -275,6 +276,17 @@ struct IntentTodoApp: App {
             }
         } catch {
             logger.error("Notification permission request failed: \(error.localizedDescription)")
+        }
+    }
+}
+
+/// Throwaway probe, never merged.
+private struct UndoTraceEnvironment: ViewModifier {
+    @Environment(\.undoManager) private var undoManager
+
+    func body(content: Content) -> some View {
+        content.onChange(of: undoManager.map(ObjectIdentifier.init), initial: true) {
+            UndoTrace.environmentUndoManager = undoManager
         }
     }
 }

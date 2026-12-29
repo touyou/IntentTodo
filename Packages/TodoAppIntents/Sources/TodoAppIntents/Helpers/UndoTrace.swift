@@ -1,5 +1,5 @@
 // Throwaway probe, never merged: logs every undo group from launch, and picks which form of
-// closing them runs. Launch with `-undo-form now`, `after` or `none`.
+// closing them runs. Launch with `-undo-form now`, `window`, `after` or `none`.
 
 import Foundation
 import os.log
@@ -23,7 +23,28 @@ public enum UndoTrace {
     @MainActor
     static func log(_ line: String, _ undoManager: UndoManager) {
         let id = UInt(bitPattern: ObjectIdentifier(undoManager).hashValue) % 100_000
-        log("\(line) manager=\(id) level=\(undoManager.groupingLevel)")
+        let owner = undoManager === environmentUndoManager ? "window" : "other"
+        log("\(line) manager=\(id) \(owner) byEvent=\(undoManager.groupsByEvent) level=\(undoManager.groupingLevel)")
+    }
+
+    /// `EnvironmentValues.undoManager` of the app's root view.
+    @MainActor public static weak var environmentUndoManager: UndoManager?
+
+    /// The manager to register on. `window` never reads the one App Intents provides, so nothing
+    /// is left open for it to close.
+    @MainActor
+    static func manager(_ given: @autoclosure () -> UndoManager?) -> UndoManager? {
+        guard form != "window" else {
+            if environmentUndoManager == nil { log("no window manager") }
+            return environmentUndoManager
+        }
+        let undoManager = given()
+        if let undoManager {
+            log("GIVEN", undoManager)
+        } else {
+            log("GIVEN nil")
+        }
+        return undoManager
     }
 
     public static func start() {
