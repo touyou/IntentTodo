@@ -109,7 +109,7 @@ final class ScreenshotTests: XCTestCase {
 
     /// Walks the app the way a person would, capturing on the way.
     ///
-    /// Only for the touch platforms. On macOS a whole sidebar row collapses into one
+    /// Only for the touch platforms. On macOS a whole todo row collapses into one
     /// accessibility element, so there is nothing to tap that opens the detail screen.
     @MainActor
     private func captureByNavigating() throws {

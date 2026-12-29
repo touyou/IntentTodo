@@ -140,8 +140,9 @@ struct IntentTodoApp: App {
 ### 列は 3 つ（リスト / やること / 詳細）
 
 Mac だけ、いちばん左の列にリスト（すべて・未分類・マイリスト）を出す（`TodoListsSidebar`）。リマインダーやメールと同じ並びで、
-1 回押すだけでリストが替わり、やることをリストへ直接ドラッグできる。iPhone と iPad は 2 列のまま、フォルダのボタンから開く。
-行の選択は、外せない `List(selection:)`（`Binding<TodoListFilter>` を渡す、macOS 専用の形）にして、どのリストも選ばれていない状態を作らない。
+1 回押すだけでリストが替わり、やることをリストへ直接ドラッグできる（手動の並べ替え中を除く）。ほかの端末は 2 列のまま、フォルダのボタンから開く。
+行の選択は、外せない `List(selection:)`（`Binding<TodoListFilter>` を渡す、macOS 専用の形）にして、余白を押しても選択が外れない。
+見ているリストが消えたら「すべて」に戻す。
 
 経緯: [docs/devlog/2026-12-29-mac-lists-sidebar.md](../devlog/2026-12-29-mac-lists-sidebar.md)
 

@@ -1,7 +1,7 @@
-// Browsing by list, from the todo list itself.
+// Browsing by list: a screen pushed from the todo list, or the Mac's sidebar.
 //
-// Deliberately separate from `ListManagementView`: **this screen picks what you are looking
-// at, that one edits what exists.** Renaming a list is a settings-shaped job you do rarely;
+// Deliberately separate from `ListManagementView`: **this picks what you are looking at,
+// that one edits what exists.** Renaming a list is a settings-shaped job you do rarely;
 // switching to a list is part of reading your todos. Folding both into one screen made the
 // destructive actions sit in the path of ordinary browsing.
 
@@ -17,12 +17,33 @@ struct TodoListsSidebar: View {
     @Binding var columnVisibility: NavigationSplitViewVisibility
     let snapshot: TodoOrganizeSnapshot?
 
+    /// Whether the picked list still has a row. `true` until the first read.
+    private var selectionHasRow: Bool {
+        guard let snapshot else { return true }
+        switch selection {
+        case .all: return true
+        case .uncategorized: return snapshot.offersUncategorized
+        case .list(let id): return snapshot.lists.contains { $0.id == id }
+        }
+    }
+
     var body: some View {
         List(selection: $selection) {
             ListDestinationSections(snapshot: snapshot) { destination in
                 ListSidebarRow(destination: destination)
                     .tag(destination.filter)
             }
+            if let snapshot, snapshot.lists.isEmpty {
+                Text(.copy("Create a list in Settings, then file todos under it."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .selectionDisabled()
+            }
+        }
+        // A list deleted or merged elsewhere would leave an empty todo list with nothing
+        // picked in the sidebar to explain it.
+        .onChange(of: selectionHasRow) { _, hasRow in
+            if !hasRow { selection = .all }
         }
         .accessibilityIdentifier("listsSidebar")
         // The system's own toggle sits at the *trailing* edge of the sidebar's toolbar
@@ -33,7 +54,8 @@ struct TodoListsSidebar: View {
         .toolbar {
             ToolbarItem(placement: .automatic) {
                 Button {
-                    columnVisibility = columnVisibility == .all ? .doubleColumn : .all
+                    let isHidden = columnVisibility == .doubleColumn || columnVisibility == .detailOnly
+                    columnVisibility = isHidden ? .all : .doubleColumn
                 } label: {
                     Image(systemName: "sidebar.leading")
                 }
@@ -47,18 +69,34 @@ struct TodoListsSidebar: View {
 
 private struct ListSidebarRow: View {
     let destination: ListDestination
-    @Environment(\.backgroundProminence) private var backgroundProminence
 
     var body: some View {
         Label {
             destination.title
         } icon: {
-            // The selected row is filled with the accent colour, which would swallow the tint.
-            Image(systemName: destination.systemImage)
-                .foregroundStyle(backgroundProminence == .increased ? .white : destination.tint)
+            ListSidebarIcon(systemImage: destination.systemImage, tint: destination.tint)
         }
         .badge(destination.count)
+        // The whole row takes the drop, not only the icon and the name.
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+        // A dragged todo held over the row is waiting to be dropped, not picking the list.
+        .springLoadingBehavior(.disabled)
         .modifier(TodoDropTarget(destination: destination))
+    }
+}
+
+/// Its own view so that `backgroundProminence` is read inside the row, where it reports the
+/// row's own background.
+private struct ListSidebarIcon: View {
+    let systemImage: String
+    let tint: Color
+    @Environment(\.backgroundProminence) private var backgroundProminence
+
+    var body: some View {
+        // A strongly filled selection would swallow the tint.
+        Image(systemName: systemImage)
+            .foregroundStyle(backgroundProminence == .increased ? .white : tint)
     }
 }
 #else
@@ -175,18 +213,20 @@ private struct ListDestination {
     let count: Int
 }
 
+private extension TodoOrganizeSnapshot {
+    /// The unfiled row stays at zero while there are lists, because dropping a todo on it is
+    /// how a drag takes one out of its list.
+    var offersUncategorized: Bool {
+        todoCount(inList: CategoryAppEntity.uncategorizedID) > 0 || !lists.isEmpty
+    }
+}
+
 /// All todos, the unfiled ones, then the person's own lists.
 private struct ListDestinationSections<Row: View>: View {
     let snapshot: TodoOrganizeSnapshot?
     @ViewBuilder let row: (ListDestination) -> Row
 
     private var lists: [CategoryAppEntity] { snapshot?.lists ?? [] }
-
-    /// Todos in no list at all. The row stays at zero while there are lists, because dropping
-    /// a todo on it is how a drag takes one out of its list.
-    private var uncategorizedCount: Int {
-        snapshot?.todoCount(inList: CategoryAppEntity.uncategorizedID) ?? 0
-    }
 
     private var totalCount: Int {
         snapshot?.todoIDsByListID.values.reduce(0) { $0 + $1.count } ?? 0
@@ -201,13 +241,13 @@ private struct ListDestinationSections<Row: View>: View {
                 tint: .accentColor,
                 count: totalCount
             ))
-            if uncategorizedCount > 0 || !lists.isEmpty {
+            if let snapshot, snapshot.offersUncategorized {
                 row(ListDestination(
                     filter: .uncategorized,
                     title: Text(.copy("Uncategorized")),
                     systemImage: "tray",
                     tint: .gray,
-                    count: uncategorizedCount
+                    count: snapshot.todoCount(inList: CategoryAppEntity.uncategorizedID)
                 ))
             }
         }

@@ -45,7 +45,11 @@ public struct TodoListView: View {
     /// `.all` rather than `.automatic`: at the widths an iPad in portrait and a folding
     /// iPhone report, the system resolves `.automatic` to `.detailOnly`, which
     /// hides the list column — and with it every toolbar item the list owns.
+    #if os(visionOS)
+    @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
+    #else
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    #endif
     #if os(macOS)
     /// The todo the list is about to delete, and the dialog's source of truth.
     ///
@@ -252,11 +256,15 @@ public struct TodoListView: View {
                 if let selected = navigationModel.selectedTodo {
                     TodoDetailView(todo: selected)
                 } else {
-                    ContentUnavailableView(
-                        .copy("Select a Todo"),
-                        systemImage: "checklist",
-                        description: Text(.copy("Pick a todo from the sidebar to view details."))
-                    )
+                    ContentUnavailableView {
+                        Label(.copy("Select a Todo"), systemImage: "checklist")
+                    } description: {
+                        #if os(macOS)
+                        Text(.copy("Choose a todo from the list to view details."))
+                        #else
+                        Text(.copy("Pick a todo from the sidebar to view details."))
+                        #endif
+                    }
                 }
             }
             #if os(iOS)
@@ -372,9 +380,8 @@ public struct TodoListView: View {
 
 /// The split view around the todo list and the open todo.
 ///
-/// Two columns on iPhone and iPad, which at compact width collapse into push navigation.
-/// The Mac puts the lists in a sidebar of their own, the way Reminders and Mail do.
-/// visionOS has its own view.
+/// Two columns, which at compact width collapse into push navigation. The Mac adds a third
+/// for the lists, the way Reminders and Mail do.
 private struct TodoListColumns<TodoList: View, Detail: View>: View {
     @Binding var columnVisibility: NavigationSplitViewVisibility
     @Binding var listFilter: TodoListFilter
