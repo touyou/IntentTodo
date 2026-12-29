@@ -30,8 +30,8 @@ App Intents 固有のルールは [insights/](INSIGHTS.md) と [skills/](../skil
   computed property / `some View` を返す method は差分追跡の単位にならず、親の `body` 全体が再評価される
 - `GeometryReader` より `containerRelativeFrame()` / `visualEffect()` を優先
 - `AnyView` は必要最小限に
-- 黄・オレンジ・赤・緑のシステムカラーは、アイコンと薄い下地に使う。文字に使うとライトで 1.4〜3.6:1 ほどになり、
-  小さい文字の目安（4.5:1）に届かない。`StatusBadge` が例
+- 薄い下地に同じ色の文字を載せない。ライトではシステムカラーの黄・オレンジ・赤・緑が 1.4〜2.9:1 になり、
+  目安の 4.5:1 に届かない。色はアイコンと下地に残し、文字は標準の色にする（`StatusBadge` が例）
 
 分割の実例（`TodoDetailView` を 7 つの private struct に割った形）と Formatter の共有方針:
 [insights/04-ui-integration.md](insights/04-ui-integration.md#view-は-struct-抽出computed-property-view-は避ける)

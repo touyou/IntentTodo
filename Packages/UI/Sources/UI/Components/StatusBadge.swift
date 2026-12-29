@@ -33,7 +33,7 @@ public struct StatusBadge: View {
 
     public var body: some View {
         Label {
-            // Not tinted: on a capsule of the same color it is below 3:1 in light appearance.
+            // Not tinted: system colors on a pale capsule of the same color miss 4.5:1 in light.
             Text(title)
         } icon: {
             Image(systemName: systemImage)
