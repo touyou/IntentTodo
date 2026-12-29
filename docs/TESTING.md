@@ -89,7 +89,7 @@ App Intents は**無音で失敗する**（ビルドは緑、IDE も綺麗、機
 `intents-gap.json` に書く。メタデータを読む検査はビルドが要るので、Mac で回す。
 
 ```bash
-# 24 ルールの静的監査 + どのシステムサーフェスに到達しているか（ビルド不要）
+# 静的監査 + どのシステムサーフェスに到達しているか（ビルド不要）
 python3 skills/app-intents-centric-design/scripts/audit_intents.py . --fail-on error
 python3 skills/app-intents-centric-design/scripts/audit_intents.py . --coverage
 
