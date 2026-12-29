@@ -245,6 +245,14 @@ Small レイアウト（3 行）だけが表示される。ファミリーを増
   26 世代へ戻す場合は `supportedFamilies` を条件付きで組み立てる必要がある
 - tvOS / watchOS では unavailable。ウィジェット Extension はそれらを build しないので `#if` は不要
 
+## ウィジェットの色は、アイコンと下地に使い、文字は `.primary` にする
+
+`.orange` や `.red` を文字に使うと、ライトの背景では 1.7〜2.4:1 ほどで読めない（目安は 4.5:1、太字 3:1）。
+アイコン・バッジの下地・ボタンの下地に色を残し、読ませる文字は `.primary` にする。ホーム画面を色付きや透明に
+したときは、システムが文字も色も白くそろえる
+（[Apple の説明](https://developer.apple.com/documentation/widgetkit/optimizing-your-widget-for-accented-rendering-mode-and-liquid-glass)）
+ので、表示ごとの分岐は要らない。
+
 ## WidgetKit 更新パターン
 
 ### 問題

@@ -84,7 +84,8 @@ struct DueDateBadge: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(color.opacity(0.2))
-            .foregroundStyle(color)
+            // The status color is only on the capsule: as text on its own tint it is below 3:1.
+            .foregroundStyle(Color.primary)
             .clipShape(Capsule())
     }
 
