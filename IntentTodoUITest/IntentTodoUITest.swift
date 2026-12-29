@@ -253,6 +253,56 @@ final class IntentTodoUITest: XCTestCase {
         )
     }
 
+    // MARK: - Test: Undo
+
+    // Unit tests cannot reach this: the undo manager is the one the system hands to an intent
+    // it runs, and `undo()` raises — taking the app down — while more than one of that
+    // manager's groups is open.
+    #if os(iOS)
+    @MainActor
+    func testUndoRestoresDeletedTodo() throws {
+        let todoTitle = "Undo Delete Test \(Date().timeIntervalSince1970)"
+        addTodo(title: todoTitle)
+
+        let todoCell = findTodoCell(title: todoTitle)
+        XCTAssertTrue(todoCell.waitForExistence(timeout: 5), "Todo should exist")
+
+        let row = app.cells.containing(.staticText, identifier: todoTitle).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "Row cell should exist")
+        row.swipeLeft()
+
+        let deleteButton = app.buttons["Delete todo"].firstMatch
+        XCTAssertTrue(deleteButton.waitForExistence(timeout: 5), "Swipe should reveal a Delete action")
+        deleteButton.tap()
+        XCTAssertTrue(todoCell.waitForNonExistence(timeout: 5), "Todo should be deleted")
+
+        app.typeKey("z", modifierFlags: .command)
+
+        XCTAssertTrue(todoCell.waitForExistence(timeout: 5), "Undo should bring the todo back")
+        XCTAssertEqual(app.state, .runningForeground, "Undo should not take the app down")
+    }
+
+    @MainActor
+    func testUndoRestoresCompletion() throws {
+        let todoTitle = "Undo Toggle Test \(Date().timeIntervalSince1970)"
+        addTodo(title: todoTitle)
+        XCTAssertTrue(findTodoCell(title: todoTitle).waitForExistence(timeout: 5), "Todo should exist")
+
+        let checkbox = app.buttons["Mark as complete"].firstMatch
+        XCTAssertTrue(checkbox.waitForExistence(timeout: 3), "Incomplete todo should show a complete checkbox")
+        checkbox.tap()
+        XCTAssertTrue(
+            app.buttons["Mark as incomplete"].firstMatch.waitForExistence(timeout: 5),
+            "Todo should be marked as complete"
+        )
+
+        app.typeKey("z", modifierFlags: .command)
+
+        XCTAssertTrue(checkbox.waitForExistence(timeout: 5), "Undo should make the todo incomplete again")
+        XCTAssertEqual(app.state, .runningForeground, "Undo should not take the app down")
+    }
+    #endif
+
     // MARK: - Test: Search
 
     @MainActor
