@@ -20,6 +20,12 @@ public enum UndoTrace {
         logger.notice("\(line, privacy: .public)")
     }
 
+    @MainActor
+    static func log(_ line: String, _ undoManager: UndoManager) {
+        let id = UInt(bitPattern: ObjectIdentifier(undoManager).hashValue) % 100_000
+        log("\(line) manager=\(id) level=\(undoManager.groupingLevel)")
+    }
+
     public static func start() {
         log("LAUNCH form=\(form)")
         for (event, name) in [
@@ -34,8 +40,7 @@ public enum UndoTrace {
                 guard Thread.isMainThread else { return }
                 MainActor.assumeIsolated {
                     guard let undoManager = object as? UndoManager else { return }
-                    let id = UInt(bitPattern: ObjectIdentifier(undoManager).hashValue) % 100_000
-                    log("\(event) manager=\(id) level=\(undoManager.groupingLevel) by \(callers)")
+                    log("\(event) by \(callers)", undoManager)
                 }
             }
         }
@@ -46,7 +51,7 @@ public enum UndoTrace {
         Thread.callStackSymbols
             .map { $0.split(separator: " ", omittingEmptySubsequences: true) }
             .filter { $0.count > 3 && !["CoreFoundation", "Foundation"].contains(String($0[1])) }
-            .map { "\($0[1]):\($0[3].prefix(60))" }
+            .map { "\($0[1]):\($0[3...].joined(separator: " ").prefix(70))" }
             .filter { !$0.contains("UndoTrace") }
             .prefix(5)
             .joined(separator: " < ")

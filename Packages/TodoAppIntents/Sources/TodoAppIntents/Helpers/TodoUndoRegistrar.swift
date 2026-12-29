@@ -35,6 +35,7 @@ enum TodoUndoRegistrar {
         undoManager.setActionName(
             String(localized: "Delete ^[\(snapshots.count) Todo](inflect: true)")
         )
+        UndoTrace.log("registered restore", undoManager)
     }
 
     /// Registers undo for a completion change.
@@ -59,6 +60,7 @@ enum TodoUndoRegistrar {
                 ? String(localized: "Mark Todo Incomplete")
                 : String(localized: "Complete Todo")
         )
+        UndoTrace.log("registered completion", undoManager)
     }
 
     /// Each read of `UndoableIntent.undoManager` opens an undo group that App Intents never ends
@@ -68,13 +70,13 @@ enum TodoUndoRegistrar {
     /// if it is already gone. If an OS starts ending its own group, this has to go.
     @MainActor
     private static func closeGroupsOpenedByReading(_ undoManager: UndoManager) {
-        UndoTrace.log("read done level=\(undoManager.groupingLevel)")
+        UndoTrace.log("read done", undoManager)
         switch UndoTrace.form {
         case "none":
             break
         case "after":
             Task { @MainActor in
-                UndoTrace.log("closing later from level=\(undoManager.groupingLevel)")
+                UndoTrace.log("closing later", undoManager)
                 while undoManager.groupingLevel > 0 {
                     undoManager.endUndoGrouping()
                 }
