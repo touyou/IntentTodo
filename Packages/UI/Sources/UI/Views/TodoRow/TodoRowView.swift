@@ -114,10 +114,11 @@ private struct DueDateLabel: View {
             // A different symbol as well as the red, so overdue doesn't rely on color alone.
             Image(systemName: isOverdue ? "exclamationmark.circle.fill" : "calendar")
                 .font(.caption2)
+                .foregroundStyle(isOverdue ? .red : .secondary)
             Text(date.formatted(date: .abbreviated, time: .omitted))
                 .font(.caption)
+                .foregroundStyle(isOverdue ? .primary : .secondary)
         }
-        .foregroundStyle(isOverdue ? .red : .secondary)
     }
 }
 
