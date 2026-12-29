@@ -4,22 +4,22 @@ import Foundation
 /// Errors that can occur during Intent execution.
 public enum IntentError: Error, LocalizedError, Sendable {
     /// A validation error occurred.
-    case validation(String)
+    case validation(LocalizedStringResource)
 
     /// The requested item was not found.
-    case notFound(String)
+    case notFound(LocalizedStringResource)
 
     /// A general error occurred.
-    case general(String)
+    case general(LocalizedStringResource)
 
     public var errorDescription: String? {
         switch self {
         case .validation(let message):
-            return "Validation error: \(message)"
+            return "Validation error: \(String(localized: message))"
         case .notFound(let message):
-            return "Not found: \(message)"
+            return "Not found: \(String(localized: message))"
         case .general(let message):
-            return message
+            return String(localized: message)
         }
     }
 }
@@ -36,17 +36,17 @@ public enum IntentError: Error, LocalizedError, Sendable {
 /// `.notFound` maps onto the predefined `entityNotFound`, which tells the system *what kind*
 /// of failure it was rather than only what to say.
 ///
-/// Messages go through `"\(message)"` interpolation: a runtime string passed as a
-/// `LocalizedStringResource` literal would be treated as a localization key.
+/// The message is handed over as the resource itself. Interpolating it (`"\(message)"`)
+/// would make the key `%@`, and the message would stay in English.
 extension IntentError: CustomAppIntentErrorConvertible {
     public var appIntentError: AppIntentError {
         switch self {
         case .validation(let message):
-            AppIntentError(description: "\(message)")
+            AppIntentError(description: message)
         case .notFound(let message):
-            AppIntentError(predefinedError: .Unrecoverable.entityNotFound, description: "\(message)")
+            AppIntentError(predefinedError: .Unrecoverable.entityNotFound, description: message)
         case .general(let message):
-            AppIntentError(description: "\(message)")
+            AppIntentError(description: message)
         }
     }
 }

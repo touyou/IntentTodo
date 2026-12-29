@@ -56,7 +56,7 @@ public struct CompleteTodosIntent: LongRunningIntent, CancellableIntent {
 
         let completed = try await performBackgroundTask {
             progress.totalUnitCount = Int64(total)
-            progress.localizedDescription = "Completing todos"
+            progress.localizedDescription = String(localized: "Completing todos")
             var done = 0
             for id in ids {
                 try Task.checkCancellation()

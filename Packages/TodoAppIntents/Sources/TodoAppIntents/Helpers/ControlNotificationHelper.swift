@@ -19,13 +19,13 @@ public enum ControlNotificationHelper {
     ///   Siri / Apple Intelligence understand the notification's context even
     ///   off-screen (WWDC 2026 #343). Requires a persistent `AppEntity`
     ///   (`TransientAppEntity` isn't supported here).
-    public static func sendErrorNotification(message: String, todoId: String? = nil) {
+    public static func sendErrorNotification(message: LocalizedStringResource, todoId: String? = nil) {
         // `UNMutableNotificationContent` and `UNNotificationRequest` are not Sendable, so
         // they are built inside the task rather than passed into it.
         Task {
             let content = UNMutableNotificationContent()
-            content.title = "Todo Error"
-            content.body = message
+            content.title = String(localized: "Todo Error")
+            content.body = String(localized: message)
             content.sound = .default
             // Keeps the notification audible while a Focus filter is active: the predicate
             // returned by `TodoFocusFilterIntent` always allows this criteria.

@@ -122,7 +122,7 @@ extension TodoAppEntity {
                 return String(localized: "No subtasks")
             }
             let completed = subTasks.filter(\.isCompleted).count
-            return "\(completed)/\(subTasks.count) completed"
+            return String(localized: "\(completed)/\(subTasks.count) completed")
         }
     }
 
