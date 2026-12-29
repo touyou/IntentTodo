@@ -22,13 +22,20 @@ public enum UndoTrace {
 
     @MainActor
     static func log(_ line: String, _ undoManager: UndoManager) {
-        let id = UInt(bitPattern: ObjectIdentifier(undoManager).hashValue) % 100_000
-        let owner = undoManager === environmentUndoManager ? "window" : "other"
-        log("\(line) manager=\(id) \(owner) byEvent=\(undoManager.groupsByEvent) level=\(undoManager.groupingLevel)")
+        log("""
+            \(line) manager=\(id(undoManager)) window=\(environmentUndoManager.map(id) ?? "nil") \
+            class=\(type(of: undoManager)) byEvent=\(undoManager.groupsByEvent) level=\(undoManager.groupingLevel)
+            """)
+    }
+
+    private static func id(_ undoManager: UndoManager) -> String {
+        String(UInt(bitPattern: ObjectIdentifier(undoManager).hashValue) % 100_000)
     }
 
     /// `EnvironmentValues.undoManager` of the app's root view.
-    @MainActor public static weak var environmentUndoManager: UndoManager?
+    @MainActor public static weak var environmentUndoManager: UndoManager? {
+        didSet { log("WINDOW \(environmentUndoManager.map(id) ?? "nil")") }
+    }
 
     /// The manager to register on. `window` never reads the one App Intents provides, so nothing
     /// is left open for it to close.

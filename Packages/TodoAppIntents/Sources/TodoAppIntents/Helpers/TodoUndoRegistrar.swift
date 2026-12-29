@@ -71,7 +71,7 @@ enum TodoUndoRegistrar {
     @MainActor
     private static func closeGroupsOpenedByReading(_ undoManager: UndoManager) {
         switch UndoTrace.form {
-        case "none":
+        case "none", "window":
             break
         case "after":
             Task { @MainActor in
