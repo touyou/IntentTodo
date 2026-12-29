@@ -233,13 +233,16 @@ public final class TodoService {
     }
 
     public func delete(todoId: String) throws {
+        guard let uuid = UUID(uuidString: todoId) else {
+            throw IntentError.validation("Invalid todo ID")
+        }
         // Deindexing is idempotent, so it runs even when the delete throws (the row may
         // already be gone via a CloudKit merge) — a stale local index is worse.
         defer {
             deindexSpotlight(id: todoId)
             Self.dataDidChange()
         }
-        try repository.delete(resolve(todoId: todoId))
+        try repository.delete(by: uuid)
     }
 
     // MARK: - Undo support
