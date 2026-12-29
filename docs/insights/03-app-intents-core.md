@@ -1868,6 +1868,8 @@ struct DeleteAlarmIntent: UndoableIntent {
   ホップする必要はなく、`TodoService` をそのまま呼べる
 - **`undoManager` は呼出元が用意しなければ `nil`**。ウィジェットの `Button(intent:)` などでは登録が
   丸ごと no-op になる。これは失敗ではなく想定どおりの分岐なので、`guard let` で静かに抜ける
+- **`undoManager` が `nil` でなくても、⌘Z が届くものとは限らない**。起動によっては、読むたびに違う `UndoManager` が渡り、
+  登録しても何も戻らない（iOS 27.3 のシミュレータで実測）。詳細は #273
 - 🚨 **`undoManager` を読むたびに、取り消しのまとまりが 1 つ開いたまま残る**（iOS 27.3 のシミュレータで実測。
   Apple の資料に記載は無い）。`UndoManager.undo()` は 2 つ以上開いていると例外を投げるので、削除や完了のあとの
   ⌘Z でアプリが落ちる。`undoManager` は 1 回だけ読んで `TodoUndoRegistrar` に渡し、登録の前に、いちばん外の 1 つを残して閉じる。
