@@ -1868,6 +1868,11 @@ struct DeleteAlarmIntent: UndoableIntent {
   ホップする必要はなく、`TodoService` をそのまま呼べる
 - **`undoManager` は呼出元が用意しなければ `nil`**。ウィジェットの `Button(intent:)` などでは登録が
   丸ごと no-op になる。これは失敗ではなく想定どおりの分岐なので、`guard let` で静かに抜ける
+- 🚨 **`undoManager` を読むたびに、取り消しのまとまりが 1 つ開いたまま残る**（iOS 27.3 で実測）。
+  `UndoManager.undo()` は 2 つ以上開いていると例外を投げるので、削除や完了のあとの ⌘Z でアプリが落ちる。
+  `TodoUndoRegistrar` が、登録のあと次の main actor の処理で残りを閉じる。`perform()` の途中で閉じないように、
+  **登録は `perform()` の最後に置き、あとに `await` を書かない**。
+  経緯: [docs/devlog/2026-12-29-undo-crash.md](../devlog/2026-12-29-undo-crash.md)
 - **完了トグルの undo は「逆トグル」ではなく「元の値へ `setCompletion`」**。undo するまでの間に別経路
   （Siri / ウィジェット / 別デバイスの CloudKit マージ）で状態が変わっていると、トグルは意図と逆へ倒れる
 - **復元は idempotent にする**。`TodoService.restore(_:)` は同じ id の todo が既にあればそれを返すだけ。

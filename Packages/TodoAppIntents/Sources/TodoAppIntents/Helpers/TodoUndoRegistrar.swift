@@ -63,11 +63,11 @@ enum TodoUndoRegistrar {
         closeGroupsLeftOpen(on: undoManager)
     }
 
-    /// App Intents opens undo groups for a run and leaves them open after `perform()` returns
-    /// (measured on iOS 27.3), and `UndoManager.undo()` raises while more than one is open.
+    /// Reading `UndoableIntent.undoManager` opens an undo group that nothing closes (measured on
+    /// iOS 27.3), and `UndoManager.undo()` raises while more than one group is open.
     ///
     /// Runs in the next main actor job, so after `perform()`. Does nothing when the system has
-    /// closed its own groups.
+    /// closed its own group.
     @MainActor
     private static func closeGroupsLeftOpen(on undoManager: UndoManager) {
         Task { @MainActor in

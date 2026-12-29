@@ -212,12 +212,13 @@ public struct DeleteTodoImmediatelyIntent: AppIntent, UndoableIntent {
         let snapshot = try todoService.snapshot(todoId: todo.id)
         try todoService.delete(todoId: todo.id)
 
-        // Registration lives in one registrar so every delete path gets it.
-        TodoUndoRegistrar.registerRestore(snapshot, in: undoManager, service: todoService)
-
         _ = try? await IntentDonationManager.shared.deleteDonations(
             matching: .entityIdentifiers([EntityIdentifier(for: todo)])
         )
+
+        // Registration lives in one registrar so every delete path gets it, and comes last so
+        // that the registrar closes the open undo group only after perform() has returned.
+        TodoUndoRegistrar.registerRestore(snapshot, in: undoManager, service: todoService)
         return .result()
     }
 }
