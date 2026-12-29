@@ -172,6 +172,11 @@ struct IntentTodoApp: App {
                     // Picks up due dates synced from another device while in the background
                     DueDateReminders.refresh()
                 }
+                #if os(macOS)
+                // Without a scene that claims external events, the Mac opens another window for
+                // every link, and all windows show the one shared `NavigationModel`.
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+                #endif
                 .onOpenURL { url in
                     handleURL(url)
                 }
