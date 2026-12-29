@@ -86,6 +86,32 @@ final class TodoSystemIntegrationTests: AppIntentsTestCase {
         app.buttons["cancelButton"].tap()
     }
 
+    // MARK: - Undo
+
+    #if os(iOS)
+    /// Siri and Shortcuts run intents from outside the app, and what they change still has to be
+    /// undoable in its window.
+    func testUndoReachesAnIntentRunFromOutside() async throws {
+        let title = uniqueTitle("AITest Undo")
+        let entity = try await addTodo(title: title)
+        try await intent("ToggleTodoCompletionIntent").makeIntent(todo: entity).run()
+
+        // The first key sent to a process may not arrive. Sending a second one regardless would
+        // undo what an earlier test left on the stack.
+        var isCompleted = true
+        for _ in 1...2 where isCompleted {
+            app.typeKey("z", modifierFlags: .command)
+            isCompleted = try await pollUntil(timeout: 3) { () -> Bool in
+                let match = try await self.todoEntity.entities(matching: title).first
+                return try match.map { try $0.isCompleted as Bool } ?? true
+            } until: { !$0 }
+        }
+        XCTAssertFalse(isCompleted, "Undo in the app should restore what the intent changed")
+
+        try await deleteTodos(matching: title)
+    }
+    #endif
+
     // MARK: - ValueRepresentation
 
     /// Exporting the assignee as an `IntentPerson`. The app itself only ever shows the name

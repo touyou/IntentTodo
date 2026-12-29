@@ -24,6 +24,7 @@ struct IntentTodoApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     let modelContainer: ModelContainer
+    private let todoService: TodoService
 
     // Same instance stored in @State AND registered with AppDependencyManager.
     // Intents access it via @Dependency; views observe it via .environment().
@@ -78,6 +79,7 @@ struct IntentTodoApp: App {
         // The single business-logic layer, reachable from both intents and views. It owns
         // the repository, so intents never touch SwiftData directly.
         let todoService = TodoService.swiftDataBacked(container: modelContainer)
+        self.todoService = todoService
         AppDependencyManager.shared.add(dependency: todoService)
 
         // Seeds the Spotlight index; `IndexedEntity` conformance alone indexes nothing.
@@ -122,6 +124,7 @@ struct IntentTodoApp: App {
         WindowGroup {
             TodoListView()
                 .environment(navigationModel)
+                .registersUndo(with: todoService)
                 #if os(iOS) || os(visionOS) || os(macOS)
                 .whatsNewOnUpdate()
                 #endif

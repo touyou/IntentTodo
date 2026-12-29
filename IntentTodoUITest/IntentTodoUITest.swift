@@ -255,9 +255,8 @@ final class IntentTodoUITest: XCTestCase {
 
     // MARK: - Test: Undo
 
-    // Unit tests cannot reach this: the undo manager is the one the system hands to an intent
-    // it runs, and `undo()` raises — taking the app down — while more than one of that
-    // manager's groups is open.
+    // Unit tests cannot reach this: undo works only if intents register on the undo manager
+    // the window itself uses.
     #if os(iOS)
     @MainActor
     func testUndoRestoresDeletedTodosOneAtATime() throws {

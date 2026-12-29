@@ -109,16 +109,13 @@ func perform() async throws -> some IntentResult {
 
     // 2. Restore with the SAME id, or Spotlight / donations / widget references
     //    all point at a different object than the "restored" one.
-    //    Read undoManager once: every read opens an undo group (see below).
-    if let undoManager {
-        while undoManager.groupingLevel > 1 { undoManager.endUndoGrouping() }
-        undoManager.registerUndo(withTarget: model) { manager in
-            snapshots.forEach { try? manager.restore($0) }
-        }
-        undoManager.setActionName(
-            String(localized: "Delete ^[\(entities.count) Todo](inflect: true)")
-        )
+    //    `model.undoManager` is the window's (see below), not the intent's own property.
+    model.undoManager?.registerUndo(withTarget: model) { manager in
+        snapshots.forEach { try? manager.restore($0) }
     }
+    model.undoManager?.setActionName(
+        String(localized: "Delete ^[\(entities.count) Todo](inflect: true)")
+    )
     return .result()
 }
 ```
@@ -126,9 +123,9 @@ func perform() async throws -> some IntentResult {
 - `setActionName` is what the undo affordance says out loud; without it the gesture is unlabelled.
 - Restore must be **idempotent** — the system may replay it.
 - Undoing a *completion* is "set the previous value absolutely", not "toggle back".
-- **`undoManager` is `nil` when the caller did not supply one** (a widget `Button(intent:)`, for instance). The registration becoming a no-op there is expected, not a bug to work around.
+- **Register on the window's undo manager while the supplied one is unreliable.** The property exists to keep app and intent undo in one stack, so that is what to check. On an iOS 27.3 simulator (measured 2026-12-29) it was a different manager from the window's in 7 of 10 launches, so ⌘Z restored nothing. Each read also left an undo group open, and `UndoManager.undo()` raises while more than one is open, so running the intent twice and pressing ⌘Z crashed the app. Keep the conformance, give the service a `weak var undoManager`, and set it from the root view's `@Environment(\.undoManager)`. Measure again when the OS changes, with a UI test that runs the intent twice, undoes twice and repeats over fresh launches; one passing run proves little. Go back to the property once it hands you the window's manager every time.
+- **No window means no undo manager**, and the registration becomes a no-op. That is expected: undo is started from the app's interface.
 - If more than one code path deletes, put the registration in **one** registrar type. Then every delete path gets the same undo.
-- **Close the group that reading `undoManager` opens.** On an iOS 27.3 simulator (measured 2026-12-29; Apple's documentation does not mention it) each read opened an undo group that nothing closed. `UndoManager.undo()` raises while more than one is open, so ⌘Z took the app down. Leave the outermost group alone: it is normally the one `groupsByEvent` opened, and the run loop raises at the end of the event if it is already gone. The loop above assumes your app holds no group of its own open; if it does, end one group per read instead. Check it again when the OS changes: once App Intents closes the group itself, ending it twice raises too. A UI test that runs the intent twice and undoes twice covers both, which a unit test cannot, because it never gets the system's undo manager.
 
 Hard-deleting rows makes `UndoableIntent` a design change rather than a conformance: something has to be able to reconstruct the row under its original id.
 

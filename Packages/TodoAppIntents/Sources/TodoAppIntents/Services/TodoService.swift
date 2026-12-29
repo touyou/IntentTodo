@@ -79,6 +79,12 @@ public final class TodoService {
     /// state. Internal because the operations live in `TodoService+Spotlight.swift`.
     var inflightSpotlightTasks: [String: Task<Void, Never>] = [:]
 
+    /// Where undo is registered: the undo manager of the window in front, set by its root view.
+    ///
+    /// Not `UndoableIntent.undoManager`. On iOS 27.3 that is often a manager the window's undo
+    /// never reaches, and each read leaves a group open that makes `undo()` raise.
+    public weak var undoManager: UndoManager?
+
     // MARK: - Initialization
 
     public init(repository: any TodoRepositoryProtocol) {
