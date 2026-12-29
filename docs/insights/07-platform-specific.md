@@ -202,6 +202,13 @@ Button(intent: ToggleTodoCompletionIntent(todo: selectedTodo)) { … }
 | やること ▸ 詳細を編集 | ⌘E | `NavigationModel.showAttributeEditor()` |
 | やること ▸ やることを削除 | ⌘⌫ | 確認ダイアログ → `DeleteTodoImmediatelyIntent` |
 
+### リンクは、開いているウィンドウで受ける
+
+ウィジェットやほかのアプリから `intenttodo://` で開くと、macOS の `WindowGroup` は、受け取ると宣言したシーンが
+無いかぎり新しいウィンドウを作る（[Apple の説明](https://developer.apple.com/documentation/swiftui/view/handlesexternalevents(preferring:allowing:))）。
+`NavigationModel` はアプリに 1 つなので、増えたウィンドウは同じ選択を映すだけになる。`WindowGroup` の中身に
+`.handlesExternalEvents(preferring: ["*"], allowing: ["*"])` を付け、開いているウィンドウで受ける。
+
 ### Delete キーは `onDeleteCommand`、実行は確認ダイアログの `Button(intent:)`
 
 - **⌫ に `keyboardShortcut(.delete, modifiers: [])` を当てない**。メニューのキー等価はフィールドエディタ
