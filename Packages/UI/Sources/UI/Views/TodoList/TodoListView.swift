@@ -241,10 +241,8 @@ public struct TodoListView: View {
                     }()
                 )
             }
+            #if !os(macOS)
             .searchable(text: $viewModel.searchText, prompt: .copy("Search todos"))
-            #if os(macOS)
-            // Lets the Find command put the caret in the toolbar's search field.
-            .searchFocused($isSearchFieldFocused)
             #endif
             // The default column width is too narrow for a todo row.
             .navigationSplitViewColumnWidth(min: 260, ideal: 320, max: 480)
@@ -281,6 +279,12 @@ public struct TodoListView: View {
             }
             #endif
         }
+        #if os(macOS)
+        // On the split view, which is where the Mac takes a toolbar search field from.
+        .searchable(text: $viewModel.searchText, prompt: .copy("Search todos"))
+        // Lets the Find command put the caret in the toolbar's search field.
+        .searchFocused($isSearchFieldFocused)
+        #endif
         .sheet(isPresented: $navigationModel.showingAddTodo) {
             AddTodoSheet()
         }
@@ -397,6 +401,8 @@ private struct TodoListColumns<TodoList: View, Detail: View>: View {
                 columnVisibility: $columnVisibility,
                 snapshot: organize
             )
+            // The default width truncates "All Todos" in Japanese.
+            .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 320)
         } content: {
             todoList
         } detail: {
