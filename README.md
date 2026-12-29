@@ -33,7 +33,7 @@ Siri の音声経路 / Spotlight の実 UI での見え方 / 通知の cold star
 | **iOS / iPadOS** | `Button(intent:)` | ✅ 全アクション | ✅ リリース済み |
 | **macOS**（ネイティブ、Catalyst ではない） | `Button(intent:)`（メニューバー / コンテキストメニュー含む） | ✅ 全アクション | ✅ リリース済み（メニュー / キーボードは 2026-09-10 に個別確認） |
 | **watchOS** | `Button(intent:)` | ✅ 全アクション | ✅ リリース済み |
-| **visionOS** | `Button(intent:)` + Spatial UI | ✅ 全アクション | ✅ リリース済み |
+| **visionOS** | `Button(intent:)`（iOS と同じ画面） | ✅ 全アクション | ✅ リリース済み |
 
 ### Extension別
 

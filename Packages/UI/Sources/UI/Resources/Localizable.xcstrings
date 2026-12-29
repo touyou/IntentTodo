@@ -477,16 +477,6 @@
         }
       }
     },
-    "Choose a todo from the list to view details." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "リストからやることを選択すると詳細が表示されます。"
-          }
-        }
-      }
-    },
     "Color" : {
       "localizations" : {
         "ja" : {
@@ -1855,16 +1845,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "タグを選ぶと、すべてのやることで名前を変更できます。そのタグが付いたやることを見るには、一覧をタグで絞り込みます。"
-          }
-        }
-      }
-    },
-    "Tap the + button to add your first todo." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "最初のやることを追加するには、+ボタンをタップします。"
           }
         }
       }

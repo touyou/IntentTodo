@@ -2,7 +2,7 @@
 
 import SwiftUI
 
-/// A `Label` laid out with a chosen gap between symbol and text.
+/// A `Label` laid out with a narrow gap between symbol and text.
 ///
 /// **Every inline label needs this.** `Label`'s default gap is sized for a list row, where the
 /// icon sits in its own column; inside a capsule or a caption line that much space reads as
@@ -12,11 +12,8 @@ import SwiftUI
 /// A `LabelStyle` rather than a hand-rolled `HStack` so the two stay one accessibility
 /// element, and so a caller can still switch the label to icon-only.
 struct TightLabelStyle: LabelStyle {
-    /// Points between symbol and text. 3 suits caption sizes, 5 the larger spatial variants.
-    let spacing: CGFloat
-
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: spacing) {
+        HStack(spacing: 3) {
             configuration.icon
             configuration.title
         }
@@ -25,8 +22,5 @@ struct TightLabelStyle: LabelStyle {
 
 extension LabelStyle where Self == TightLabelStyle {
     /// The gap for caption-sized inline labels: badges, chips, match reasons.
-    static var tight: TightLabelStyle { TightLabelStyle(spacing: 3) }
-
-    /// The gap for the larger labels visionOS uses.
-    static var tightProminent: TightLabelStyle { TightLabelStyle(spacing: 5) }
+    static var tight: TightLabelStyle { TightLabelStyle() }
 }
