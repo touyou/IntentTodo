@@ -49,7 +49,6 @@ public struct DeleteTodoIntent: UndoableIntent {
         try todoService.delete(todoId: todo.id)
         TodoUndoRegistrar.registerRestore(
             [snapshot],
-            undoManager: undoManager,
             service: todoService
         )
 

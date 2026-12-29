@@ -11,6 +11,9 @@ Templates for other jobs live with their skill: entry points and packaging in `a
 public final class TodoService {
     private let repository: any TodoRepositoryProtocol
 
+    /// The window's undo manager. The root view sets it from `@Environment(\.undoManager)`.
+    public weak var undoManager: UndoManager?
+
     public init(repository: any TodoRepositoryProtocol) { self.repository = repository }
 
     public static func swiftDataBacked(container: ModelContainer) -> TodoService {
@@ -212,8 +215,9 @@ public struct DeleteTodoImmediatelyIntent: AppIntent, UndoableIntent {
         let snapshot = try todoService.snapshot(todoId: todo.id)
         try todoService.delete(todoId: todo.id)
 
-        // Registration lives in one registrar so every delete path gets it.
-        TodoUndoRegistrar.registerRestore(snapshot, in: undoManager, service: todoService)
+        // Registration lives in one registrar so every delete path gets it. It uses the window's undo
+        // manager, held by the service: "Undo for destructive actions" in service-and-side-effects.md.
+        TodoUndoRegistrar.registerRestore(snapshot, service: todoService)
 
         _ = try? await IntentDonationManager.shared.deleteDonations(
             matching: .entityIdentifiers([EntityIdentifier(for: todo)])

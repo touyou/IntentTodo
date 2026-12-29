@@ -71,7 +71,6 @@ public struct DeleteTodosIntent: DeleteIntent, UndoableIntent {
         }
         TodoUndoRegistrar.registerRestore(
             snapshots,
-            undoManager: undoManager,
             service: todoService
         )
 

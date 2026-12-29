@@ -46,7 +46,6 @@ public struct ToggleTodoCompletionIntent: UndoableIntent {
         TodoUndoRegistrar.registerCompletionChange(
             todoId: todo.id,
             previousValue: !result.isNowCompleted,
-            undoManager: undoManager,
             service: todoService
         )
 

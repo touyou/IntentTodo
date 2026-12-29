@@ -945,7 +945,7 @@ SURFACES: list[tuple[str, str, str, str]] = [
     ("Proactive prediction", r"\bPredictableIntent\b|\bdonate\s*\(|\(\s*donate:\s*true|IntentDonationManager\.shared\.donate",
      "donate the actions people take in your UI; PredictableIntent for custom wording", "catalog"),
     ("Undo", r"\bUndoableIntent\b",
-     "UndoableIntent + register actions with the supplied undoManager", "sideeffects"),
+     "UndoableIntent + register actions where the window's undo finds them", "sideeffects"),
     ("Focus filters", r"\bSetFocusFilterIntent\b",
      "SetFocusFilterIntent, if per-Focus behaviour is meaningful", "catalog"),
     ("Media / camera semantics", r"\bAudio(?:Playback|Recording|Starting)Intent\b|\bCameraCaptureIntent\b|\bPlayVideoIntent\b",
