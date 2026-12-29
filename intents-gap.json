@@ -37,7 +37,6 @@
     "ui-button Packages/UI/Sources/UI/Views/Settings/TipJarSection.swift: Button {": "a tip is an App Store purchase, confirmed in a payment sheet anchored to the app's scene; it unlocks nothing Siri / Shortcuts could use",
     "ui-button Packages/UI/Sources/UI/Views/TodoDetail/TodoDetailView.swift: Button(role: .destructive) {": "confirm step: the dialog's confirm button runs the non-asking intent",
     "ui-button Packages/UI/Sources/UI/Views/TodoList/TodoListView.swift: Button(role: .destructive) {": "confirm step: the dialog's confirm button runs the non-asking intent",
-    "ui-button Packages/UI/Sources/UI/Views/VisionOS/VisionOSTodoDetailView.swift: Button(role: .destructive) {": "confirm step: the dialog's confirm button runs the non-asking intent",
     "ui-button Packages/WatchUI/Sources/WatchUI/Views/WatchTodoDetailView.swift: Button(role: .destructive) {": "confirm step: the dialog's confirm button runs the non-asking intent"
   }
 }

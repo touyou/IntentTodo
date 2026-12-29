@@ -1922,8 +1922,8 @@ CosmoTunes `TimerView` のコメントが明言している:
 `Canvas` などビュー階層から bounds を推測できない描画は `.appEntityUIElements { context in ... }`
 で `AppEntityUIElement(identifier:bounds:state:)` を明示的に返す。
 
-本アプリの `TodoListView`（iOS / macOS）と `VisionOSTodoListView`（visionOS）はどちらも
-`List(selection:)` + `.tag(todo)` なので `forSelectionType:` がそのまま効く形。
+本アプリの `TodoListView`（iOS / macOS / visionOS 共通）は `List(selection:)` + `.tag(todo)` なので
+`forSelectionType:` がそのまま効く形。
 
 **watchOS は行ごとの単一 annotation に落とす**（2026-08-27）。`WatchTodoListView` も `List` だが
 **selection を持たない**（行が `Button(intent:)` で、タップは完了トグル）。`forSelectionType:` は
