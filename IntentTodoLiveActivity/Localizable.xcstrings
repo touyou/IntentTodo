@@ -33,7 +33,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@のステップ"
+            "value" : "%@というステップ"
           }
         }
       }
@@ -44,7 +44,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@のサブタスク"
+            "value" : "%@サブタスク"
           }
         }
       }
@@ -55,7 +55,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@のタスク"
+            "value" : "%@タスク"
           }
         }
       }
@@ -66,7 +66,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@のやること"
+            "value" : "%@というやること"
           }
         }
       }
