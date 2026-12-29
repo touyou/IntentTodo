@@ -31,7 +31,6 @@ public struct LockScreenLiveActivityView: View {
 
                 Text(.copy("Due Soon"))
                     .font(.headline)
-                    .foregroundStyle(.orange)
 
                 Spacer()
 
@@ -44,7 +43,9 @@ public struct LockScreenLiveActivityView: View {
 
             HStack(spacing: 16) {
                 Button(intent: ToggleTodoCompletionIntent(todo: todoEntity)) {
+                    // White is only about 2:1 on system green.
                     Label(.copy("Mark Complete"), systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.black)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -55,6 +56,7 @@ public struct LockScreenLiveActivityView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
+                .tint(Color.primary)
             }
             .font(.subheadline)
         }
