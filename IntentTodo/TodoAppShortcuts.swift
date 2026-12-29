@@ -109,7 +109,7 @@ struct TodoAppShortcuts: AppShortcutsProvider {
                 "Snooze todo in \(.applicationName)"
             ],
             shortTitle: LocalizedStringResource("Snooze Todo"),
-            systemImageName: "clock.arrow.circlepath"
+            systemImageName: "zzz"
         )
 
         // Toggle urgent todo (no parameter — auto-selects)

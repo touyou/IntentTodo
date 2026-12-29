@@ -58,7 +58,7 @@ struct TodoDeadlineLiveActivity: Widget {
                         .tint(.green)
 
                         Button(intent: QuickSnoozeTodoIntent(todo: todoEntity)) {
-                            Label("Snooze", systemImage: "clock.arrow.circlepath")
+                            Label("Snooze", systemImage: "zzz")
                         }
                         .buttonStyle(.bordered)
                         .tint(Color.primary)
