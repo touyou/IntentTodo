@@ -889,9 +889,6 @@ iPhone・iPad・Mac・Vision Pro で同じコードになる。
   コンテナ（格子など）を並べ替えるなら、`.onMove` は使えないのでこちらになる。経緯:
   [docs/devlog/2026-12-29-spotlight-open-and-manual-selection.md](../devlog/2026-12-29-spotlight-open-and-manual-selection.md)
 
-- **行の選択は id で突き合わせる**（`.tag(todo.id)`）。`TodoAppEntity` ごと `tag` に入れると、`==` が `sortIndex` や所属リストまで
-  比べるので、並べ替えや編集のたびに選択中の値と行が等しくなくなり、Mac では行の色が消えて ↑↓ の起点も失われる
-
 - **永続化**: `TodoItem.sortIndex: Int = 0`（デフォルト値付き＝CloudKit 安全 + SwiftData
   軽量マイグレーション、`VersionedSchema` 不要）を追加。`TodoAppEntity.sortIndex` に写像し、
   `TodoSortOrder.manual`（新規 case）が `sortIndex` 昇順で並べる（同値は createdAt 新しい順で tie-break）。
