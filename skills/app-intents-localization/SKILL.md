@@ -49,7 +49,7 @@ A catalog in the intents package is still useful as an extraction tool: Xcode fi
    python3 scripts/check_intent_copy_localization.py --name MyApp --catalog MyApp/Localizable.xcstrings
    ```
 
-   It reads the keys out of the built metadata and diffs them against that target's catalog. With several targets, list them once in a JSON file and pass `--config` (format in `--help`). For a language you have just added, add `--locale de`; details in [verifying](references/verifying.md).
+   It reads the keys out of the built metadata and diffs them against that target's catalog. With several targets, list them once in a JSON file and pass `--config` (format in `--help`). For a language you have just added, add `--locale de`. `--catalogs-only` finds untranslated keys without a build, so it fits CI; details in [verifying](references/verifying.md).
 4. **Mark interpolation-only keys `shouldTranslate: false`.** `DisplayRepresentation(title: "\(title)")` produces the key `%@`, which is not translatable.
 5. **Set `STRING_CATALOG_GENERATE_SYMBOLS = NO`** on those targets if you hit symbol-generation collisions — intent copy routinely puts `todo` and `Todo` in one catalog, and the generated symbols are usually unused anyway.
 6. **UI copy in a view package needs the package's own catalog *and* an accessor** — different problem, same file: [package-ui-copy](references/package-ui-copy.md).

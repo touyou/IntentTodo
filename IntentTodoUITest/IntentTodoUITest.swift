@@ -253,6 +253,55 @@ final class IntentTodoUITest: XCTestCase {
         )
     }
 
+    // MARK: - Test: Undo
+
+    // Unit tests cannot reach this: undo works only if intents register on the undo manager
+    // the window itself uses.
+    #if os(iOS)
+    @MainActor
+    func testUndoRestoresDeletedTodosOneAtATime() throws {
+        let titles = ["First", "Second"].map { "\($0) Undo Test \(Date().timeIntervalSince1970)" }
+        titles.forEach { addTodo(title: $0) }
+
+        for title in titles {
+            let row = app.cells.containing(.staticText, identifier: title).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "Row cell should exist")
+            row.swipeLeft()
+
+            let deleteButton = app.buttons["Delete todo"].firstMatch
+            XCTAssertTrue(deleteButton.waitForExistence(timeout: 5), "Swipe should reveal a Delete action")
+            deleteButton.tap()
+            XCTAssertTrue(findTodoCell(title: title).waitForNonExistence(timeout: 5), "Todo should be deleted")
+        }
+
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(findTodoCell(title: titles[1]).waitForExistence(timeout: 5), "Undo should restore the last one")
+        XCTAssertFalse(findTodoCell(title: titles[0]).exists, "One undo should bring back only one todo")
+
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(findTodoCell(title: titles[0]).waitForExistence(timeout: 5), "Second undo restores the other")
+        XCTAssertEqual(app.state, .runningForeground, "Undo should not take the app down")
+    }
+
+    @MainActor
+    func testUndoRestoresCompletionOneStepAtATime() throws {
+        addTodo(title: "Undo Toggle Test")
+        let incomplete = app.buttons["Mark as complete"].firstMatch
+        let completed = app.buttons["Mark as incomplete"].firstMatch
+
+        XCTAssertTrue(incomplete.waitForExistence(timeout: 5), "New todo should be incomplete")
+        incomplete.tap()
+        XCTAssertTrue(completed.waitForExistence(timeout: 5), "Todo should be completed")
+        completed.tap()
+        XCTAssertTrue(incomplete.waitForExistence(timeout: 5), "Todo should be incomplete again")
+
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(completed.waitForExistence(timeout: 5), "Undo should bring the completion back")
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(incomplete.waitForExistence(timeout: 5), "A second undo should make it incomplete")
+    }
+    #endif
+
     // MARK: - Test: Search
 
     @MainActor

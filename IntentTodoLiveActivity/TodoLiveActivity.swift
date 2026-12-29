@@ -18,9 +18,9 @@ struct TodoDeadlineLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TodoDeadlineActivityAttributes.self) { context in
             // Lock screen / banner view
+            // No `activityBackgroundTint`: a translucent one lets the wallpaper through, and no text
+            // color stays readable on every wallpaper.
             LockScreenLiveActivityView(context: context)
-                .activityBackgroundTint(.orange.opacity(0.2))
-                .activitySystemActionForegroundColor(.primary)
         } dynamicIsland: { context in
             DynamicIsland {
                 // Expanded region
@@ -50,7 +50,9 @@ struct TodoDeadlineLiveActivity: Widget {
 
                     HStack(spacing: 16) {
                         Button(intent: ToggleTodoCompletionIntent(todo: todoEntity)) {
+                            // White is only about 2:1 on system green.
                             Label("Complete", systemImage: "checkmark.circle.fill")
+                                .foregroundStyle(.black)
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(.green)
@@ -59,6 +61,7 @@ struct TodoDeadlineLiveActivity: Widget {
                             Label("Snooze", systemImage: "clock.arrow.circlepath")
                         }
                         .buttonStyle(.bordered)
+                        .tint(Color.primary)
                     }
                     .font(.caption)
                 }

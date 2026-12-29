@@ -38,7 +38,7 @@ Conforming to one of these tells the system *what kind of action* it is, which i
 | `CameraCaptureIntent` | launches camera capture | makes the intent eligible for the Camera quick action |
 | `PlayVideoIntent`, `PushToTalkTransmissionIntent` | media / PTT semantics | narrow, but free if they fit |
 | `LongRunningIntent`, `CancellableIntent`, `ProgressReportingIntent` | bulk work with progress and cancellation | `app-intents-entities-and-search` (scale) |
-| `UndoableIntent` | participates in the system undo stack | the system hands you the right `undoManager` "even when those intents are run in your extensions" [Apple: wwdc2025-275 15:19–16:06]; `app-intents-centric-design` |
+| `UndoableIntent` | participates in the system undo stack | the system hands you the right `undoManager` "even when those intents are run in your extensions" [Apple: wwdc2025-275 15:19–16:06]. Measured unreliable on iOS 27.3; what to use instead: `app-intents-centric-design` |
 | `SetFocusFilterIntent` | per-Focus app configuration | runs on Focus change; make it affect every surface, not just the main list |
 | `DeprecatedAppIntent` | this action is retired; here is its replacement | how you retire an intent without breaking shortcuts people already built |
 
