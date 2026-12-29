@@ -57,7 +57,7 @@ struct TodoUndoRegistrarTests {
     }
 
     @Test("groups the system leaves open are closed, one undo step per registration")
-    func closesGroupsLeftOpen() throws {
+    func closesGroupsLeftOpen() async throws {
         let items = [TodoItem(title: "one"), TodoItem(title: "two")]
         let ids = items.map(\.id)
         let (service, repo) = makeService(seed: items)
@@ -70,8 +70,7 @@ struct TodoUndoRegistrarTests {
             try service.delete(todoId: id.uuidString)
             TodoUndoRegistrar.registerRestore([snapshot], undoManager: undoManager, service: service)
             try #require(undoManager.groupingLevel == 1)
-            finishEvent()
-            try #require(undoManager.groupingLevel == 0)
+            try await waitForEventToEnd(undoManager)
         }
 
         undoManager.undo()
@@ -93,8 +92,12 @@ struct TodoUndoRegistrarTests {
         #expect(undoManager.groupingLevel == 1)
     }
 
-    /// Lets the run loop end the group `groupsByEvent` opened, as it does after each event.
-    private func finishEvent() {
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+    /// Suspends until the run loop has ended the group `groupsByEvent` opened. Running the loop
+    /// from inside the test would return at once, without reaching the point that ends it.
+    private func waitForEventToEnd(_ undoManager: UndoManager) async throws {
+        for _ in 0..<100 where undoManager.groupingLevel > 0 {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try #require(undoManager.groupingLevel == 0)
     }
 }

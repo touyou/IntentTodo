@@ -1871,7 +1871,7 @@ struct DeleteAlarmIntent: UndoableIntent {
 - 🚨 **`undoManager` を読むたびに、取り消しのまとまりが 1 つ開いたまま残る**（iOS 27.3 のシミュレータで実測。
   Apple の資料に記載は無い）。`UndoManager.undo()` は 2 つ以上開いていると例外を投げるので、削除や完了のあとの
   ⌘Z でアプリが落ちる。`undoManager` は 1 回だけ読んで `TodoUndoRegistrar` に渡し、登録の前に、いちばん外の 1 つを残して閉じる。
-  外の 1 つは run loop が閉じるので、そこまで閉じると今度はそちらで落ちる
+  外の 1 つは `groupsByEvent` の自動の分で、run loop が閉じる。そこまで閉じると今度はそちらで落ちる
   （上の CosmoTunes の形は 2 回読むので、そのままでは落ちる）。
   経緯: [docs/devlog/2026-12-29-undo-crash.md](../devlog/2026-12-29-undo-crash.md)
 - **完了トグルの undo は「逆トグル」ではなく「元の値へ `setCompletion`」**。undo するまでの間に別経路
