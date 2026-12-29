@@ -477,6 +477,16 @@
         }
       }
     },
+    "Choose a todo from the list to view details." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "リストからやることを選択すると詳細が表示されます。"
+          }
+        }
+      }
+    },
     "Color" : {
       "localizations" : {
         "ja" : {
