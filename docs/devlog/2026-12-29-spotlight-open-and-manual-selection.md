@@ -2,6 +2,7 @@
 
 どちらも 1.3.3（c68f87d）を Mac とシミュレータ（27.3）で確かめたときに見つかった。コードをたどると、どちらも
 1.0 より前（2026-08）からの形で、1.3.x で入ったものではない。この環境には Xcode が無く、直しはコードと Apple の資料から決めた。
+実際の動きの確認は [#30](https://github.com/touyou/IntentTodo/issues/30) に残す。
 
 ## Spotlight: todo を選ぶと、詳細ではなくスヌーズが始まる
 
@@ -25,8 +26,8 @@
 ## Mac: 手動ソートのあいだ、行を押しても選べない
 
 - 手動ソートとそれ以外で、行に付くものの違いはドラッグだけ。手動は `.reorderable()` + `.reorderContainer`、それ以外は
-  `.draggable(containerItemID:)` + `.dragContainer`。それ以外では選べるので、`.reorderable()` の側だと絞れる。
-  SwiftUI の中で何が起きているかは分かっていない
+  `.draggable(containerItemID:)` + `.dragContainer`。それ以外では選べるので、手動の組のほうだと絞れる。
+  2 つのどちらが効いているか、SwiftUI の中で何が起きているかは分かっていない
 - `.reorderable()` を付けたのは 2026-08 で、#262 の前から同じ形。#262 が変えたのは手動ではないほうだった
 - Mac だけ `.onMove(perform:)` にした。`List` の並べ替えの元からある API で、非推奨にもなっていない。
   iPhone・iPad・Vision Pro の並べ替えは #262 で確かめた形のまま変えていない

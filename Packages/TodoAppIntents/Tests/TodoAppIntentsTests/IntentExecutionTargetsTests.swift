@@ -112,6 +112,7 @@ struct IntentExecutionTargetsTests {
     func openingComesFirstAmongShortcutsThatTakeATodo() throws {
         let takingATodo = try Self.shortcutsProviderSource()
             .components(separatedBy: "AppShortcut(")
+            .dropFirst()   // The file's header, whose example phrase also has a parameter
             .filter { $0.contains(#"\(\.$todo)"#) || $0.contains(#"\(\.$target)"#) }
         let first = try #require(takingATodo.first)
         #expect(first.contains("intent: OpenTodoIntent()"))

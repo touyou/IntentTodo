@@ -465,7 +465,8 @@ private struct TodoListSidebar<Banners: View>: View {
                         .tag(todo)
                 }
                 #if os(macOS)
-                // Not `reorderable()`: with it a click on the Mac does not select the row.
+                // Not `reorderable()` and `reorderContainer`: with them a click on the Mac does
+                // not select the row.
                 rows.onMove(perform: moveRows)
                 #else
                 rows.reorderable()

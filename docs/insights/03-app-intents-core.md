@@ -877,7 +877,7 @@ Siri が実行できる宣言（`AssistantIntent` マーカー + schema エン�
   推論）を要求。単数の `todo: TodoAppEntity` 形では適合できないため、UI 駆動の単体 `DeleteTodoIntent` とは
   分離して `DeleteTodosIntent`（バルク削除）を新設した。requestConfirmation で一括確認 → 各 todo 削除 +
   donation 削除。
-- App Shortcut に登録しているのは `OpenTodoIntent` だけ（理由は「10 件上限と設計指針」節）。ほかは 10 件枠を空けておくために登録しない（system intent は AppShortcut 無しでも意味解釈される）。
+- この節の Intent のうち App Shortcut に登録しているのは `OpenTodoIntent` だけ（理由は「10 件上限と設計指針」節）。ほかは 10 件枠を空けておくために登録しない（system intent は AppShortcut 無しでも意味解釈される）。
 
 ### Intent スキーマ適合（`@AppIntent(schema:)`）
 

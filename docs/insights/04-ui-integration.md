@@ -887,8 +887,8 @@ watch（2）/ ウィジェット（1）/ ライブアクティビティ（2）�
 `.reorderContainer(for:itemID:)` を付けるとドラッグ並べ替えになる（iOS/macOS/visionOS/
 watchOS 27+、tvOS 不可）。本アプリは **手動ソート時のみ**有効化する。
 
-- **Mac だけは `ForEach` の `.onMove(perform:)` を使う**。`.reorderable()` を付けた `List` の行は、27.3 の Mac では
-  押しても選択されず、詳細が開かない（同じ行でも `.reorderable()` の無い並び順では選べる）。`.onMove` は `List` の
+- **Mac だけは `ForEach` の `.onMove(perform:)` を使う**。`.reorderable()` + `.reorderContainer` の `List` は、27.3 の Mac では
+  行を押しても選択されず、詳細が開かない（この組の無い並び順では選べる）。`.onMove` は `List` の
   並べ替えの元からある API で、`.reorderContainer` も要らない。経緯:
   [docs/devlog/2026-12-29-spotlight-open-and-manual-selection.md](../devlog/2026-12-29-spotlight-open-and-manual-selection.md)
 
@@ -901,8 +901,7 @@ watchOS 27+、tvOS 不可）。本アプリは **手動ソート時のみ**有�
   から生成 → `@Query` と同一 context に書く）。Intent と UI がロジックを共有するので二重実装にならない。
 - **`ReorderDifference` の適用**: 単一コレクションは
   `ReorderDifference<String, ReorderableSingleCollectionIdentifier>` を受け、`sources` を抜いて
-  `destination.position`（`.before(id)` / `.end`）へ差し込む拡張（`@available(iOS 27,…)` で
-  ガード）で新 id 順を算出 → 上記 Intent 経路へ。
+  `destination.position`（`.before(id)` / `.end`）へ差し込む拡張（Mac 以外）で新 id 順を算出 → 上記 Intent 経路へ。
 - **渡すのは全体の順序**: ドラッグは見えている行しか報告しないので、`manualOrder(applying:to:)`
   で全体の順序に差し込んでから `TodoService` へ渡す（→ 絞り込み中のドラッグは全体の順序に差し込む）
 - **条件分岐の当て方**: `.reorderable()` は `ForEach` の型を変えるので、`List` builder の中で `ForEach` ごと分ける。
