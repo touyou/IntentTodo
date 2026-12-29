@@ -322,13 +322,19 @@ public final class TodoService {
         defer { Self.dataDidChange() }
         let item = try resolve(todoId: todoId)
 
+        // Rejecting comes before assigning: a change left on the item by a call that threw
+        // is written by the next save.
+        var newTitle: String?
         if case .set(let value) = title {
             let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else {
                 throw IntentError.validation("Todo title cannot be empty")
             }
-            item.title = trimmed
+            newTitle = trimmed
         }
+        try applyFiling(to: item, listId: listId, sectionId: sectionId)
+
+        if let newTitle { item.title = newTitle }
         if case .set(let value) = todoDescription { item.todoDescription = value }
         if case .set(let value) = dueDate { item.dueDate = value }
         if case .set(let value) = isFavorite { item.isFavorite = value }
@@ -345,7 +351,6 @@ public final class TodoService {
         if case .set(let value) = locationLatitude { item.locationLatitude = value }
         if case .set(let value) = locationLongitude { item.locationLongitude = value }
 
-        try applyFiling(to: item, listId: listId, sectionId: sectionId)
         try applyAttachments(to: item, attachments)
 
         applySchemaAttributes(
@@ -387,22 +392,26 @@ public final class TodoService {
     /// belongs to it, rather than leaving the todo in a section of another list.
     ///
     /// An id that resolves to nothing throws: filing is the whole point of the call, so
-    /// silently landing in "no list" would look like the write succeeded.
+    /// silently landing in "no list" would look like the write succeeded. It throws before
+    /// the item is touched.
     private func applyFiling(
         to item: TodoItem,
         listId: FieldUpdate<String?>,
         sectionId: FieldUpdate<String?>
     ) throws {
-        if case .set(let raw) = sectionId {
-            item.section = try raw.flatMap { try resolveSection(id: $0) }
-            if let section = item.section {
-                item.category = section.category
-                return
-            }
+        if case .set(let raw?) = sectionId {
+            let section = try resolveSection(id: raw)
+            item.section = section
+            item.category = section.category
+            return
         }
-        guard case .set(let raw) = listId else { return }
+        let clearsSection = if case .set = sectionId { true } else { false }
+        guard case .set(let raw) = listId else {
+            if clearsSection { item.section = nil }
+            return
+        }
         let category = try raw.flatMap { try resolveCategory(id: $0) }
-        if category?.id != item.category?.id {
+        if clearsSection || category?.id != item.category?.id {
             item.section = nil
         }
         item.category = category
@@ -457,7 +466,7 @@ public final class TodoService {
         return category
     }
 
-    private func resolveSection(id: String) throws -> TodoSection? {
+    private func resolveSection(id: String) throws -> TodoSection {
         guard let uuid = UUID(uuidString: id) else {
             throw IntentError.validation("Invalid section ID")
         }

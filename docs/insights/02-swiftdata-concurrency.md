@@ -85,6 +85,27 @@ try repository.update(item)
 
 ---
 
+## 失敗した変更をコンテキストに残さない
+
+`ModelContext` の変更は、保存されるか `rollback()` されるまで残る。`mainContext` は
+[`autosaveEnabled`](https://developer.apple.com/documentation/swiftdata/modelcontext/autosaveenabled) が
+`true` なので、「失敗した」と伝えた変更が、次の保存や自動保存でまとめて書かれうる。守ることは 3 つ。
+
+- **保存は `SwiftDataTodoRepository.save()` を通す**。失敗したら
+  [`rollback()`](https://developer.apple.com/documentation/swiftdata/modelcontext/rollback()) してから throw する。
+  `rollback()` はコンテキストの未保存分を全部捨てるが、書き込みは「変更 → 保存」を 1 回の同期呼び出しで
+  終えているので、捨てるのはその変更だけになる。**`mainContext` に書きかけを溜める画面を作ると、この前提が崩れる**
+  （編集画面は `@State` の下書きに書く）
+- **`TodoService` は、断る判定を全部済ませてからモデルに触る**。保存まで進まずに throw した変更は、
+  リポジトリからは見えない
+- **連鎖削除に任せず、子から消す**。子を連鎖で消した削除を `rollback()` すると、SwiftData が
+  `Unexpected backing data for snapshot creation` で落ちるという
+  [報告](https://developer.apple.com/forums/thread/820173)があり、Apple も再現している
+
+経緯: [docs/devlog/02-swiftdata-concurrency.md](../devlog/02-swiftdata-concurrency.md)
+
+---
+
 ## 共有ドメイン値としての `DueDateStatus`
 
 期限日の状態判定（`overdue` / `dueSoon` / `normal`）は複数プラットフォームの View（`TodoDetailView` / `VisionOSTodoView` / `WatchDueDateLabel` / `TodoWidgetRow` 等）で必要になる。同じ閾値ロジックが複数箇所に散ると、閾値変更時の漏れやクラッシュ条件が揃わないといった問題が起きやすい。
