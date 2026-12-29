@@ -12,6 +12,8 @@ Reads the keys the system will look up out of the built `Metadata.appintents` an
 
 It exits non-zero for missing keys only, so read the `UNTRANSLATED` rows too, or pass `--fail-on untranslated` in CI. Right after you add a language, name it with `--locale de`: a catalog that has no German yet does not reveal that you want it. After a clean build into your own `-derivedDataPath`, pass the bundle with `--app` instead of `--name`.
 
+`--catalogs-only` needs no build: it checks that every String Catalog in the repository has a value in every language the project ships, so it can run on every pull request on a Linux runner. It cannot tell that a key is missing from a catalog; that takes the metadata, so keep the run above for after a build.
+
 What it **cannot** see: `IntentDialog` strings, which are built inside `perform()` and never reach the metadata, and the text Xcode extracts by itself: `parameterSummary` sentences and Siri phrases are never *missing*, but can still be untranslated, so look at those in the catalogs. For dialogs, take stock of those with a temporary package catalog ([intent-copy](intent-copy.md)).
 
 ## Exporting

@@ -1,0 +1,32 @@
+name: Static checks
+
+# What a green build does not show: App Intents that break without an error, features that
+# skipped the intent set, and missing translations. No Xcode needed, so this runs on Linux.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: static-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: App Intents audit
+        run: python3 skills/app-intents-centric-design/scripts/audit_intents.py . --fail-on error
+
+      - name: Actions that no intent covers
+        if: ${{ !cancelled() }}
+        run: python3 skills/app-intents-centric-design/scripts/audit_intents.py . --gap --check intents-gap.json
+
+      - name: Untranslated strings
+        if: ${{ !cancelled() }}
+        run: python3 skills/app-intents-localization/scripts/check_intent_copy_localization.py --catalogs-only

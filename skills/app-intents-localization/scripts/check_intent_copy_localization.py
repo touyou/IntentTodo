@@ -21,6 +21,10 @@ Usage, after a build:
     # every target that links the intents, listed once in a file you commit
     python3 check_intent_copy_localization.py --config intent-copy-targets.json
 
+Without a build (runs anywhere, so it fits CI on Linux):
+    # every key in every String Catalog has a value in every language the project ships
+    python3 check_intent_copy_localization.py --catalogs-only
+
 The config names each bundle by its path inside the .app ("" is the app itself) and its
 catalog relative to --root (default: the Git repository that contains the working directory):
     {"name": "MyApp", "targets": [
@@ -34,7 +38,8 @@ read the keys Xcode extracts into it (then revert — a package catalog is never
 for intent copy).
 
 Exit status: 0 when every metadata key is present in the catalog, 1 when keys are missing
-(with --fail-on untranslated, also when a translation is) or nothing could be checked,
+(with --fail-on untranslated or --catalogs-only, also when a translation is) or nothing
+could be checked,
 2 on a usage error.
 """
 
@@ -44,6 +49,7 @@ import argparse
 import glob
 import json
 import os
+import subprocess
 import sys
 
 DERIVED_DATA = os.path.expanduser("~/Library/Developer/Xcode/DerivedData")
@@ -151,6 +157,46 @@ def target_locales(catalog: dict) -> list[str]:
     return sorted(found - {catalog.get("sourceLanguage")})
 
 
+def has_empty_source(entry: dict, source: str) -> bool:
+    """True for a key whose source text is itself blank, such as an unset Info.plist value."""
+    unit = entry.get("localizations", {}).get(source, {}).get("stringUnit")
+    return unit is not None and not unit.get("value")
+
+
+def check_catalogs(locale: str | None) -> int:
+    """Report untranslated keys in every String Catalog of the repository; return the count."""
+    listed = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.xcstrings"],
+        cwd=REPO_ROOT, capture_output=True, text=True, check=True,
+    ).stdout
+    catalogs = {}
+    for path in sorted(filter(None, listed.split("\0"))):
+        with open(os.path.join(REPO_ROOT, path)) as handle:
+            catalogs[path] = json.load(handle)
+    # A catalog that has no Japanese yet does not reveal that it should, so every catalog is
+    # held to the languages of all of them.
+    locales = {locale} if locale else {code for data in catalogs.values() for code in target_locales(data)}
+    if not catalogs or not locales:
+        print(f"error: no translated String Catalog under {REPO_ROOT}", file=sys.stderr)
+        return 1
+
+    total = 0
+    for path, data in catalogs.items():
+        source = data.get("sourceLanguage")
+        for code in sorted(locales - {source}):
+            rows = [
+                key for key, entry in sorted(data["strings"].items())
+                if entry.get("shouldTranslate") is not False
+                and not has_empty_source(entry, source)
+                and not is_translated(entry.get("localizations", {}).get(code, {}))
+            ]
+            print(f"{path}: {len(data['strings'])} keys, {len(rows)} untranslated in {code}")
+            for key in rows:
+                print(f"    UNTRANSLATED ({code}) {key!r}")
+            total += len(rows)
+    return total
+
+
 def check(bundle: str, catalog: str, locale: str | None, fail_on: str) -> int:
     """Report the gaps and return how many of them count as a failure."""
     data_path = os.path.join(bundle, "Metadata.appintents", "extract.actionsdata")
@@ -205,6 +251,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--name", help="product name to look for in DerivedData when --app is not given")
     parser.add_argument("--catalog", help="the String Catalog to check --app / --name against")
     parser.add_argument("--config", help="JSON file that lists every target and its catalog")
+    parser.add_argument("--catalogs-only", action="store_true",
+                        help="read no build: check that every String Catalog in the repository is translated")
     parser.add_argument("--locale", help="report untranslated keys for this language only "
                         "(default: every language in the catalog except the source language)")
     parser.add_argument("--fail-on", choices=["missing", "untranslated"], default="missing",
@@ -216,6 +264,9 @@ def main(argv: list[str]) -> int:
     global REPO_ROOT
     if args.root:
         REPO_ROOT = os.path.abspath(args.root)
+
+    if args.catalogs_only:
+        return 1 if check_catalogs(args.locale) else 0
 
     config = {}
     if args.config:

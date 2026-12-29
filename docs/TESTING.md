@@ -84,6 +84,10 @@ App Intents は**無音で失敗する**（ビルドは緑、IDE も綺麗、機
 
 ビルドが緑でも機能が消える種類の失敗は、成果物を直接見るしかない。
 
+ビルドの要らない 3 つ（監査・Intent に届かない操作・catalog の未訳）は、PR ごとに GitHub Actions が回す
+（`.github/workflows/static-checks.yml`）。Intent に届かない操作で落ちたら、Intent を足すか、届かなくてよい理由を
+`intents-gap.json` に書く。メタデータを読む検査はビルドが要るので、Mac で回す。
+
 ```bash
 # 24 ルールの静的監査 + どのシステムサーフェスに到達しているか（ビルド不要）
 python3 skills/app-intents-centric-design/scripts/audit_intents.py . --fail-on error
@@ -96,7 +100,10 @@ python3 skills/app-intents-centric-design/scripts/audit_intents.py . --gap --che
 # 編集画面に出ないパラメータ / 登録されなかった schema / 同じ schema を主張する型が 2 つ）
 python3 skills/app-intents-testing/scripts/inspect_appintents_metadata.py --find IntentTodo
 
-# Intent コピーが catalog から漏れていないか
+# 全 catalog に訳の無いキーが無いか（ビルド不要）
+python3 skills/app-intents-localization/scripts/check_intent_copy_localization.py --catalogs-only
+
+# Intent コピーが catalog から漏れていないか（ビルドのあとで）
 python3 skills/app-intents-localization/scripts/check_intent_copy_localization.py \
     --config scripts/intent-copy-targets.json
 ```
