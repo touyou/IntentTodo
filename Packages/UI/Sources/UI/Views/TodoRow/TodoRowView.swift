@@ -117,7 +117,7 @@ private struct DueDateLabel: View {
                 .foregroundStyle(isOverdue ? .red : .secondary)
             Text(date.formatted(date: .abbreviated, time: .omitted))
                 .font(.caption)
-                .foregroundStyle(isOverdue ? .primary : .secondary)
+                .foregroundStyle(isOverdue ? Color.primary : Color.secondary)
         }
     }
 }
