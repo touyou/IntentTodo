@@ -370,7 +370,7 @@ Mac の導線は Shortcuts アプリ側の一覧。
 
 | | 画面 | 置き場 | できること |
 |---|---|---|---|
-| 閲覧 | `TodoListsBrowseView` | 一覧のツールバー（`folder`） | どのリストを見るか選ぶ。選ぶと一覧に戻り、**ナビゲーションタイトルがそのリスト名になる** |
+| 閲覧 | `TodoListsBrowseView` | 一覧のツールバー（`folder`）。Mac は左端の列（`TodoListsSidebar`）にいつも出す | どのリストを見るか選ぶ。選ぶと一覧に戻り、**ナビゲーションタイトルがそのリスト名になる** |
 | 管理 | `ListManagementView` / `TagManagementView` | 設定の「管理」 | 作成 / 名称変更 / 色 / 統合 / 削除 |
 
 同じ画面に両方を載せると、**ふだんの閲覧の動線上に破壊的な操作が並ぶ**。リストを選ぶのは
@@ -852,7 +852,7 @@ Python から ICU 照合は再現できないので、並べ替えが必要な�
   ドロップの処理を呼ばない（Apple の `UIDropOperation.move`）。リストへ入れるだけなら元の側で消すものも無い
 - **`.draggable(_:)` が id を運ぶのは 27.3 から**（`Identifiable` 版）。deployment target 27.0 では
   `containerItemID:` + `dragContainer` の組を使う
-- **移す先は `TodoListsBrowseView` の行**（「すべて」以外）。一覧とリストは同時に出ていないことがあるので、
+- **移す先はリストの行**（「すべて」以外。iOS は `TodoListsBrowseView`、Mac は `TodoListsSidebar`）。iOS では一覧とリストが同時に出ていないことがあるので、
   フォルダボタンに `.springLoadingBehavior(.enabled)` を付け、ドラッグしたまま重ねると開くようにする。
   行のほうは `.disabled`（重ねただけでリストが選ばれないように）
 - ドロップは `Button(intent:)` に載らないので、並べ替えと同じく `TodoService.move(todoIDs:toListID:)` を

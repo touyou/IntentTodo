@@ -42,14 +42,10 @@ public struct TodoListView: View {
     /// Owned here rather than left to the system so the sidebar button and the View menu
     /// drive the same state.
     ///
-    /// `.all` on iOS rather than `.automatic`: at the widths an iPad in portrait and a
-    /// folding iPhone report, the system resolves `.automatic` to `.detailOnly`, which
+    /// `.all` rather than `.automatic`: at the widths an iPad in portrait and a folding
+    /// iPhone report, the system resolves `.automatic` to `.detailOnly`, which
     /// hides the list column — and with it every toolbar item the list owns.
-    #if os(iOS)
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
-    #else
-    @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
-    #endif
     #if os(macOS)
     /// The todo the list is about to delete, and the dialog's source of truth.
     ///
@@ -127,9 +123,11 @@ public struct TodoListView: View {
         // view of their own fights the list for the navigation bar, so they join the list.
         let bannersScrollWithList = dynamicTypeSize.isAccessibilitySize
         let banners = TodoListBanners(focusFilterStore: focusFilterStore, missedFeedback: missedFeedback)
-        // One `NavigationSplitView` covers iPhone, iPad and Mac: at compact width it
-        // collapses into push navigation on its own. visionOS has its own view.
-        return NavigationSplitView(columnVisibility: $columnVisibility) {
+        return TodoListColumns(
+            columnVisibility: $columnVisibility,
+            listFilter: $viewModel.listFilter,
+            organize: organize
+        ) {
             Group {
                 if visibleTodos.isEmpty {
                     let emptyView = TodoListEmptyView(
@@ -225,18 +223,10 @@ public struct TodoListView: View {
                     if ReviewPrompt.recordAchievement() { requestReview() }
                 }
             }
-            #if os(macOS)
-            // The system's own toggle sits at the *trailing* edge of the sidebar's
-            // toolbar section, so it jumps across the window every time the sidebar
-            // collapses. `TodoListToolbar` puts ours next to the window controls, where
-            // it stays in both states.
-            .toolbar(removing: .sidebarToggle)
-            #endif
             .toolbar {
                 TodoListToolbar(
                     viewModel: $viewModel,
                     showingSettings: $showingSettings,
-                    columnVisibility: $columnVisibility,
                     organize: organize,
                     includesAddTodo: {
                         #if os(iOS)
@@ -252,7 +242,7 @@ public struct TodoListView: View {
             // Lets the Find command put the caret in the toolbar's search field.
             .searchFocused($isSearchFieldFocused)
             #endif
-            // The default sidebar width is too narrow for a todo row.
+            // The default column width is too narrow for a todo row.
             .navigationSplitViewColumnWidth(min: 260, ideal: 320, max: 480)
             #if os(iOS)
             .modifier(ListNavigationBarBehavior())
@@ -374,6 +364,43 @@ public struct TodoListView: View {
     private func requestDeletion(of todo: TodoAppEntity) {
         #if os(macOS)
         todoPendingDeletion = todo
+        #endif
+    }
+}
+
+// MARK: - Columns
+
+/// The split view around the todo list and the open todo.
+///
+/// Two columns on iPhone and iPad, which at compact width collapse into push navigation.
+/// The Mac puts the lists in a sidebar of their own, the way Reminders and Mail do.
+/// visionOS has its own view.
+private struct TodoListColumns<TodoList: View, Detail: View>: View {
+    @Binding var columnVisibility: NavigationSplitViewVisibility
+    @Binding var listFilter: TodoListFilter
+    let organize: TodoOrganizeSnapshot?
+    @ViewBuilder let todoList: TodoList
+    @ViewBuilder let detail: Detail
+
+    var body: some View {
+        #if os(macOS)
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            TodoListsSidebar(
+                selection: $listFilter,
+                columnVisibility: $columnVisibility,
+                snapshot: organize
+            )
+        } content: {
+            todoList
+        } detail: {
+            detail
+        }
+        #else
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            todoList
+        } detail: {
+            detail
+        }
         #endif
     }
 }
@@ -713,7 +740,6 @@ private struct TodoListEmptyView: View {
 private struct TodoListToolbar: ToolbarContent {
     @Binding var viewModel: TodoListViewModel
     @Binding var showingSettings: Bool
-    @Binding var columnVisibility: NavigationSplitViewVisibility
     /// Supplies the list and tag choices. `nil` before the first read, which hides those
     /// submenus rather than showing empty ones.
     let organize: TodoOrganizeSnapshot?
@@ -732,37 +758,13 @@ private struct TodoListToolbar: ToolbarContent {
     }
     #endif
 
-    /// The lists button sits at the leading edge, where "go up a level" is read.
-    private var listsPlacement: ToolbarItemPlacement {
-        #if os(macOS)
-        .automatic
-        #else
-        .topBarLeading
-        #endif
-    }
-
     var body: some ToolbarContent {
-        #if os(macOS)
-        // First item of the sidebar's toolbar section, so it sits right after the
-        // window controls — the one spot that stays put when the sidebar collapses and
-        // the section reflows to the window's leading edge. (`.navigation` would land
-        // it ahead of the title in the *detail* section, which does move.)
-        ToolbarItem(placement: .automatic) {
-            Button {
-                columnVisibility = columnVisibility == .detailOnly ? .all : .detailOnly
-            } label: {
-                Image(systemName: "sidebar.leading")
-            }
-            .help(.copy("Show or hide the sidebar"))
-            .accessibilityIdentifier("sidebarToggleButton")
-            .accessibilityLabel(.copy("Show or hide the sidebar"))
-        }
-        #endif
-
+        #if !os(macOS)
         // Browsing by list is its own screen, not another row in the menu: picking a
         // list changes *what* you are looking at, and the title changes with it. Editing the
-        // lists themselves stays in Settings.
-        ToolbarItem(placement: listsPlacement) {
+        // lists themselves stays in Settings. It sits at the leading edge, where "go up a
+        // level" is read. The Mac has a sidebar for this.
+        ToolbarItem(placement: .topBarLeading) {
             NavigationLink {
                 TodoListsBrowseView(selection: $viewModel.listFilter)
             } label: {
@@ -773,6 +775,7 @@ private struct TodoListToolbar: ToolbarContent {
             .springLoadingBehavior(.enabled)
             .accessibilityIdentifier("browseListsButton")
         }
+        #endif
 
         // At regular width the detail column carries a prominent button instead — see
         // `TodoListView.addsTodoFromDetail`.

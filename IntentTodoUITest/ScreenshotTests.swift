@@ -183,8 +183,10 @@ final class ScreenshotTests: XCTestCase {
                 app.buttons["addTodoButton"].waitForExistence(timeout: 30),
                 "List screen should show the add button before capturing \(name)"
             )
+            // Not the first cell, which is a row of the lists sidebar.
             XCTAssertTrue(
-                app.cells.element(boundBy: 0).waitForExistence(timeout: 10),
+                app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'checkbox_'"))
+                    .firstMatch.waitForExistence(timeout: 10),
                 "Screenshot fixture should have seeded rows before capturing \(name)"
             )
             capture(name)
