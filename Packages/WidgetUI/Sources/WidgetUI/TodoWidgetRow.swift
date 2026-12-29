@@ -39,7 +39,7 @@ struct TodoWidgetRow: View {
                 .font(compact ? .caption : .subheadline)
                 .lineLimit(1)
                 .strikethrough(todo.isCompleted)
-                .foregroundStyle(todo.isCompleted ? .secondary : .primary)
+                .foregroundStyle(todo.isCompleted ? Color.secondary : Color.primary)
 
             Spacer()
 
@@ -79,13 +79,20 @@ struct DueDateBadge: View {
     }
 
     var body: some View {
-        Text(formattedDate)
-            .font(.caption2)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(color.opacity(0.2))
-            .foregroundStyle(color)
-            .clipShape(Capsule())
+        HStack(spacing: 2) {
+            // Tinted and clear Home Screens drop the colors, so overdue needs a symbol too.
+            if isOverdue {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .foregroundStyle(.red)
+            }
+            Text(formattedDate)
+                .foregroundStyle(isCompleted ? Color.secondary : Color.primary)
+        }
+        .font(.caption2)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(color.opacity(0.2))
+        .clipShape(Capsule())
     }
 
     private var color: Color {

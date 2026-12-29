@@ -37,7 +37,7 @@ Button(role: .destructive, intent: DeleteTodoImmediatelyIntent(todo: entity)) {
 
 | 経路 | 確認の取り方 | 実行する Intent |
 |------|------------|----------------|
-| 詳細画面の削除ボタン（`TodoDetailView` / `VisionOSTodoView`） | `.confirmationDialog` + `@State var isConfirmingDelete` | `DeleteTodoImmediatelyIntent` |
+| 詳細画面の削除ボタン（`TodoDetailView`） | `.confirmationDialog` + `@State var isConfirmingDelete` | `DeleteTodoImmediatelyIntent` |
 | リストのスワイプ削除（`DeleteButton`） | スワイプして Delete を押す操作自体が確認 | `DeleteTodoImmediatelyIntent` |
 | macOS の一覧（⌫ / 行の右クリック / やること ▸ 削除） | `.confirmationDialog(_:item:)` + `@State var todoPendingDeletion`（3 経路とも同じダイアログ） | `DeleteTodoImmediatelyIntent` |
 | Siri / Shortcuts | Intent 内の `requestConfirmation` | `DeleteTodoIntent` |
@@ -176,7 +176,7 @@ struct LaunchAppIntent: AppIntent {
 | `pendingFilter: TodoFilterType?` | `LaunchAppIntent`（`.incompleteTodos` / `.favoriteTodos` / `.todoList`）| `viewModel.filter` |
 
 ```swift
-// View 側 (TodoListView / VisionOSTodoListView に同じ形で実装)
+// View 側 (TodoListView)
 .onChange(of: navigationModel.pendingFilter) { _, newValue in applyPendingFilter(newValue) }
 .onAppear { applyPendingFilter(navigationModel.pendingFilter) }
 
@@ -253,7 +253,7 @@ SwiftUI 側の代替は `contentIdentifier` + `handlesExternalEvents` で「ど�
 
 ## View は struct 抽出、computed-property View は避ける
 
-[CODING_GUIDELINES.md](../CODING_GUIDELINES.md#swiftui-のベストプラクティス) で規約化しているが、実装では崩れやすい。本プロジェクトでは `TodoListView` / `TodoDetailView` / `VisionOSTodoListView` / `VisionOSTodoDetailView` の各セクションを以下のような粒度で `private struct: View` に分割している。computed-property や method-returning `some View` は差分追跡単位にならず、親 `body` 全体が再評価されるため、メンテナンス時の体感パフォーマンスが落ちやすい。
+[CODING_GUIDELINES.md](../CODING_GUIDELINES.md#swiftui-のベストプラクティス) で規約化しているが、実装では崩れやすい。本プロジェクトでは `TodoListView` / `TodoDetailView` の各セクションを以下のような粒度で `private struct: View` に分割している。computed-property や method-returning `some View` は差分追跡単位にならず、親 `body` 全体が再評価されるため、メンテナンス時の体感パフォーマンスが落ちやすい。
 
 ```swift
 // ✅ 実例: TodoDetailView の分割

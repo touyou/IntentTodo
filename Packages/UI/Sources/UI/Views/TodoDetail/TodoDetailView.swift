@@ -373,17 +373,19 @@ private struct TodoDetailTimeRemainingLabel: View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let interval = date.timeIntervalSince(context.date)
             if interval <= 0 {
-                Label(
-                    .copy("Overdue by \(Self.format(-interval))"),
-                    systemImage: "exclamationmark.triangle.fill"
-                )
-                .foregroundStyle(.red)
+                Label {
+                    Text(.copy("Overdue by \(Self.format(-interval))"))
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.red)
+                }
             } else if interval <= DueDateStatus.dueSoonThreshold {
-                Label(
-                    .copy("Due in \(Self.format(interval))"),
-                    systemImage: "clock.badge.exclamationmark.fill"
-                )
-                .foregroundStyle(.orange)
+                Label {
+                    Text(.copy("Due in \(Self.format(interval))"))
+                } icon: {
+                    Image(systemName: "clock.badge.exclamationmark.fill")
+                        .foregroundStyle(.orange)
+                }
             } else {
                 Label(.copy("Due in \(Self.format(interval))"), systemImage: "clock")
                     .foregroundStyle(.secondary)
