@@ -69,6 +69,8 @@ struct TodoUndoRegistrarTests {
             let snapshot = try service.snapshot(todoId: id.uuidString)
             try service.delete(todoId: id.uuidString)
             TodoUndoRegistrar.registerRestore([snapshot], undoManager: undoManager, service: service)
+            try #require(undoManager.groupingLevel == 1)
+            finishEvent()
             try #require(undoManager.groupingLevel == 0)
         }
 
@@ -80,14 +82,19 @@ struct TodoUndoRegistrarTests {
         #expect(Set(restoredIDs) == Set(ids))
     }
 
-    @Test("deleting nothing registers nothing and still closes the group")
-    func closesGroupWithoutSnapshots() {
+    @Test("deleting nothing still closes the groups the system leaves open")
+    func closesGroupsWithoutSnapshots() {
         let (service, _) = makeService(seed: [])
         let undoManager = UndoManager()
 
         undoManager.beginUndoGrouping()
         TodoUndoRegistrar.registerRestore([], undoManager: undoManager, service: service)
 
-        #expect(undoManager.groupingLevel == 0)
+        #expect(undoManager.groupingLevel == 1)
+    }
+
+    /// Lets the run loop end the group `groupsByEvent` opened, as it does after each event.
+    private func finishEvent() {
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
     }
 }

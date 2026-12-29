@@ -111,13 +111,13 @@ func perform() async throws -> some IntentResult {
     //    all point at a different object than the "restored" one.
     //    Read undoManager once: every read opens an undo group (see below).
     if let undoManager {
+        while undoManager.groupingLevel > 1 { undoManager.endUndoGrouping() }
         undoManager.registerUndo(withTarget: model) { manager in
             snapshots.forEach { try? manager.restore($0) }
         }
         undoManager.setActionName(
             String(localized: "Delete ^[\(entities.count) Todo](inflect: true)")
         )
-        while undoManager.groupingLevel > 0 { undoManager.endUndoGrouping() }
     }
     return .result()
 }
@@ -128,7 +128,7 @@ func perform() async throws -> some IntentResult {
 - Undoing a *completion* is "set the previous value absolutely", not "toggle back".
 - **`undoManager` is `nil` when the caller did not supply one** (a widget `Button(intent:)`, for instance). The registration becoming a no-op there is expected, not a bug to work around.
 - If more than one code path deletes, put the registration in **one** registrar type. Then every delete path gets the same undo.
-- **Close the group that reading `undoManager` opens.** On an iOS 27.3 simulator (measured 2026-12-29; Apple's documentation does not mention it) each read opened an undo group that nothing closed. `UndoManager.undo()` raises while more than one is open, so ⌘Z took the app down. Closing right after registering keeps one undo step per run. If your app holds a group of its own open across events, close only the one you did not open. Check it again when the OS changes: once App Intents closes the group itself, ending it twice raises too. A UI test that runs the intent twice and undoes twice covers both, which a unit test cannot, because it never gets the system's undo manager.
+- **Close the group that reading `undoManager` opens.** On an iOS 27.3 simulator (measured 2026-12-29; Apple's documentation does not mention it) each read opened an undo group that nothing closed. `UndoManager.undo()` raises while more than one is open, so ⌘Z took the app down. Leave the outermost group alone: `groupsByEvent` opened it and the run loop ends it, so ending that one too raises at the end of the event. If your app holds a group of its own open across events, close only the one you did not open. Check it again when the OS changes: once App Intents closes the group itself, ending it twice raises too. A UI test that runs the intent twice and undoes twice covers both, which a unit test cannot, because it never gets the system's undo manager.
 
 Hard-deleting rows makes `UndoableIntent` a design change rather than a conformance: something has to be able to reconstruct the row under its original id.
 

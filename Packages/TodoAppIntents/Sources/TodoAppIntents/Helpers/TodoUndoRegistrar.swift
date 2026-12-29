@@ -23,7 +23,7 @@ enum TodoUndoRegistrar {
         service: TodoService
     ) {
         guard let undoManager else { return }
-        defer { closeOpenGroups(of: undoManager) }
+        closeGroupsOpenedByReading(undoManager)
         guard !snapshots.isEmpty else { return }
         undoManager.registerUndo(withTarget: service) { service in
             for snapshot in snapshots {
@@ -50,7 +50,7 @@ enum TodoUndoRegistrar {
         service: TodoService
     ) {
         guard let undoManager else { return }
-        defer { closeOpenGroups(of: undoManager) }
+        closeGroupsOpenedByReading(undoManager)
         undoManager.registerUndo(withTarget: service) { service in
             _ = try? service.setCompletion(todoId: todoId, isCompleted: previousValue)
         }
@@ -61,14 +61,14 @@ enum TodoUndoRegistrar {
         )
     }
 
-    /// Reading `UndoableIntent.undoManager` opens an undo group that App Intents never closes
+    /// Each read of `UndoableIntent.undoManager` opens an undo group that App Intents never ends
     /// (measured on iOS 27.3), and `UndoManager.undo()` raises while more than one is open.
-    /// A single run can leave several, so this closes every open one, not just the last.
     ///
-    /// If an OS starts closing that group itself, ending it twice raises as well.
+    /// The outermost group stays: `groupsByEvent` opened it, and the run loop ends it without
+    /// checking, so ending it here raises at the end of the event.
     @MainActor
-    private static func closeOpenGroups(of undoManager: UndoManager) {
-        while undoManager.groupingLevel > 0 {
+    private static func closeGroupsOpenedByReading(_ undoManager: UndoManager) {
+        while undoManager.groupingLevel > 1 {
             undoManager.endUndoGrouping()
         }
     }
