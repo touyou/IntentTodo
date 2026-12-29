@@ -42,7 +42,7 @@ Siri の音声経路 / Spotlight の実 UI での見え方 / 通知の cold star
 | **Home Widget** | `Button(intent:)` / `Link(destination:)` | Small / Medium / Large / ExtraLargePortrait。単純なアプリ起動は `Link` が公式推奨（[公式ドキュメント](https://developer.apple.com/documentation/widgetkit/adding-interactivity-to-widgets-and-live-activities)）。行タップは `TodoDeepLink` 経由で該当 Todo の詳細へ |
 | **Control Center** | `ControlWidgetButton(action:)` / `ControlWidgetToggle(isOn:action:)` | クイック追加 / 未完了数 / 完了トグル（対象を設定で固定）。値の供給は `ControlValueProvider`、`kind` は reverse-DNS 形式必須 |
 | **Live Activity** | `Button(intent:)` | `ToggleTodoCompletionIntent` / `QuickSnoozeTodoIntent` が `LiveActivityIntent` に条件付き準拠 |
-| **Siri / Shortcuts** | `AppShortcutsProvider` | 8 件。うち 5 件はフレーズにパラメータを埋め込み |
+| **Siri / Shortcuts** | `AppShortcutsProvider` | 9 件。うち 6 件はフレーズにパラメータを埋め込み |
 | **Spotlight** | `IndexedEntity` + `@Property(indexingKey:)` | iOS / macOS。名前付き index + client state バッチ |
 | **Visual Intelligence** | `IntentValueQuery` + `.visualIntelligence.semanticContentSearch` | iOS / macOS（`#if canImport(VisualIntelligence)`） |
 | **集中モード** | `SetFocusFilterIntent` | カテゴリ / 急ぎのみ / 完了を隠す。リストとウィジェットの両方に効く |
@@ -235,13 +235,14 @@ iPhone Duo 以外は、いずれも App Store Connect が受け付ける寸法�
 
 ## App Shortcuts
 
-8 件を `IntentTodo/TodoAppShortcuts.swift`（アプリターゲット直下）で定義。
+9 件を `IntentTodo/TodoAppShortcuts.swift`（アプリターゲット直下）で定義。
 フレーズにはできるだけパラメータ（`AppEntity` / `AppEnum`）を埋め込んでいる。
 
 | フレーズ（代表） | 機能 |
 |---------|------|
 | `Add a todo in IntentTodo` | Todo 追加 |
 | `Show my <filter> todos in IntentTodo` | Todo 一覧表示（フィルタ付き） |
+| `Open <todo> in IntentTodo` | Todo の詳細を開く |
 | `Complete <todo> in IntentTodo` | 完了切替 |
 | `Star <todo> in IntentTodo` | お気に入り切替 |
 | `Delete <todo> in IntentTodo` | 削除 |

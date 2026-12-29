@@ -171,8 +171,8 @@ SDK が上がったら同じ差分の取り方で棚卸しする（手順: [devl
 
 | API | 一言 | 状態 | このアプリでの扱い |
 |---|---|:--:|---|
-| `AppShortcutsProvider` | フレーズの宣言的登録 | ✅ | `TodoAppShortcuts`（アプリターゲット）。8 件 |
-| フレーズへの `AppEntity` / `AppEnum` 埋め込み | `Complete <todo> in <app>` の形 | ✅ | 8 件中 5 件がパラメータ入り |
+| `AppShortcutsProvider` | フレーズの宣言的登録 | ✅ | `TodoAppShortcuts`（アプリターゲット）。9 件 |
+| フレーズへの `AppEntity` / `AppEnum` 埋め込み | `Complete <todo> in <app>` の形 | ✅ | 9 件中 6 件がパラメータ入り |
 | `updateAppShortcutParameters()` | 候補の再取得 | ✅ | `App.init()` + `TodoService.dataDidChange()` から |
 | `shortTitle` / `systemImageName` | iOS 17 以降必須 | ✅ | 全件 |
 | `AppShortcutsProvider.shortcutTileColor` | Shortcuts タイルの色 | ✅ | 設定済み |

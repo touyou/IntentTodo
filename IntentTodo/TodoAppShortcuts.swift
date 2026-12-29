@@ -50,6 +50,19 @@ struct TodoAppShortcuts: AppShortcutsProvider {
             systemImageName: "list.bullet"
         )
 
+        // Open a todo. Ahead of the other shortcuts that take a todo: Spotlight lists one per
+        // suggested todo and starts from this order, and opening is what tapping a search
+        // result is expected to do. [Apple: HIG App Shortcuts, "Order shortcuts based on importance"]
+        AppShortcut(
+            intent: OpenTodoIntent(),
+            phrases: [
+                "Open \(\.$target) in \(.applicationName)",
+                "Open a todo in \(.applicationName)"
+            ],
+            shortTitle: LocalizedStringResource("Open Todo"),
+            systemImageName: "arrow.up.forward.app"
+        )
+
         // Toggle completion
         AppShortcut(
             intent: ToggleTodoCompletionIntent(),

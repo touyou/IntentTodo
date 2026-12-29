@@ -20,6 +20,7 @@
 
 ## 目次
 
+- [2026-12-29-spotlight-open-and-manual-selection.md](2026-12-29-spotlight-open-and-manual-selection.md) — Spotlight から todo を選ぶとスヌーズが始まる件と、Mac の手動ソートで行を選べない件を直した記録（**todo を取る App Shortcut の中に、開くものが無かった**件 / **`.reorderable()` の付いた行は Mac で選択されない**件）
 - [2026-12-29-mac-lists-sidebar.md](2026-12-29-mac-lists-sidebar.md) — Mac のリストを、押して開く画面からいちばん左の列に変えた記録
 - [2026-12-29-undo-crash.md](2026-12-29-undo-crash.md) — 削除のあとに ⌘Z を押すと落ちる件を追った記録（取り消しのまとまりが 2 つ以上開いたままだと `undo()` が例外を投げる件 / **`UndoableIntent.undoManager` を読むたびに、閉じられないまとまりが 1 つ開く**件 / **渡されるものが画面のものと違う起動があり、登録しても戻らない**ので画面のものへ登録した件 / 「片付けを待つ間だけ」という推定が外れた件）
 - [2026-12-27-drag-todos.md](2026-12-27-drag-todos.md) — todo をドラッグで別のリストや他のアプリへ渡せるようにした記録（**iOS は既定でアプリの外へのドラッグを許可しない**件 / ドロップ先が entity ではなくドラッグ中の id を読む理由 / **`.dragContainer` で包むと並べ替えが保存されない**件）

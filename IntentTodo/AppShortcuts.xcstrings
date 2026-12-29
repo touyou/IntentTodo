@@ -78,6 +78,29 @@
         }
       }
     },
+    "Open ${target} in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Open ${target} in ${applicationName}",
+              "Open a todo in ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName}で${target}を開く",
+              "${applicationName}でやることを開く"
+            ]
+          }
+        }
+      }
+    },
     "Show my ${filter} todos in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {

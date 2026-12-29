@@ -239,10 +239,19 @@ public struct TodoAppShortcuts: AppShortcutsProvider {
 
 ### 10 件上限と設計指針
 
-Apple は `AppShortcutsProvider.appShortcuts` の登録数を **10 件** に制限している（SDK 27 時点）。本プロジェクトは現在 8 件で運用しており、枠 2 件分の余裕を意識的に確保する設計判断をしている。
+Apple は `AppShortcutsProvider.appShortcuts` の登録数を **10 件** に制限している（SDK 27 時点）。本プロジェクトは現在 9 件で運用しており、枠 1 件分の余裕を残している。
 
 - 同じ Intent のパラメータ違いは、可能な限り 1 件にまとめて「フレーズを複数登録」する。例えば `ShowTodosIntent` は `filter` パラメータを 1 つの AppShortcut で受け、`Show my todos / Show incomplete todos / Show favorite todos` のフレーズ群にまとめ、10 件枠を食い潰さないようにしている。
 - アプリを「開くだけ」の用途（例: `LaunchAppIntent`）は Widget/ControlWidget 経由で呼べば足りるので、AppShortcut 登録を省いて枠を節約する。
+- **todo を取る App Shortcut を登録するなら、開くもの（`OpenTodoIntent`）も登録し、その中の先頭に置く**。
+  Spotlight は、パラメータ入りの App Shortcut を候補の todo ごとに 1 つずつ、todo の名前の結果として出す。
+  開くものが無いと、検索から選んだ人にスヌーズやお気に入りしか渡せない。登録する形は Apple の例のまま
+  （wwdc2025-244 の `OpenLandmarkIntent`、`"Open \(\.$target) in …"`）。並び順は Spotlight の最初の並びになる
+  （HIG App Shortcuts "Order shortcuts based on importance"。使い始めると、よく使うものが上に来る）。
+  `IndexedEntity` の結果と App Shortcut の結果が同じ名前で別々に出るのは Apple も認めている挙動で、
+  片方だけにしたいときは索引か App Shortcut のどちらかをやめるしかない
+  （[Apple Developer Forums 832261](https://developer.apple.com/forums/thread/832261)）。
+  経緯: [docs/devlog/2026-12-29-spotlight-open-and-manual-selection.md](../devlog/2026-12-29-spotlight-open-and-manual-selection.md)
 
 ### パッケージ内での定義
 
@@ -868,7 +877,7 @@ Siri が実行できる宣言（`AssistantIntent` マーカー + schema エン�
   推論）を要求。単数の `todo: TodoAppEntity` 形では適合できないため、UI 駆動の単体 `DeleteTodoIntent` とは
   分離して `DeleteTodosIntent`（バルク削除）を新設した。requestConfirmation で一括確認 → 各 todo 削除 +
   donation 削除。
-- いずれも **AppShortcuts には未登録**（10 件枠の温存。system intent は AppShortcut 無しでも意味解釈される）。
+- App Shortcut に登録しているのは `OpenTodoIntent` だけ（理由は「10 件上限と設計指針」節）。ほかは 10 件枠を空けておくために登録しない（system intent は AppShortcut 無しでも意味解釈される）。
 
 ### Intent スキーマ適合（`@AppIntent(schema:)`）
 
@@ -993,7 +1002,7 @@ Extension にもリンクされているため、未指定だと**アプリ未�
 - 固定対象は 13 intent（`TodoService` の変更メソッドを呼ぶもの全部）。`ToggleTodoCompletionIntent` /
   `QuickSnoozeTodoIntent` は iOS では `LiveActivityIntent` 準拠で実質アプリ実行だが、macOS / watchOS には
   その保証が無いので同じく明示する。
-- **App Shortcut に登録した Intent は読み取り系でも `[.main]`**（`ShowTodosIntent` / `ShowTodoCountIntent`）。
+- **App Shortcut に登録した Intent は読み取り系でも `[.main]`**（`ShowTodosIntent` / `ShowTodoCountIntent` / `OpenTodoIntent`）。
   登録フレーズからのアクション解決は `AppShortcutsProvider` を引くが、これはアプリターゲットにしか無い
   （ルール 5）。未指定だとアプリ未起動時に `linkd` がウィジェット拡張を選び、拡張が
   `Couldn't find AppShortcutsProvider.`（`LNActionForAutoShortcutPhraseFetchError` Code=1）で失敗して、

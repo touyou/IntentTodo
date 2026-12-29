@@ -34,6 +34,9 @@ public struct OpenTodoIntent: OpenIntent, URLRepresentableIntent {
     public static let description = IntentDescription("Opens the app to a specific todo")
     public static let supportedModes: IntentModes = [.foreground(.immediate)]
 
+    /// Registered as an App Shortcut, whose provider only the app has.
+    public static let allowedExecutionTargets: IntentExecutionTargets = [.main]
+
     public static var parameterSummary: some ParameterSummary {
         Summary("Open \(\.$target)")
     }
