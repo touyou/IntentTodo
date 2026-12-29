@@ -887,6 +887,11 @@ watch（2）/ ウィジェット（1）/ ライブアクティビティ（2）�
 `.reorderContainer(for:itemID:)` を付けるとドラッグ並べ替えになる（iOS/macOS/visionOS/
 watchOS 27+、tvOS 不可）。本アプリは **手動ソート時のみ**有効化する。
 
+- **Mac だけは `ForEach` の `.onMove(perform:)` を使う**。`.reorderable()` を付けた `List` の行は、27.3 の Mac では
+  押しても選択されず、詳細が開かない（同じ行でも `.reorderable()` の無い並び順では選べる）。`.onMove` は `List` の
+  並べ替えの元からある API で、`.reorderContainer` も要らない。経緯:
+  [docs/devlog/2026-12-29-spotlight-open-and-manual-selection.md](../devlog/2026-12-29-spotlight-open-and-manual-selection.md)
+
 - **永続化**: `TodoItem.sortIndex: Int = 0`（デフォルト値付き＝CloudKit 安全 + SwiftData
   軽量マイグレーション、`VersionedSchema` 不要）を追加。`TodoAppEntity.sortIndex` に写像し、
   `TodoSortOrder.manual`（新規 case）が `sortIndex` 昇順で並べる（同値は createdAt 新しい順で tie-break）。
@@ -900,10 +905,8 @@ watchOS 27+、tvOS 不可）。本アプリは **手動ソート時のみ**有�
   ガード）で新 id 順を算出 → 上記 Intent 経路へ。
 - **渡すのは全体の順序**: ドラッグは見えている行しか報告しないので、`manualOrder(applying:to:)`
   で全体の順序に差し込んでから `TodoService` へ渡す（→ 絞り込み中のドラッグは全体の順序に差し込む）
-- **`#available` の当て方**: `.reorderable()` は `ForEach` の型を変えるので、`List` builder 内で
-  `if #available(iOS 27, macOS 27, visionOS 27, *), isReorderable { ForEach…​.reorderable() } else { ForEach… }`
-  と条件分岐（availability + bool を 1 つの `if` で結合可）。`.reorderContainer` は `ViewModifier`
-  に切り出して同じガードを 1 箇所に閉じ込め、`body` を読みやすく保つ。
+- **条件分岐の当て方**: `.reorderable()` は `ForEach` の型を変えるので、`List` builder の中で `ForEach` ごと分ける。
+  `.reorderContainer` は `ViewModifier`（`ListDragBehavior`）に切り出し、`body` を読みやすく保つ。
 
 ### ツールバー最小化（`toolbarMinimizeBehavior(_:for:)`）
 
