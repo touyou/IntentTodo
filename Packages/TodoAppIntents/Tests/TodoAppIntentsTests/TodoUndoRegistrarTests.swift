@@ -1,5 +1,5 @@
-// `UndoManager.undo()` raises while more than one group is open, and App Intents leaves its
-// own open, so registering has to end with a manager that can undo.
+// What undo restores, and that registering ends with a manager that can undo: `undo()` raises
+// while more than one group is open, and App Intents leaves its own open.
 
 import Domain
 import Foundation
@@ -28,6 +28,7 @@ struct TodoUndoRegistrarTests {
         }
         TodoUndoRegistrar.registerRestore(snapshots, undoManager: undoManager, service: service)
         #expect(try repo.fetchAll().isEmpty)
+        #expect(!undoManager.undoActionName.isEmpty)
 
         undoManager.undo()
 
@@ -56,7 +57,7 @@ struct TodoUndoRegistrarTests {
     }
 
     @Test("groups the system leaves open are closed, one undo step per registration")
-    func closesGroupsLeftOpen() async throws {
+    func closesGroupsLeftOpen() throws {
         let items = [TodoItem(title: "one"), TodoItem(title: "two")]
         let ids = items.map(\.id)
         let (service, repo) = makeService(seed: items)
@@ -64,14 +65,10 @@ struct TodoUndoRegistrarTests {
 
         for id in ids {
             undoManager.beginUndoGrouping()
-            undoManager.beginUndoGrouping()
             let snapshot = try service.snapshot(todoId: id.uuidString)
             try service.delete(todoId: id.uuidString)
             TodoUndoRegistrar.registerRestore([snapshot], undoManager: undoManager, service: service)
-            for _ in 0..<1000 where undoManager.groupingLevel > 0 {
-                await Task.yield()
-            }
-            #expect(undoManager.groupingLevel == 0)
+            try #require(undoManager.groupingLevel == 0)
         }
 
         undoManager.undo()
@@ -80,5 +77,16 @@ struct TodoUndoRegistrarTests {
         undoManager.undo()
         let restoredIDs = try repo.fetchAll().map(\.id)
         #expect(Set(restoredIDs) == Set(ids))
+    }
+
+    @Test("deleting nothing registers nothing and still closes the group")
+    func closesGroupWithoutSnapshots() {
+        let (service, _) = makeService(seed: [])
+        let undoManager = UndoManager()
+
+        undoManager.beginUndoGrouping()
+        TodoUndoRegistrar.registerRestore([], undoManager: undoManager, service: service)
+
+        #expect(undoManager.groupingLevel == 0)
     }
 }

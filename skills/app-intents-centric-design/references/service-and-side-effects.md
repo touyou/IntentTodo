@@ -97,7 +97,7 @@ _ = try? await IntentDonationManager.shared.deleteDonations(
 
 `UndoableIntent` buys the gesture people already know ("swipe left with three fingers to undo"). The system supplies "the most relevant undo manager through this property, even when those intents are run in your extensions", which keeps UI and intent undo in one stack. [Apple: wwdc2025-275 15:19–16:06]
 
-The two details that decide whether undo is *real* (close the group as well, below):
+The two details that decide whether undo is *real*:
 
 ```swift
 @MainActor
@@ -109,12 +109,16 @@ func perform() async throws -> some IntentResult {
 
     // 2. Restore with the SAME id, or Spotlight / donations / widget references
     //    all point at a different object than the "restored" one.
-    undoManager?.registerUndo(withTarget: model) { manager in
-        Task { @MainActor in snapshots.forEach { try? manager.restore($0) } }
+    //    Read undoManager once: every read opens an undo group (see below).
+    if let undoManager {
+        undoManager.registerUndo(withTarget: model) { manager in
+            snapshots.forEach { try? manager.restore($0) }
+        }
+        undoManager.setActionName(
+            String(localized: "Delete ^[\(entities.count) Todo](inflect: true)")
+        )
+        while undoManager.groupingLevel > 0 { undoManager.endUndoGrouping() }
     }
-    undoManager?.setActionName(
-        String(localized: "Delete ^[\(entities.count) Todo](inflect: true)")
-    )
     return .result()
 }
 ```
@@ -124,15 +128,7 @@ func perform() async throws -> some IntentResult {
 - Undoing a *completion* is "set the previous value absolutely", not "toggle back".
 - **`undoManager` is `nil` when the caller did not supply one** (a widget `Button(intent:)`, for instance). The registration becoming a no-op there is expected, not a bug to work around.
 - If more than one code path deletes, put the registration in **one** registrar type. Then every delete path gets the same undo.
-- **Close the group that reading `undoManager` leaves open.** Each read opens an undo group that nothing closes, and `UndoManager.undo()` raises while more than one is open, so pressing ⌘Z after such an intent can take the app down (measured on iOS 27.3, 2026-12-29, with the WWDC25 form too). Register as the last step of `perform()`, with nothing awaited afterwards, and close what is left in the next main actor job:
-
-  ```swift
-  Task { @MainActor in
-      while undoManager.groupingLevel > 0 { undoManager.endUndoGrouping() }
-  }
-  ```
-
-  It does nothing once the system closes its own group. Cover it with a UI test that runs the intent twice and undoes twice, because a unit test never gets the system's undo manager.
+- **Close the group that reading `undoManager` opens.** On an iOS 27.3 simulator (measured 2026-12-29; Apple's documentation does not mention it) each read opened an undo group that nothing closed. `UndoManager.undo()` raises while more than one is open, so ⌘Z took the app down. Closing right after registering keeps one undo step per run. If your app holds a group of its own open across events, close only the one you did not open. Check it again when the OS changes: once App Intents closes the group itself, ending it twice raises too. A UI test that runs the intent twice and undoes twice covers both, which a unit test cannot, because it never gets the system's undo manager.
 
 Hard-deleting rows makes `UndoableIntent` a design change rather than a conformance: something has to be able to reconstruct the row under its original id.
 

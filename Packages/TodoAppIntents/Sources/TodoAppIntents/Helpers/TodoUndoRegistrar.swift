@@ -11,9 +11,6 @@ import Foundation
 /// `undoManager` is provided by the surface that ran the intent; callers that do not have
 /// one (a widget `Button(intent:)`, for instance) leave it `nil` and every registration
 /// becomes a no-op. That is expected, not a failure.
-///
-/// Register as the last step of `perform()`, with nothing awaited afterwards: see
-/// `closeGroupsLeftOpen(on:)`.
 enum TodoUndoRegistrar {
     /// Registers undo for a delete. `snapshots` must have been taken *before* deleting.
     ///
@@ -25,7 +22,9 @@ enum TodoUndoRegistrar {
         undoManager: UndoManager?,
         service: TodoService
     ) {
-        guard let undoManager, !snapshots.isEmpty else { return }
+        guard let undoManager else { return }
+        defer { closeOpenGroups(of: undoManager) }
+        guard !snapshots.isEmpty else { return }
         undoManager.registerUndo(withTarget: service) { service in
             for snapshot in snapshots {
                 // One failure must not stop the rest: throwing mid-undo would leave a
@@ -36,7 +35,6 @@ enum TodoUndoRegistrar {
         undoManager.setActionName(
             String(localized: "Delete ^[\(snapshots.count) Todo](inflect: true)")
         )
-        closeGroupsLeftOpen(on: undoManager)
     }
 
     /// Registers undo for a completion change.
@@ -52,6 +50,7 @@ enum TodoUndoRegistrar {
         service: TodoService
     ) {
         guard let undoManager else { return }
+        defer { closeOpenGroups(of: undoManager) }
         undoManager.registerUndo(withTarget: service) { service in
             _ = try? service.setCompletion(todoId: todoId, isCompleted: previousValue)
         }
@@ -60,20 +59,16 @@ enum TodoUndoRegistrar {
                 ? String(localized: "Mark Todo Incomplete")
                 : String(localized: "Complete Todo")
         )
-        closeGroupsLeftOpen(on: undoManager)
     }
 
-    /// Reading `UndoableIntent.undoManager` opens an undo group that nothing closes (measured on
-    /// iOS 27.3), and `UndoManager.undo()` raises while more than one group is open.
+    /// Reading `UndoableIntent.undoManager` opens an undo group that App Intents never closes
+    /// (measured on iOS 27.3), and `UndoManager.undo()` raises while more than one is open.
     ///
-    /// Runs in the next main actor job, so after `perform()`. Does nothing when the system has
-    /// closed its own group.
+    /// Drop this once an OS closes that group itself: ending it twice raises as well.
     @MainActor
-    private static func closeGroupsLeftOpen(on undoManager: UndoManager) {
-        Task { @MainActor in
-            while undoManager.groupingLevel > 0 {
-                undoManager.endUndoGrouping()
-            }
+    private static func closeOpenGroups(of undoManager: UndoManager) {
+        while undoManager.groupingLevel > 0 {
+            undoManager.endUndoGrouping()
         }
     }
 }
