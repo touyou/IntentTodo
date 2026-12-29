@@ -41,7 +41,7 @@ public struct DeleteTodoIntent: UndoableIntent {
         // Destructive action — ask Siri / Shortcuts to confirm first. The call
         // throws (cancelling the intent) if the person declines.
         try await requestConfirmation(
-            dialog: IntentDialog(LocalizedStringResource("Delete “\(todo.title)”?"))
+            dialog: IntentDialog("Delete “\(todo.title)”?")
         )
 
         // Taken before the delete: nothing can be read off a deleted `TodoItem`.

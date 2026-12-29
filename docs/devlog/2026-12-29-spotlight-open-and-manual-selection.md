@@ -25,13 +25,15 @@
 
 - 最初はスヌーズの質問だけに気づき、シミュレータの Siri の言語が英語だったためと推定した。**この推定は外れた**。
   Siri を日本語にしても、Spotlight から削除を選んだときの確認が英語（`Delete “…”?`）のままだった
-- 訳は `IntentTodo/Localizable.xcstrings` に `Delete “%@”?` として入っている。英語で出た 2 つは、どちらも
-  `IntentDialog("… \(値) …")` と直接書いたもの。`IntentDialog` は `ExpressibleByStringInterpolation` だが、
-  Apple の資料に独自の差し込みの型が見当たらない。値を埋めたあとの文がそのままキーになり、訳が見つからない、というのが**推定**
-- `LocalizedStringResource` を作って渡す形（`DeleteTodosIntent` と同じ）に、同じ書き方の 5 か所
-  （追加・完了・削除・スヌーズの質問と結果）をそろえた
-- もう 1 つの候補は、UI テストが英語（`-AppleLanguages`）で起動したアプリが残っていて、その言語で訳が引かれたこと。
-  Mac での確認では、アプリを普通に起動し直してから見る
+- 次に、`IntentDialog("… \(値) …")` と直接書くと訳が引かれないと推定し、5 か所を `LocalizedStringResource` を渡す形に
+  変えた（0c3e479）。**これも外れた**。アプリをホーム画面から開き直しても英語のままで、スヌーズの選択肢（`30 minutes` など、
+  もともと `LocalizedStringResource` で訳もある）、結果に出るアクション名、システムの Cancel / Continue まで英語だった。
+  5 か所は元に戻した
+- 同じ欄の「開く」などの項目名は日本語なので、アプリの訳が入っていないのではなく、Intent を動かしているあいだの表示がまるごと
+  英語になっている。別のアプリでも、シミュレータの結果の表示がシステムのボタンごと英語のままという報告がある
+  （[iPrayer-iOS #32](https://github.com/youssefkairum/iPrayer-iOS/pull/32)、アラビア語）。シミュレータの問題と見ているが、
+  実機で日本語になるかは確かめていない（#30）
+- 途中で出た `Todo has no due date` は別の話。`IntentError` は文を `String` で持つので、どの言語でも英語のまま出る。ここでは直していない
 
 ## 手動ソートのあいだ、行を押しても選べない
 

@@ -71,6 +71,6 @@ public struct CompleteTodosIntent: LongRunningIntent, CancellableIntent {
 
         // Siri reads this aloud. Leave plurals to inflection rather than a hand-written
         // ternary: other languages need more than a singular/plural switch.
-        return .result(dialog: IntentDialog(LocalizedStringResource("Completed ^[\(completed) todo](inflect: true).")))
+        return .result(dialog: IntentDialog("Completed ^[\(completed) todo](inflect: true)."))
     }
 }

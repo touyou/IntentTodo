@@ -33,14 +33,14 @@ public struct SnoozeTodoIntent: AppIntent {
         // throws a cancellation error and aborts the snooze.
         let choice = try await requestChoice(
             between: SnoozeDuration.choiceOptions,
-            dialog: IntentDialog(LocalizedStringResource("Snooze “\(todo.title)” for how long?"))
+            dialog: IntentDialog("Snooze “\(todo.title)” for how long?")
         )
         let duration = SnoozeDuration(matching: choice)
 
         let result = try todoService.snooze(todoId: todo.id, by: duration.interval)
         return .result(
             value: result.entity,
-            dialog: IntentDialog(LocalizedStringResource("Snoozed “\(result.title)” by \(duration.spokenLabel)."))
+            dialog: IntentDialog("Snoozed “\(result.title)” by \(duration.spokenLabel).")
         )
     }
 }

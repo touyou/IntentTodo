@@ -631,6 +631,9 @@ Shortcuts アプリでアクション名・説明・パラメータ名・entity 
 それまでは「同じ形の `shortTitle` / `parameterSummary` が ja で出ている」ことからの推論だった。
 **Siri の読み上げ側（`IntentDialog`）はまだ推論**で、#30 に残してある。
 
+**Spotlight から動かした Intent の質問と返事の言語は、シミュレータでは判断できない**（27.3、端末も Siri も日本語）。
+訳のある選択肢（`30 minutes`）やアクション名だけでなく、システムの Cancel / Continue まで英語で出る。訳が引かれるかは実機で見る。
+
 ### `IntentDialog` の中で英語の屈折を Swift で組み立てない
 
 ```swift
@@ -642,17 +645,6 @@ IntentDialog(full: "You have no \(categoryLabel)s.")
 let noun = String(localized: count == 1 ? "todo" : "todos")
 IntentDialog(full: "You have ^[\(pending) pending todo](inflect: true).")
 ```
-
-### 値を差し込む `IntentDialog` は `LocalizedStringResource` を渡す
-
-```swift
-IntentDialog(LocalizedStringResource("Delete “\(todo.title)”?"))
-```
-
-`IntentDialog("Delete “\(todo.title)”?")` と直接書いた削除の確認は、catalog に訳があり Siri も日本語なのに英語で出た
-（27.3 の iPhone シミュレータ）。`LocalizedStringResource` を作って渡せば、`"Delete “%@”?"` というキーと値が分かれたまま
-システムに届く。`full:` / `supporting:` は引数の型が `LocalizedStringResource` なので、そのまま書いてよい。
-直接書くと訳が引かれない理由は推定で、この形で日本語になるかは #30 で見る。
 
 `IntentDialog` は `perform()` の中で作るのでメタデータには現れず、上のスクリプトでも
 見えない。棚卸しが必要なときは `TodoAppIntents` に一時的に `defaultLocalization` +
@@ -848,7 +840,7 @@ assistant schema に適合させると、Siri / Apple Intelligence がコンテ�
 ```swift
 let choice = try await requestChoice(
     between: [IntentChoiceOption(title: "30 minutes"), IntentChoiceOption(title: "1 hour"), .cancel],
-    dialog: IntentDialog(LocalizedStringResource("Snooze “\(todo.title)” for how long?"))
+    dialog: IntentDialog("Snooze “\(todo.title)” for how long?")
 )
 ```
 
