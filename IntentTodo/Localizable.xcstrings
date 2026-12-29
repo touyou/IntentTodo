@@ -22,7 +22,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@件のカテゴリ"
+            "value" : "%@のカテゴリ"
           }
         }
       }
@@ -33,7 +33,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@件のリスト"
+            "value" : "%@のリスト"
           }
         }
       }
@@ -44,7 +44,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@件のステップ"
+            "value" : "%@というステップ"
           }
         }
       }
@@ -55,7 +55,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@件のサブタスク"
+            "value" : "%@サブタスク"
           }
         }
       }
@@ -66,7 +66,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@件のタスク"
+            "value" : "%@タスク"
           }
         }
       }
@@ -77,7 +77,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@件のやること"
+            "value" : "%@というやること"
           }
         }
       }
