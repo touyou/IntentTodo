@@ -631,8 +631,8 @@ Shortcuts アプリでアクション名・説明・パラメータ名・entity 
 それまでは「同じ形の `shortTitle` / `parameterSummary` が ja で出ている」ことからの推論だった。
 **Siri の読み上げ側（`IntentDialog`）はまだ推論**で、#30 に残してある。
 
-**Spotlight から動かした Intent の質問と返事の言語は、シミュレータでは判断できない**（27.3、端末も Siri も日本語）。
-訳のある選択肢（`30 minutes`）やアクション名だけでなく、システムの Cancel / Continue まで英語で出る。訳が引かれるかは実機で見る。
+**Spotlight から動かした Intent の質問と返事の訳は、シミュレータだけで判断しない**。27.3 の iPhone シミュレータでは、Siri が日本語でも、
+訳のある選択肢（`30 minutes`）だけでなくシステムの Cancel / Continue まで英語で出た。訳が引かれるかは実機で見る（#30）。
 
 ### `IntentDialog` の中で英語の屈折を Swift で組み立てない
 
