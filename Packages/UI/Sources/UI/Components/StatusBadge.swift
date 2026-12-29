@@ -32,13 +32,18 @@ public struct StatusBadge: View {
     }
 
     public var body: some View {
-        Label(title, systemImage: systemImage)
-            // See `TightLabelStyle`: the default gap comes apart inside a capsule.
-            .labelStyle(size == .compact ? .tight : .tightProminent)
-            .font(size == .compact ? .caption : .subheadline)
-            .foregroundStyle(color)
-            .padding(.horizontal, size == .compact ? 8 : 12)
-            .padding(.vertical, size == .compact ? 4 : 6)
-            .background(color.opacity(0.15), in: Capsule())
+        Label {
+            // Not tinted: on a capsule of the same color it is below 3:1 in light appearance.
+            Text(title)
+        } icon: {
+            Image(systemName: systemImage)
+                .foregroundStyle(color)
+        }
+        // See `TightLabelStyle`: the default gap comes apart inside a capsule.
+        .labelStyle(size == .compact ? .tight : .tightProminent)
+        .font(size == .compact ? .caption : .subheadline)
+        .padding(.horizontal, size == .compact ? 8 : 12)
+        .padding(.vertical, size == .compact ? 4 : 6)
+        .background(color.opacity(0.15), in: Capsule())
     }
 }
