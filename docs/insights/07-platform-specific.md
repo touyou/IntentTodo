@@ -266,6 +266,16 @@ Activity の状態を触る Intent（`activity.end` / `activity.update`）は `#
 
 経緯: [docs/devlog/07-platform-specific.md](../devlog/07-platform-specific.md) / [docs/devlog/03-app-intents-core.md](../devlog/03-app-intents-core.md)
 
+### Live Activity の色は、システムの背景と `.primary` に任せる
+
+- **ロック画面の背景に半透明の `activityBackgroundTint` を付けない**。壁紙が透けて文字の下の明るさが決まらず、
+  どの文字色でも読めない壁紙が残る。付けなければライトは明るく、ダークは暗い背景になる
+  （[HIG: Live Activities](https://developer.apple.com/design/human-interface-guidelines/live-activities)
+  の Lock Screen presentation。色と不透明度の指定は控えめに、とある）
+- **`.bordered` のボタンには `.tint(Color.primary)` を付ける**。付けないと標準の青になり、白い背景で約 3:1
+- **緑の `.borderedProminent` の文字は黒にする**。白はライトでもダークでも約 2:1、黒は 9:1 以上
+- 常時表示はダークとして描かれる。HIG は、輝度を落とした表示を実機で確かめるように案内している
+
 ---
 
 ## Live Activity の自動管理
