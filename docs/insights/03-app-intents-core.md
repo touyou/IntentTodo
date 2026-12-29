@@ -1903,7 +1903,7 @@ CosmoTunes はドメインエラー enum に `CustomLocalizedStringResourceConve
   **別々に決められる**。前者を読み上げさせない
 - **文は `LocalizedStringResource` のまま持ち、そのまま `description:` へ渡す**。`String` で持って `"\(message)"` と
   差し込むとキーが `%@` になり、どの言語でも英語のまま出る。文を足したら、リンク先 3 つの catalog に手動キーで入れる
-  （漏れは `IntentErrorTests` が見つける）
+  （`IntentError` の文の漏れは `IntentErrorTests` が見つける。それ以外の実行中に作る文は、同じテストの一覧に足す）
 - `.notFound` は `AppIntentError(predefinedError: .Unrecoverable.entityNotFound, description:)` に載せる。
   文言だけでなく「参照先の entity が無い」種別がシステムに伝わる
 - **`init(predefinedError:description:)` は受け付けない値を渡すと実行時に `fatalError()`**（公式明記）。

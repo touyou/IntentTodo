@@ -82,6 +82,17 @@
         }
       }
     },
+    "%lld/%lld completed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%2$lld件中%1$lld件完了"
+          }
+        }
+      }
+    },
     "%lld incomplete %@." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -183,6 +194,39 @@
         }
       }
     },
+    "completed todo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "完了済みのやること"
+          }
+        }
+      }
+    },
+    "completed todos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "完了済みのやること"
+          }
+        }
+      }
+    },
+    "Completing todos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "やることを完了にしています"
+          }
+        }
+      }
+    },
     "Couldn't update the todo. Open the app to retry." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -201,6 +245,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "明日 %@ が期限です"
+          }
+        }
+      }
+    },
+    "favorite todo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "お気に入りのやること"
+          }
+        }
+      }
+    },
+    "favorite todos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "お気に入りのやること"
+          }
+        }
+      }
+    },
+    "incomplete todo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "未完了のやること"
+          }
+        }
+      }
+    },
+    "incomplete todos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "未完了のやること"
           }
         }
       }

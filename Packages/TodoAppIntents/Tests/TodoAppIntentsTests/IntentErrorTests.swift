@@ -76,7 +76,7 @@ struct IntentErrorTests {
 
     /// The package's strings are not extracted, so nothing else notices a message that is
     /// missing from the catalogs: it only stays in English.
-    @Test("IntentError の文は、どのカタログにも日本語の訳がある", arguments: [
+    @Test("実行中に作る文は、どのカタログにも日本語の訳がある", arguments: [
         "IntentTodo", "IntentTodoLiveActivity", "IntentTodoWatchApp"
     ])
     func messagesAreTranslated(target: String) throws {
@@ -85,11 +85,20 @@ struct IntentErrorTests {
 
         let catalog = Self.repositoryRoot.appending(path: "\(target)/Localizable.xcstrings")
         let decoded = try JSONDecoder().decode(StringCatalog.self, from: Data(contentsOf: catalog))
-        let untranslated = messages.filter {
+        let untranslated = messages.union(Self.otherRuntimeCopy).filter {
             decoded.strings[$0]?.localizations?["ja"]?.stringUnit?.value.isEmpty ?? true
         }
         #expect(untranslated.isEmpty, "\(target) に訳が無い: \(untranslated.sorted())")
     }
+
+    /// Copy that is not an error but is equally invisible to extraction and to the metadata.
+    private static let otherRuntimeCopy: Set<String> = [
+        "Todo Error", "Couldn't update the todo. Open the app to retry.",
+        "incomplete todo", "incomplete todos",
+        "completed todo", "completed todos",
+        "favorite todo", "favorite todos",
+        "Completing todos", "%lld/%lld completed"
+    ]
 
     private static let repositoryRoot = URL(filePath: #filePath)
         .deletingLastPathComponent()
