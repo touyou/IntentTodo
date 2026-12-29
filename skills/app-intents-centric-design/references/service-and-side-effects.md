@@ -95,7 +95,7 @@ _ = try? await IntentDonationManager.shared.deleteDonations(
 
 ## Undo for destructive actions
 
-`UndoableIntent` buys the gesture people already know ("swipe left with three fingers to undo"). The system supplies "the most relevant undo manager through this property, even when those intents are run in your extensions", which keeps UI and intent undo in one stack. [Apple: wwdc2025-275 15:19–16:06]
+`UndoableIntent` buys the gesture people already know ("swipe left with three fingers to undo"). The system supplies "the most relevant undo manager through this property, even when those intents are run in your extensions", which is meant to keep UI and intent undo in one stack [Apple: wwdc2025-275 15:19–16:06]. On iOS 27.3 it often did not, so the code below registers on the window's own.
 
 The two details that decide whether undo is *real*:
 

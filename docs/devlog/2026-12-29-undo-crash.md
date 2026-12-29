@@ -93,3 +93,5 @@
 - 直し: `TodoService.undoManager` に画面のものを持たせ、`TodoUndoRegistrar` はそこへ登録する。`ModelContext.undoManager`
   と同じ置き方。`undoManager` を読まないのでまとまりは残らず、閉じる処理は外した。`UndoableIntent` への準拠は残す
 - 失うもの: 画面が無い実行では登録しない（戻す画面も無い）。iPad でウィンドウを 2 つ並べたとき、操作したほうを選べない
+- 10 回とも戻ったのは、画面の `UndoManager` を条件なしで渡した試験用の形。入れた形は「手前でアクティブなウィンドウの
+  もの」という条件を足していて、まだ動かしていない。macOS も未確認。結果は PR #271 に残す

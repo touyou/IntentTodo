@@ -11,6 +11,9 @@ Templates for other jobs live with their skill: entry points and packaging in `a
 public final class TodoService {
     private let repository: any TodoRepositoryProtocol
 
+    /// The window's undo manager. The root view sets it from `@Environment(\.undoManager)`.
+    public weak var undoManager: UndoManager?
+
     public init(repository: any TodoRepositoryProtocol) { self.repository = repository }
 
     public static func swiftDataBacked(container: ModelContainer) -> TodoService {

@@ -20,7 +20,7 @@ private struct UndoRegistration: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
 
     private var undoManagerInFront: UndoManager? {
-        appearsActive && scenePhase != .background ? undoManager : nil
+        appearsActive && scenePhase == .active ? undoManager : nil
     }
 
     func body(content: Content) -> some View {
