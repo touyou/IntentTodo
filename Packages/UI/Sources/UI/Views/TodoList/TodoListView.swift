@@ -42,13 +42,13 @@ public struct TodoListView: View {
     /// Owned here rather than left to the system so the sidebar button and the View menu
     /// drive the same state.
     ///
-    /// `.all` on iOS rather than `.automatic`: at the widths an iPad in portrait and a
-    /// folding iPhone report, the system resolves `.automatic` to `.detailOnly`, which
+    /// `.all` rather than `.automatic`: at the widths an iPad in portrait and a folding
+    /// iPhone report, the system resolves `.automatic` to `.detailOnly`, which
     /// hides the list column — and with it every toolbar item the list owns.
-    #if os(iOS)
-    @State private var columnVisibility: NavigationSplitViewVisibility = .all
-    #else
+    #if os(visionOS)
     @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
+    #else
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
     #endif
     #if os(macOS)
     /// The todo the list is about to delete, and the dialog's source of truth.
@@ -127,9 +127,11 @@ public struct TodoListView: View {
         // view of their own fights the list for the navigation bar, so they join the list.
         let bannersScrollWithList = dynamicTypeSize.isAccessibilitySize
         let banners = TodoListBanners(focusFilterStore: focusFilterStore, missedFeedback: missedFeedback)
-        // One `NavigationSplitView` covers iPhone, iPad and Mac: at compact width it
-        // collapses into push navigation on its own. visionOS has its own view.
-        return NavigationSplitView(columnVisibility: $columnVisibility) {
+        return TodoListColumns(
+            columnVisibility: $columnVisibility,
+            listFilter: $viewModel.listFilter,
+            organize: organize
+        ) {
             Group {
                 if visibleTodos.isEmpty {
                     let emptyView = TodoListEmptyView(
@@ -155,8 +157,7 @@ public struct TodoListView: View {
                             if let todo { UIActionDonation.openTodo(todo) }
                         },
                         // Drag-to-reorder is only meaningful when the list is showing
-                        // the user's manual order (WWDC 2026 reorderable containers,
-                        // 27+; gated inside the sidebar).
+                        // the user's manual order.
                         isReorderable: viewModel.sortOrder == .manual,
                         searchTerm: viewModel.searchText,
                         organize: organize,
@@ -225,18 +226,10 @@ public struct TodoListView: View {
                     if ReviewPrompt.recordAchievement() { requestReview() }
                 }
             }
-            #if os(macOS)
-            // The system's own toggle sits at the *trailing* edge of the sidebar's
-            // toolbar section, so it jumps across the window every time the sidebar
-            // collapses. `TodoListToolbar` puts ours next to the window controls, where
-            // it stays in both states.
-            .toolbar(removing: .sidebarToggle)
-            #endif
             .toolbar {
                 TodoListToolbar(
                     viewModel: $viewModel,
                     showingSettings: $showingSettings,
-                    columnVisibility: $columnVisibility,
                     organize: organize,
                     includesAddTodo: {
                         #if os(iOS)
@@ -247,12 +240,10 @@ public struct TodoListView: View {
                     }()
                 )
             }
+            #if !os(macOS)
             .searchable(text: $viewModel.searchText, prompt: .copy("Search todos"))
-            #if os(macOS)
-            // Lets the Find command put the caret in the toolbar's search field.
-            .searchFocused($isSearchFieldFocused)
             #endif
-            // The default sidebar width is too narrow for a todo row.
+            // The default column width is too narrow for a todo row.
             .navigationSplitViewColumnWidth(min: 260, ideal: 320, max: 480)
             #if os(iOS)
             .modifier(ListNavigationBarBehavior())
@@ -262,11 +253,15 @@ public struct TodoListView: View {
                 if let selected = navigationModel.selectedTodo {
                     TodoDetailView(todo: selected)
                 } else {
-                    ContentUnavailableView(
-                        .copy("Select a Todo"),
-                        systemImage: "checklist",
-                        description: Text(.copy("Pick a todo from the sidebar to view details."))
-                    )
+                    ContentUnavailableView {
+                        Label(.copy("Select a Todo"), systemImage: "checklist")
+                    } description: {
+                        #if os(macOS)
+                        Text(.copy("Choose a todo from the list to view details."))
+                        #else
+                        Text(.copy("Pick a todo from the sidebar to view details."))
+                        #endif
+                    }
                 }
             }
             #if os(iOS)
@@ -283,6 +278,12 @@ public struct TodoListView: View {
             }
             #endif
         }
+        #if os(macOS)
+        // On the split view, which is where the Mac takes a toolbar search field from.
+        .searchable(text: $viewModel.searchText, prompt: .copy("Search todos"))
+        // Lets the Find command put the caret in the toolbar's search field.
+        .searchFocused($isSearchFieldFocused)
+        #endif
         .sheet(isPresented: $navigationModel.showingAddTodo) {
             AddTodoSheet()
         }
@@ -378,6 +379,44 @@ public struct TodoListView: View {
     }
 }
 
+// MARK: - Columns
+
+/// The split view around the todo list and the open todo.
+///
+/// Two columns, which at compact width collapse into push navigation. The Mac adds a third
+/// for the lists, the way Reminders and Mail do.
+private struct TodoListColumns<TodoList: View, Detail: View>: View {
+    @Binding var columnVisibility: NavigationSplitViewVisibility
+    @Binding var listFilter: TodoListFilter
+    let organize: TodoOrganizeSnapshot?
+    @ViewBuilder let todoList: TodoList
+    @ViewBuilder let detail: Detail
+
+    var body: some View {
+        #if os(macOS)
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            TodoListsSidebar(
+                selection: $listFilter,
+                columnVisibility: $columnVisibility,
+                snapshot: organize
+            )
+            // The default width truncates "All Todos" in Japanese.
+            .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 320)
+        } content: {
+            todoList
+        } detail: {
+            detail
+        }
+        #else
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            todoList
+        } detail: {
+            detail
+        }
+        #endif
+    }
+}
+
 // MARK: - Sidebar
 
 /// The Focus filter and missed-feedback banners. Pinned above the list, or its first rows
@@ -419,16 +458,15 @@ private struct TodoListSidebar<Banners: View>: View {
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
-            // `.reorderable()` (WWDC 2026) turns any container into a drag-to-reorder
-            // one. It's 27+ only, so gate it; on older OSes (or non-manual sort) the
-            // rows render exactly as before.
-            if #available(iOS 27, macOS 27, visionOS 27, *), isReorderable {
+            if isReorderable {
+                // Not `reorderable()` and `reorderContainer`: with them a tap or a click does not
+                // select the row.
                 ForEach(todos, id: \.id) { todo in
                     TodoListRow(todo: todo, searchTerm: searchTerm, organize: organize,
                                 showsMenu: showsRowMenu, onRequestDeletion: onRequestDeletion)
                         .tag(todo)
                 }
-                    .reorderable()
+                .onMove(perform: moveRows)
             } else {
                 ForEach(todos, id: \.id) { todo in
                     TodoListRow(todo: todo, searchTerm: searchTerm, organize: organize,
@@ -447,7 +485,7 @@ private struct TodoListSidebar<Banners: View>: View {
         .appEntityIdentifier(forSelectionType: TodoAppEntity.self) { todo in
             EntityIdentifier(for: TodoAppEntity.self, identifier: todo.id)
         }
-        .modifier(ListDragBehavior(isReorderable: isReorderable, todos: todos, onReorder: onReorder))
+        .modifier(ListDragBehavior(isReorderable: isReorderable, todos: todos))
         #if os(macOS)
         // ⌫ / ⌦ on the focused list. Routed through the responder chain rather than a
         // plain-key `keyboardShortcut`, which would swallow backspace in the search
@@ -457,6 +495,12 @@ private struct TodoListSidebar<Banners: View>: View {
             onRequestDeletion(selection)
         }
         #endif
+    }
+
+    private func moveRows(from source: IndexSet, to destination: Int) {
+        var orderedIDs = todos.map(\.id)
+        orderedIDs.move(fromOffsets: source, toOffset: destination)
+        onReorder(orderedIDs)
     }
 
     /// Whether the row offers its actions as a menu.
@@ -543,23 +587,18 @@ private struct RowMenu<MenuContent: View>: ViewModifier {
     }
 }
 
-// MARK: - Drag wiring (WWDC 2026 reorderable and drag containers)
+// MARK: - Drag wiring
 
-/// What dragging a row does: change the manual order, or carry the todo to a list or
-/// another app.
+/// What dragging a row does outside manual order: carry the todo to a list or another app.
 ///
-/// One or the other. With a `dragContainer` around it, the reorder container reports the
-/// order from before the drag, so the row moves on screen and nothing is saved.
+/// In manual order the rows' own `onMove` is the drag, so nothing is added here.
 private struct ListDragBehavior: ViewModifier {
     let isReorderable: Bool
     let todos: [TodoAppEntity]
-    let onReorder: ([String]) -> Void
 
     func body(content: Content) -> some View {
         if isReorderable {
-            content.reorderContainer(for: TodoAppEntity.self, itemID: \.id) { difference in
-                onReorder(difference.newOrder(from: todos))
-            }
+            content
         } else {
             content
                 .dragContainer(for: TodoAppEntity.self, itemID: \.id) { (id: TodoAppEntity.ID) in
@@ -568,27 +607,6 @@ private struct ListDragBehavior: ViewModifier {
                 // The default keeps the drag inside the app on iOS.
                 .dragConfiguration(DragConfiguration(operationsOutsideApp: .init(allowCopy: true)))
         }
-    }
-}
-
-@available(iOS 27, macOS 27, visionOS 27, *)
-private extension ReorderDifference
-where ItemID == String, CollectionID == ReorderableSingleCollectionIdentifier {
-    /// Applies this single-collection reorder to `current` and returns the new,
-    /// fully-ordered list of ids. The moved ids keep their relative order.
-    func newOrder(from current: [TodoAppEntity]) -> [String] {
-        let moving = Set(sources)
-        var ids = current.map(\.id)
-        let moved = ids.filter { moving.contains($0) }
-        ids.removeAll { moving.contains($0) }
-        switch destination.position {
-        case .before(let anchor):
-            let index = ids.firstIndex(of: anchor) ?? ids.endIndex
-            ids.insert(contentsOf: moved, at: index)
-        case .end:
-            ids.append(contentsOf: moved)
-        }
-        return ids
     }
 }
 
@@ -713,7 +731,6 @@ private struct TodoListEmptyView: View {
 private struct TodoListToolbar: ToolbarContent {
     @Binding var viewModel: TodoListViewModel
     @Binding var showingSettings: Bool
-    @Binding var columnVisibility: NavigationSplitViewVisibility
     /// Supplies the list and tag choices. `nil` before the first read, which hides those
     /// submenus rather than showing empty ones.
     let organize: TodoOrganizeSnapshot?
@@ -732,37 +749,13 @@ private struct TodoListToolbar: ToolbarContent {
     }
     #endif
 
-    /// The lists button sits at the leading edge, where "go up a level" is read.
-    private var listsPlacement: ToolbarItemPlacement {
-        #if os(macOS)
-        .automatic
-        #else
-        .topBarLeading
-        #endif
-    }
-
     var body: some ToolbarContent {
-        #if os(macOS)
-        // First item of the sidebar's toolbar section, so it sits right after the
-        // window controls — the one spot that stays put when the sidebar collapses and
-        // the section reflows to the window's leading edge. (`.navigation` would land
-        // it ahead of the title in the *detail* section, which does move.)
-        ToolbarItem(placement: .automatic) {
-            Button {
-                columnVisibility = columnVisibility == .detailOnly ? .all : .detailOnly
-            } label: {
-                Image(systemName: "sidebar.leading")
-            }
-            .help(.copy("Show or hide the sidebar"))
-            .accessibilityIdentifier("sidebarToggleButton")
-            .accessibilityLabel(.copy("Show or hide the sidebar"))
-        }
-        #endif
-
+        #if !os(macOS)
         // Browsing by list is its own screen, not another row in the menu: picking a
         // list changes *what* you are looking at, and the title changes with it. Editing the
-        // lists themselves stays in Settings.
-        ToolbarItem(placement: listsPlacement) {
+        // lists themselves stays in Settings. It sits at the leading edge, where "go up a
+        // level" is read. The Mac has a sidebar for this.
+        ToolbarItem(placement: .topBarLeading) {
             NavigationLink {
                 TodoListsBrowseView(selection: $viewModel.listFilter)
             } label: {
@@ -773,6 +766,7 @@ private struct TodoListToolbar: ToolbarContent {
             .springLoadingBehavior(.enabled)
             .accessibilityIdentifier("browseListsButton")
         }
+        #endif
 
         // At regular width the detail column carries a prominent button instead — see
         // `TodoListView.addsTodoFromDetail`.

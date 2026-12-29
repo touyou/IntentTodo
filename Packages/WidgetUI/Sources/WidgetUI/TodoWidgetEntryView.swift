@@ -102,7 +102,6 @@ struct SimplifiedTodoWidgetView: View {
                 Spacer()
                 Text(incompleteCount, format: .number)
                     .font(.system(size: 56, weight: .bold, design: .rounded))
-                    .foregroundStyle(.orange)
                     .contentTransition(.numericText())
             }
 
@@ -145,7 +144,6 @@ struct SmallTodoWidgetView: View {
                 Spacer()
                 Text(incompleteCount, format: .number)
                     .font(.title2.bold())
-                    .foregroundStyle(.orange)
             }
 
             if todos.isEmpty {
@@ -330,10 +328,11 @@ struct WidgetAddTodoLink: View {
         Link(destination: TodoDeepLink.addTodo.url) {
             HStack {
                 Image(systemName: "plus.circle.fill")
+                    .foregroundStyle(.orange)
                 Text(.copy("Add Todo"))
+                    .foregroundStyle(Color.primary)
             }
             .font(.subheadline.weight(.medium))
-            .foregroundStyle(.orange)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
             .background(.orange.opacity(0.15), in: RoundedRectangle(cornerRadius: 8))

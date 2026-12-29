@@ -137,6 +137,15 @@ struct IntentTodoApp: App {
 
 ## macOS の操作導線（ツールバー / キーボード / コンテキストメニュー）
 
+### 列は 3 つ（リスト / やること / 詳細）
+
+Mac だけ、いちばん左の列にリスト（すべて・未分類・マイリスト）を出す（`TodoListsSidebar`）。リマインダーやメールと同じ並びで、
+1 回押すだけでリストが替わり、やることをリストへ直接ドラッグできる（手動の並べ替え中を除く）。ほかの端末は 2 列のまま、フォルダのボタンから開く。
+行の選択は、外せない `List(selection:)`（`Binding<TodoListFilter>` を渡す、macOS 専用の形）にして、余白を押しても選択が外れない。
+見ているリストが消えたら「すべて」に戻す。
+
+経緯: [docs/devlog/2026-12-29-mac-lists-sidebar.md](../devlog/2026-12-29-mac-lists-sidebar.md)
+
 ### サイドバー開閉のボタンは「ウィンドウ左端」に固定する
 
 `NavigationSplitView` が既定で付けるトグルは**サイドバー側ツールバーの trailing 端**に置かれるため、
@@ -151,16 +160,14 @@ NavigationSplitView(columnVisibility: $columnVisibility) {
             // サイドバー側セクションの先頭 = 信号機の右隣。サイドバーを畳むとセクションごと
             // ウィンドウ左端へ寄るので、開閉どちらでも同じ位置に居続ける
             ToolbarItem(placement: .automatic) { sidebarToggle }
-            ToolbarItem(placement: .primaryAction) { addButton }
-            ToolbarItem { filterMenu }
         }
-} detail: { … }
+} content: { … } detail: { … }
 ```
 
 - **`.navigation` は使わない**。macOS では detail 側セクションの先頭（インラインタイトルの手前）に置かれ、
   サイドバーの幅ぶんだけ動く。実測で確認した（2026-09-10）
 - 開閉状態はシステム任せにせず `columnVisibility` で持つ。ツールバーのボタンと View メニューの
-  Show/Hide Sidebar（`SidebarCommands()`）が同じ 1 つの状態を動かす
+  Show/Hide Sidebar（`SidebarCommands()`）が同じ 1 つの状態を動かす。3 列なので、隠すのはリストの列だけ（`.doubleColumn`）
 
 ### メニューバーのアクションも `Button(intent:)`、対象は `FocusedValues` から取る
 
@@ -194,6 +201,13 @@ Button(intent: ToggleTodoCompletionIntent(todo: selectedTodo)) { … }
 | やること ▸ お気に入り | ⇧⌘F | `ToggleFavoriteIntent` |
 | やること ▸ 詳細を編集 | ⌘E | `NavigationModel.showAttributeEditor()` |
 | やること ▸ やることを削除 | ⌘⌫ | 確認ダイアログ → `DeleteTodoImmediatelyIntent` |
+
+### リンクは、開いているウィンドウで受ける
+
+ウィジェットやほかのアプリから `intenttodo://` で開くと、macOS の `WindowGroup` は、受け取ると宣言したシーンが
+無いかぎり新しいウィンドウを作る（[Apple の説明](https://developer.apple.com/documentation/swiftui/view/handlesexternalevents(preferring:allowing:))）。
+`NavigationModel` はアプリに 1 つなので、増えたウィンドウは同じ選択を映すだけになる。`WindowGroup` の中身に
+`.handlesExternalEvents(preferring: ["*"], allowing: ["*"])` を付け、開いているウィンドウで受ける。
 
 ### Delete キーは `onDeleteCommand`、実行は確認ダイアログの `Button(intent:)`
 

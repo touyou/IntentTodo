@@ -37,7 +37,7 @@ Button(role: .destructive, intent: DeleteTodoImmediatelyIntent(todo: entity)) {
 
 | 経路 | 確認の取り方 | 実行する Intent |
 |------|------------|----------------|
-| 詳細画面の削除ボタン（`TodoDetailView` / `VisionOSTodoView`） | `.confirmationDialog` + `@State var isConfirmingDelete` | `DeleteTodoImmediatelyIntent` |
+| 詳細画面の削除ボタン（`TodoDetailView`） | `.confirmationDialog` + `@State var isConfirmingDelete` | `DeleteTodoImmediatelyIntent` |
 | リストのスワイプ削除（`DeleteButton`） | スワイプして Delete を押す操作自体が確認 | `DeleteTodoImmediatelyIntent` |
 | macOS の一覧（⌫ / 行の右クリック / やること ▸ 削除） | `.confirmationDialog(_:item:)` + `@State var todoPendingDeletion`（3 経路とも同じダイアログ） | `DeleteTodoImmediatelyIntent` |
 | Siri / Shortcuts | Intent 内の `requestConfirmation` | `DeleteTodoIntent` |
@@ -176,7 +176,7 @@ struct LaunchAppIntent: AppIntent {
 | `pendingFilter: TodoFilterType?` | `LaunchAppIntent`（`.incompleteTodos` / `.favoriteTodos` / `.todoList`）| `viewModel.filter` |
 
 ```swift
-// View 側 (TodoListView / VisionOSTodoListView に同じ形で実装)
+// View 側 (TodoListView)
 .onChange(of: navigationModel.pendingFilter) { _, newValue in applyPendingFilter(newValue) }
 .onAppear { applyPendingFilter(navigationModel.pendingFilter) }
 
@@ -253,7 +253,7 @@ SwiftUI 側の代替は `contentIdentifier` + `handlesExternalEvents` で「ど�
 
 ## View は struct 抽出、computed-property View は避ける
 
-[CODING_GUIDELINES.md](../CODING_GUIDELINES.md#swiftui-のベストプラクティス) で規約化しているが、実装では崩れやすい。本プロジェクトでは `TodoListView` / `TodoDetailView` / `VisionOSTodoListView` / `VisionOSTodoDetailView` の各セクションを以下のような粒度で `private struct: View` に分割している。computed-property や method-returning `some View` は差分追跡単位にならず、親 `body` 全体が再評価されるため、メンテナンス時の体感パフォーマンスが落ちやすい。
+[CODING_GUIDELINES.md](../CODING_GUIDELINES.md#swiftui-のベストプラクティス) で規約化しているが、実装では崩れやすい。本プロジェクトでは `TodoListView` / `TodoDetailView` の各セクションを以下のような粒度で `private struct: View` に分割している。computed-property や method-returning `some View` は差分追跡単位にならず、親 `body` 全体が再評価されるため、メンテナンス時の体感パフォーマンスが落ちやすい。
 
 ```swift
 // ✅ 実例: TodoDetailView の分割
@@ -370,13 +370,12 @@ Mac の導線は Shortcuts アプリ側の一覧。
 
 | | 画面 | 置き場 | できること |
 |---|---|---|---|
-| 閲覧 | `TodoListsBrowseView` | 一覧のツールバー（`folder`） | どのリストを見るか選ぶ。選ぶと一覧に戻り、**ナビゲーションタイトルがそのリスト名になる** |
+| 閲覧 | `TodoListsBrowseView` | 一覧のツールバー（`folder`）。Mac は左端の列（`TodoListsSidebar`）にいつも出す | どのリストを見るか選ぶ。選ぶと一覧に戻り、**ナビゲーションタイトルがそのリスト名になる** |
 | 管理 | `ListManagementView` / `TagManagementView` | 設定の「管理」 | 作成 / 名称変更 / 色 / 統合 / 削除 |
 
 同じ画面に両方を載せると、**ふだんの閲覧の動線上に破壊的な操作が並ぶ**。リストを選ぶのは
 「やることを読む」作業の一部で、リストの名前を変えるのは稀な設定作業なので、頻度と可逆性が
-違うものを 1 か所に混ぜない。設定側のフッターは「リストごとに見るには一覧のフォルダボタン」と
-**やらないことを明示**している（両方が "Lists" という同じ語を使うため）。
+違うものを 1 か所に混ぜない。
 
 リストの絞り込みは**フィルタメニューから外した**。フィルタ（状態）とタグは「同じものをどれだけ
 絞るか」だが、リストは「何を見ているか」を変える軸で、タイトルが変わるものをメニューの 1 行に
@@ -839,10 +838,8 @@ Python から ICU 照合は再現できないので、並べ替えが必要な�
 
 - **`.dragConfiguration` を省くと iOS では他のアプリに落とせない**。Apple の `OperationsOutsideApp` は
   既定を「iOS ではアプリの外へのドラッグを許可しない」としている。アプリ内は既定でコピーだけが許される
-- **手動ソート中は `.draggable` も `.dragContainer` も付けず、ドラッグは並べ替えだけにする**。Apple の記事は
-  `.reorderContainer` の外側に `.dragContainer` を置く形を示しているが、27.3 の `List` では
-  `ReorderDifference` を当てても順番が動かす前と同じになり、画面だけ動いて保存されない。代わりに、手動ソート中は
-  リストや他のアプリへドラッグできない（`ListDragBehavior`）
+- **手動ソート中は `.draggable` も `.dragContainer` も付けず、ドラッグは並べ替え（`.onMove`）だけにする**。
+  代わりに、手動ソート中はリストや他のアプリへドラッグできない（`ListDragBehavior`）
 - **アプリ内の移動は id で決める**。`TodoAppEntity` の `Transferable` は書き出し専用で、ドロップ先が
   entity として受け取る形は無い。`DropSession.localSession?.draggedItemIDs(for:)` から id を取れば、
   独自の UTType を宣言せずに済む。他のアプリから来た文字は id を持たないので `.forbidden` で断る
@@ -852,7 +849,7 @@ Python から ICU 照合は再現できないので、並べ替えが必要な�
   ドロップの処理を呼ばない（Apple の `UIDropOperation.move`）。リストへ入れるだけなら元の側で消すものも無い
 - **`.draggable(_:)` が id を運ぶのは 27.3 から**（`Identifiable` 版）。deployment target 27.0 では
   `containerItemID:` + `dragContainer` の組を使う
-- **移す先は `TodoListsBrowseView` の行**（「すべて」以外）。一覧とリストは同時に出ていないことがあるので、
+- **移す先はリストの行**（「すべて」以外。iOS は `TodoListsBrowseView`、Mac は `TodoListsSidebar`）。iOS では一覧とリストが同時に出ていないことがあるので、
   フォルダボタンに `.springLoadingBehavior(.enabled)` を付け、ドラッグしたまま重ねると開くようにする。
   行のほうは `.disabled`（重ねただけでリストが選ばれないように）
 - ドロップは `Button(intent:)` に載らないので、並べ替えと同じく `TodoService.move(todoIDs:toListID:)` を
@@ -863,7 +860,7 @@ Python から ICU 照合は再現できないので、並べ替えが必要な�
 ## 行の長押しは 1 つの意味しか持てない
 
 行のコンテキストメニューは macOS では常に出す（右クリックなので競合しない）。**iOS では
-手動ソート中だけ出さない** — その状態の長押しは `.reorderable()` のドラッグであり、同じ
+手動ソート中だけ出さない** — その状態の長押しは並べ替え（`.onMove`）のドラッグであり、同じ
 ジェスチャに 2 つの意味を持たせられない（手動ソート以外の `.draggable` は、止めればメニュー、動かせば
 ドラッグとシステムが見分けるので両立する）。`contextMenu` は中身が空でも空のメニューを開くので、
 出し分けは modifier を当てるかどうかで決める（`RowMenu`）。
@@ -882,11 +879,15 @@ watch（2）/ ウィジェット（1）/ ライブアクティビティ（2）�
 > 下記のコードに残っている `#available(iOS 27, …)` ガードは 26 世代ベースラインだった時期のもので、
 > 今は常に真になる。**新しく書くときは付けない**（26 へ戻す判断をしたときに必要になる形として残してある）。
 
-### ドラッグ並べ替え（`reorderable()` / `reorderContainer(for:itemID:)`）
+### ドラッグ並べ替えは `.onMove`（`reorderable()` は一覧では使わない）
 
-`List`（や任意コンテナ）の `ForEach` に `.reorderable()`、コンテナに
-`.reorderContainer(for:itemID:)` を付けるとドラッグ並べ替えになる（iOS/macOS/visionOS/
-watchOS 27+、tvOS 不可）。本アプリは **手動ソート時のみ**有効化する。
+一覧の並べ替えは、**手動ソート時のみ** `ForEach` に `.onMove(perform:)` を付ける。`List` の並べ替えの元からある API で、
+iPhone・iPad・Mac・Vision Pro で同じコードになる。
+
+- **27 で入った `.reorderable()` + `.reorderContainer(for:itemID:)` は、選択のある `List` には使わない**。27.3 の `List(selection:)` では、
+  この組を付けた並び順のあいだだけ、行を押しても選択されず詳細が開かない（iPhone・iPad・Mac）。`List` 以外の
+  コンテナ（格子など）を並べ替えるなら、`.onMove` は使えないのでこちらになる。経緯:
+  [docs/devlog/2026-12-29-spotlight-open-and-manual-selection.md](../devlog/2026-12-29-spotlight-open-and-manual-selection.md)
 
 - **永続化**: `TodoItem.sortIndex: Int = 0`（デフォルト値付き＝CloudKit 安全 + SwiftData
   軽量マイグレーション、`VersionedSchema` 不要）を追加。`TodoAppEntity.sortIndex` に写像し、
@@ -895,16 +896,8 @@ watchOS 27+、tvOS 不可）。本アプリは **手動ソート時のみ**有�
   として定義し、ロジックは `TodoService.reorderTodos(orderedIDs:)` に集約。ただし**ドラッグ確定は
   `Button(intent:)` に載せられない**ため、View 側は同じ `TodoService` を直接呼ぶ（`modelContext.container`
   から生成 → `@Query` と同一 context に書く）。Intent と UI がロジックを共有するので二重実装にならない。
-- **`ReorderDifference` の適用**: 単一コレクションは
-  `ReorderDifference<String, ReorderableSingleCollectionIdentifier>` を受け、`sources` を抜いて
-  `destination.position`（`.before(id)` / `.end`）へ差し込む拡張（`@available(iOS 27,…)` で
-  ガード）で新 id 順を算出 → 上記 Intent 経路へ。
 - **渡すのは全体の順序**: ドラッグは見えている行しか報告しないので、`manualOrder(applying:to:)`
   で全体の順序に差し込んでから `TodoService` へ渡す（→ 絞り込み中のドラッグは全体の順序に差し込む）
-- **`#available` の当て方**: `.reorderable()` は `ForEach` の型を変えるので、`List` builder 内で
-  `if #available(iOS 27, macOS 27, visionOS 27, *), isReorderable { ForEach…​.reorderable() } else { ForEach… }`
-  と条件分岐（availability + bool を 1 つの `if` で結合可）。`.reorderContainer` は `ViewModifier`
-  に切り出して同じガードを 1 箇所に閉じ込め、`body` を読みやすく保つ。
 
 ### ツールバー最小化（`toolbarMinimizeBehavior(_:for:)`）
 

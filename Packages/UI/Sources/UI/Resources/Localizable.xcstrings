@@ -1859,16 +1859,6 @@
         }
       }
     },
-    "Tap the + button to add your first todo." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "最初のやることを追加するには、+ボタンをタップします。"
-          }
-        }
-      }
-    },
     "The todos are kept — only the tag is removed from them." : {
       "localizations" : {
         "ja" : {

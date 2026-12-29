@@ -1,6 +1,5 @@
 // Shared `Picker` contents for filtering and sorting. Only the pickers live here; wrapping
-// them in a `Menu` is left to the caller, so iOS can combine both into one menu while
-// visionOS keeps them side by side.
+// them in a `Menu` is left to the caller.
 
 import SwiftUI
 import TodoAppIntents

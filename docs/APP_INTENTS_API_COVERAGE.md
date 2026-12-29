@@ -171,8 +171,8 @@ SDK が上がったら同じ差分の取り方で棚卸しする（手順: [devl
 
 | API | 一言 | 状態 | このアプリでの扱い |
 |---|---|:--:|---|
-| `AppShortcutsProvider` | フレーズの宣言的登録 | ✅ | `TodoAppShortcuts`（アプリターゲット）。8 件 |
-| フレーズへの `AppEntity` / `AppEnum` 埋め込み | `Complete <todo> in <app>` の形 | ✅ | 8 件中 5 件がパラメータ入り |
+| `AppShortcutsProvider` | フレーズの宣言的登録 | ✅ | `TodoAppShortcuts`（アプリターゲット）。9 件 |
+| フレーズへの `AppEntity` / `AppEnum` 埋め込み | `Complete <todo> in <app>` の形 | ✅ | 9 件中 6 件がパラメータ入り |
 | `updateAppShortcutParameters()` | 候補の再取得 | ✅ | `App.init()` + `TodoService.dataDidChange()` から |
 | `shortTitle` / `systemImageName` | iOS 17 以降必須 | ✅ | 全件 |
 | `AppShortcutsProvider.shortcutTileColor` | Shortcuts タイルの色 | ✅ | 設定済み |
@@ -211,7 +211,7 @@ Intent 側の適合は**要求がビルドでしか出ない**（ライブ診断
 | API | 一言 | 状態 | このアプリでの扱い |
 |---|---|:--:|---|
 | `NSUserActivity.appEntityIdentifier` | 表示中の単一 entity を提供 | ✅ | `TodoDetailView` ほか |
-| `.appEntityIdentifier(forSelectionType:)` | 一覧の各行を提供 | ✅ | `TodoListView` / `VisionOSTodoView`。**`List` の selection 型が手がかり**なので selection の無い watchOS は行ごとの単一 annotation |
+| `.appEntityIdentifier(forSelectionType:)` | 一覧の各行を提供 | ✅ | `TodoListView`。**`List` の selection 型が手がかり**なので selection の無い watchOS は行ごとの単一 annotation |
 | `.appEntityUIElements` | bounds を推測できない描画に明示 | 🚫 | `Canvas` 等を使っていない |
 | `UNMutableNotificationContent.appEntityIdentifiers` | 通知に entity を紐付け | ✅ | Control のエラー通知 |
 | `AppEntityAnnotatable` / `UICollectionViewAppIntentsDataSource` | UIKit 側の onscreen 提供 | 🚫 | SwiftUI アプリなので対象外 |

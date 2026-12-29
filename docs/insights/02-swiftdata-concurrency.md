@@ -108,7 +108,7 @@ try repository.update(item)
 
 ## 共有ドメイン値としての `DueDateStatus`
 
-期限日の状態判定（`overdue` / `dueSoon` / `normal`）は複数プラットフォームの View（`TodoDetailView` / `VisionOSTodoView` / `WatchDueDateLabel` / `TodoWidgetRow` 等）で必要になる。同じ閾値ロジックが複数箇所に散ると、閾値変更時の漏れやクラッシュ条件が揃わないといった問題が起きやすい。
+期限日の状態判定（`overdue` / `dueSoon` / `normal`）は複数プラットフォームの View（`TodoDetailView` / `WatchDueDateLabel` / `TodoWidgetRow` 等）で必要になる。同じ閾値ロジックが複数箇所に散ると、閾値変更時の漏れやクラッシュ条件が揃わないといった問題が起きやすい。
 
 ```swift
 // Packages/Domain/Sources/Domain/Models/DueDateStatus.swift
