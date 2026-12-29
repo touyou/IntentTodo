@@ -351,8 +351,8 @@ public enum TodoSortOrder: String, CaseIterable, Identifiable, Sendable {
     case titleDescending
     case dueDateAscending
     case dueDateDescending
-    /// User's drag-to-reorder order (persisted as `TodoItem.sortIndex`). Enables
-    /// the reorderable list (WWDC 2026, iOS/macOS/visionOS 27+).
+    /// User's drag-to-reorder order (persisted as `TodoItem.sortIndex`). The only
+    /// order in which rows can be dragged into a new position.
     case manual
 
     public var id: String { rawValue }

@@ -83,16 +83,7 @@ struct IntentExecutionTargetsTests {
     /// provider is outside this package.
     @Test("App Shortcut に登録した Intent はアプリ本体に固定されている")
     func appShortcutIntentsPinExecutionToMainApp() throws {
-        let repositoryRoot = URL(filePath: #filePath)
-            .deletingLastPathComponent()   // TodoAppIntentsTests
-            .deletingLastPathComponent()   // Tests
-            .deletingLastPathComponent()   // TodoAppIntents
-            .deletingLastPathComponent()   // Packages
-            .deletingLastPathComponent()
-        let provider = try String(
-            contentsOf: repositoryRoot.appending(path: "IntentTodo/TodoAppShortcuts.swift"),
-            encoding: .utf8
-        )
+        let provider = try Self.shortcutsProviderSource()
         let registered = provider
             .matches(of: /intent:\s*(\w+)\(/)
             .map { String($0.output.1) }
@@ -101,6 +92,7 @@ struct IntentExecutionTargetsTests {
         let targets: [String: IntentExecutionTargets] = [
             "AddTodoIntent": AddTodoIntent.allowedExecutionTargets,
             "ShowTodosIntent": ShowTodosIntent.allowedExecutionTargets,
+            "OpenTodoIntent": OpenTodoIntent.allowedExecutionTargets,
             "ToggleTodoCompletionIntent": ToggleTodoCompletionIntent.allowedExecutionTargets,
             "ToggleFavoriteIntent": ToggleFavoriteIntent.allowedExecutionTargets,
             "DeleteTodoIntent": DeleteTodoIntent.allowedExecutionTargets,
@@ -112,6 +104,32 @@ struct IntentExecutionTargetsTests {
             let pinned = try #require(targets[name], "\(name) を targets に足すこと")
             #expect(pinned == [.main], "\(name) は App Shortcut に登録されているので [.main] にすること")
         }
+    }
+
+    /// Spotlight lists the shortcuts that take a todo under the todo's own name. Without one
+    /// that opens it, tapping a search result snoozes or stars the todo instead.
+    @Test("todo を取る App Shortcut は、開くものを先頭に置く")
+    func openingComesFirstAmongShortcutsThatTakeATodo() throws {
+        let takingATodo = try Self.shortcutsProviderSource()
+            .components(separatedBy: "AppShortcut(")
+            .dropFirst()   // The file's header, whose example phrase also has a parameter
+            .filter { $0.contains(#"\(\.$todo)"#) || $0.contains(#"\(\.$target)"#) }
+        let first = try #require(takingATodo.first)
+        #expect(first.contains("intent: OpenTodoIntent()"))
+    }
+
+    /// The provider lives in the app target, which this package cannot import.
+    private static func shortcutsProviderSource() throws -> String {
+        let repositoryRoot = URL(filePath: #filePath)
+            .deletingLastPathComponent()   // TodoAppIntentsTests
+            .deletingLastPathComponent()   // Tests
+            .deletingLastPathComponent()   // TodoAppIntents
+            .deletingLastPathComponent()   // Packages
+            .deletingLastPathComponent()
+        return try String(
+            contentsOf: repositoryRoot.appending(path: "IntentTodo/TodoAppShortcuts.swift"),
+            encoding: .utf8
+        )
     }
 
     /// Catches intents missing from the list above.

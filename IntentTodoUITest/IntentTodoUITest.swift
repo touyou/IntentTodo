@@ -405,6 +405,29 @@ final class IntentTodoUITest: XCTestCase {
         XCTAssertTrue(backButton.waitForExistence(timeout: 3), "Back button should exist on detail view")
     }
 
+    /// In manual order the rows are also draggable, which must not cost them their tap.
+    @MainActor
+    func testNavigateToTodoDetailInManualOrder() throws {
+        let todoTitle = "Manual Order Test \(Date().timeIntervalSince1970)"
+        addTodo(title: todoTitle)
+
+        app.toolbarMenu(.listOptions).tap()
+        for label in ["Sort", "Manual"] {
+            let item = menuItem(label)
+            XCTAssertTrue(item.waitForExistence(timeout: 5), "Menu should offer '\(label)'")
+            item.tap()
+        }
+
+        let todoCell = findTodoCell(title: todoTitle)
+        XCTAssertTrue(todoCell.waitForExistence(timeout: 5), "Todo should exist")
+        todoCell.tap()
+
+        XCTAssertTrue(
+            app.buttons["toggleFavoriteButton"].waitForExistence(timeout: 5),
+            "Tapping a row should open the detail screen in manual order too"
+        )
+    }
+
     // MARK: - Test: Editing Attributes
 
     /// Adding a tag from the detail view's edit sheet.

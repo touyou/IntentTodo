@@ -157,8 +157,7 @@ public struct TodoListView: View {
                             if let todo { UIActionDonation.openTodo(todo) }
                         },
                         // Drag-to-reorder is only meaningful when the list is showing
-                        // the user's manual order (WWDC 2026 reorderable containers,
-                        // 27+; gated inside the sidebar).
+                        // the user's manual order.
                         isReorderable: viewModel.sortOrder == .manual,
                         searchTerm: viewModel.searchText,
                         organize: organize,
@@ -459,16 +458,15 @@ private struct TodoListSidebar<Banners: View>: View {
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
-            // `.reorderable()` (WWDC 2026) turns any container into a drag-to-reorder
-            // one. It's 27+ only, so gate it; on older OSes (or non-manual sort) the
-            // rows render exactly as before.
-            if #available(iOS 27, macOS 27, visionOS 27, *), isReorderable {
+            if isReorderable {
+                // Not `reorderable()` and `reorderContainer`: with them a tap or a click does not
+                // select the row.
                 ForEach(todos, id: \.id) { todo in
                     TodoListRow(todo: todo, searchTerm: searchTerm, organize: organize,
                                 showsMenu: showsRowMenu, onRequestDeletion: onRequestDeletion)
                         .tag(todo)
                 }
-                    .reorderable()
+                .onMove(perform: moveRows)
             } else {
                 ForEach(todos, id: \.id) { todo in
                     TodoListRow(todo: todo, searchTerm: searchTerm, organize: organize,
@@ -487,7 +485,7 @@ private struct TodoListSidebar<Banners: View>: View {
         .appEntityIdentifier(forSelectionType: TodoAppEntity.self) { todo in
             EntityIdentifier(for: TodoAppEntity.self, identifier: todo.id)
         }
-        .modifier(ListDragBehavior(isReorderable: isReorderable, todos: todos, onReorder: onReorder))
+        .modifier(ListDragBehavior(isReorderable: isReorderable, todos: todos))
         #if os(macOS)
         // ⌫ / ⌦ on the focused list. Routed through the responder chain rather than a
         // plain-key `keyboardShortcut`, which would swallow backspace in the search
@@ -497,6 +495,12 @@ private struct TodoListSidebar<Banners: View>: View {
             onRequestDeletion(selection)
         }
         #endif
+    }
+
+    private func moveRows(from source: IndexSet, to destination: Int) {
+        var orderedIDs = todos.map(\.id)
+        orderedIDs.move(fromOffsets: source, toOffset: destination)
+        onReorder(orderedIDs)
     }
 
     /// Whether the row offers its actions as a menu.
@@ -583,23 +587,18 @@ private struct RowMenu<MenuContent: View>: ViewModifier {
     }
 }
 
-// MARK: - Drag wiring (WWDC 2026 reorderable and drag containers)
+// MARK: - Drag wiring
 
-/// What dragging a row does: change the manual order, or carry the todo to a list or
-/// another app.
+/// What dragging a row does outside manual order: carry the todo to a list or another app.
 ///
-/// One or the other. With a `dragContainer` around it, the reorder container reports the
-/// order from before the drag, so the row moves on screen and nothing is saved.
+/// In manual order the rows' own `onMove` is the drag, so nothing is added here.
 private struct ListDragBehavior: ViewModifier {
     let isReorderable: Bool
     let todos: [TodoAppEntity]
-    let onReorder: ([String]) -> Void
 
     func body(content: Content) -> some View {
         if isReorderable {
-            content.reorderContainer(for: TodoAppEntity.self, itemID: \.id) { difference in
-                onReorder(difference.newOrder(from: todos))
-            }
+            content
         } else {
             content
                 .dragContainer(for: TodoAppEntity.self, itemID: \.id) { (id: TodoAppEntity.ID) in
@@ -608,27 +607,6 @@ private struct ListDragBehavior: ViewModifier {
                 // The default keeps the drag inside the app on iOS.
                 .dragConfiguration(DragConfiguration(operationsOutsideApp: .init(allowCopy: true)))
         }
-    }
-}
-
-@available(iOS 27, macOS 27, visionOS 27, *)
-private extension ReorderDifference
-where ItemID == String, CollectionID == ReorderableSingleCollectionIdentifier {
-    /// Applies this single-collection reorder to `current` and returns the new,
-    /// fully-ordered list of ids. The moved ids keep their relative order.
-    func newOrder(from current: [TodoAppEntity]) -> [String] {
-        let moving = Set(sources)
-        var ids = current.map(\.id)
-        let moved = ids.filter { moving.contains($0) }
-        ids.removeAll { moving.contains($0) }
-        switch destination.position {
-        case .before(let anchor):
-            let index = ids.firstIndex(of: anchor) ?? ids.endIndex
-            ids.insert(contentsOf: moved, at: index)
-        case .end:
-            ids.append(contentsOf: moved)
-        }
-        return ids
     }
 }
 
