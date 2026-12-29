@@ -453,7 +453,7 @@ private struct TodoListSidebar<Banners: View>: View {
         // No explicit `.animation(value:)`: `@Query` delta detection already animates row
         // insertion and removal, and building an id array per body evaluation cost more
         // than it bought.
-        List(selection: $selection) {
+        List(selection: selectedID) {
             banners
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
@@ -464,7 +464,7 @@ private struct TodoListSidebar<Banners: View>: View {
                 ForEach(todos, id: \.id) { todo in
                     TodoListRow(todo: todo, searchTerm: searchTerm, organize: organize,
                                 showsMenu: showsRowMenu, onRequestDeletion: onRequestDeletion)
-                        .tag(todo)
+                        .tag(todo.id)
                 }
                 .onMove(perform: moveRows)
             } else {
@@ -474,7 +474,7 @@ private struct TodoListSidebar<Banners: View>: View {
                         // Not on the reorderable rows above, whose drag changes the order.
                         // `draggable(_:)` keeps the id for in-app drops only from 27.3.
                         .draggable(containerItemID: todo.id)
-                        .tag(todo)
+                        .tag(todo.id)
                 }
             }
         }
@@ -482,8 +482,8 @@ private struct TodoListSidebar<Banners: View>: View {
         // entity so Siri / Apple Intelligence can resolve references like "the
         // third one" while the list is on screen. The selection-type variant
         // keeps overhead low for large lists by mapping ids lazily.
-        .appEntityIdentifier(forSelectionType: TodoAppEntity.self) { todo in
-            EntityIdentifier(for: TodoAppEntity.self, identifier: todo.id)
+        .appEntityIdentifier(forSelectionType: TodoAppEntity.ID.self) { id in
+            EntityIdentifier(for: TodoAppEntity.self, identifier: id)
         }
         .modifier(ListDragBehavior(isReorderable: isReorderable, todos: todos))
         #if os(macOS)
@@ -495,6 +495,17 @@ private struct TodoListSidebar<Banners: View>: View {
             onRequestDeletion(selection)
         }
         #endif
+    }
+
+    /// Matched by id: any edit to the selected todo, a new position included, makes the
+    /// entity held as the selection unequal to its row.
+    private var selectedID: Binding<TodoAppEntity.ID?> {
+        Binding(
+            get: { @MainActor in selection?.id },
+            set: { @MainActor id, transaction in
+                $selection.transaction(transaction).wrappedValue = todos.first { $0.id == id }
+            }
+        )
     }
 
     private func moveRows(from source: IndexSet, to destination: Int) {
