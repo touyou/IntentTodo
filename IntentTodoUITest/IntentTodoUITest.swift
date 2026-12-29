@@ -28,6 +28,7 @@ final class IntentTodoUITest: XCTestCase {
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ]
+        app.launchArguments += ["-undo-form", ProcessInfo.processInfo.environment["UNDO_FORM"] ?? "now"]
         app.launch()
     }
 
@@ -282,6 +283,26 @@ final class IntentTodoUITest: XCTestCase {
         app.typeKey("z", modifierFlags: .command)
         XCTAssertTrue(findTodoCell(title: titles[0]).waitForExistence(timeout: 5), "Second undo restores the other")
         XCTAssertEqual(app.state, .runningForeground, "Undo should not take the app down")
+    }
+
+    /// One run and one ⌘Z in a process where nothing has been typed.
+    @MainActor
+    func testUndoWithoutTyping() throws {
+        app.terminate()
+        app.launchArguments += ["-uitest-screenshot-fixture"]
+        app.launch()
+
+        let title = "Book the dentist"
+        let row = app.cells.containing(.staticText, identifier: title).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "The fixture should be on screen")
+        row.swipeLeft()
+        let deleteButton = app.buttons["Delete todo"].firstMatch
+        XCTAssertTrue(deleteButton.waitForExistence(timeout: 5), "Swipe should reveal a Delete action")
+        deleteButton.tap()
+        XCTAssertTrue(findTodoCell(title: title).waitForNonExistence(timeout: 5), "Todo should be deleted")
+
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(findTodoCell(title: title).waitForExistence(timeout: 5), "One undo should bring it back")
     }
 
     @MainActor

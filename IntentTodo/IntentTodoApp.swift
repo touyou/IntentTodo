@@ -98,6 +98,8 @@ struct IntentTodoApp: App {
             }
         }
 
+        UndoTrace.start()
+
         // Same NavigationModel instance is stored in @State AND registered with
         // AppDependencyManager so intents can write navigation state via @Dependency.
         let navigation = NavigationModel()

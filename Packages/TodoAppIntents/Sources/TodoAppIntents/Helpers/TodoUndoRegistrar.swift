@@ -68,8 +68,21 @@ enum TodoUndoRegistrar {
     /// checking, so ending it here raises at the end of the event.
     @MainActor
     private static func closeGroupsOpenedByReading(_ undoManager: UndoManager) {
-        while undoManager.groupingLevel > 1 {
-            undoManager.endUndoGrouping()
+        UndoTrace.log("read done level=\(undoManager.groupingLevel)")
+        switch UndoTrace.form {
+        case "none":
+            break
+        case "after":
+            Task { @MainActor in
+                UndoTrace.log("closing later from level=\(undoManager.groupingLevel)")
+                while undoManager.groupingLevel > 0 {
+                    undoManager.endUndoGrouping()
+                }
+            }
+        default:
+            while undoManager.groupingLevel > 1 {
+                undoManager.endUndoGrouping()
+            }
         }
     }
 }
