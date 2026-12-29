@@ -260,25 +260,27 @@ final class IntentTodoUITest: XCTestCase {
     // manager's groups is open.
     #if os(iOS)
     @MainActor
-    func testUndoRestoresDeletedTodo() throws {
-        let todoTitle = "Undo Delete Test \(Date().timeIntervalSince1970)"
-        addTodo(title: todoTitle)
+    func testUndoRestoresDeletedTodosOneAtATime() throws {
+        let titles = ["First", "Second"].map { "\($0) Undo Test \(Date().timeIntervalSince1970)" }
+        titles.forEach { addTodo(title: $0) }
 
-        let todoCell = findTodoCell(title: todoTitle)
-        XCTAssertTrue(todoCell.waitForExistence(timeout: 5), "Todo should exist")
+        for title in titles {
+            let row = app.cells.containing(.staticText, identifier: title).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "Row cell should exist")
+            row.swipeLeft()
 
-        let row = app.cells.containing(.staticText, identifier: todoTitle).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "Row cell should exist")
-        row.swipeLeft()
-
-        let deleteButton = app.buttons["Delete todo"].firstMatch
-        XCTAssertTrue(deleteButton.waitForExistence(timeout: 5), "Swipe should reveal a Delete action")
-        deleteButton.tap()
-        XCTAssertTrue(todoCell.waitForNonExistence(timeout: 5), "Todo should be deleted")
+            let deleteButton = app.buttons["Delete todo"].firstMatch
+            XCTAssertTrue(deleteButton.waitForExistence(timeout: 5), "Swipe should reveal a Delete action")
+            deleteButton.tap()
+            XCTAssertTrue(findTodoCell(title: title).waitForNonExistence(timeout: 5), "Todo should be deleted")
+        }
 
         app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(findTodoCell(title: titles[1]).waitForExistence(timeout: 5), "Undo should bring back the last one")
+        XCTAssertFalse(findTodoCell(title: titles[0]).exists, "One undo should bring back only one todo")
 
-        XCTAssertTrue(todoCell.waitForExistence(timeout: 5), "Undo should bring the todo back")
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(findTodoCell(title: titles[0]).waitForExistence(timeout: 5), "A second undo should bring back the other")
         XCTAssertEqual(app.state, .runningForeground, "Undo should not take the app down")
     }
 

@@ -1,5 +1,5 @@
-// `UndoManager.undo()` raises when more than one group is open, so the registrar must leave
-// the manager exactly as nested as it found it and the registered step must be reachable.
+// `UndoManager.undo()` raises while more than one group is open, and App Intents leaves its
+// own open, so registering has to end with a manager that can undo.
 
 import Domain
 import Foundation
@@ -55,23 +55,30 @@ struct TodoUndoRegistrarTests {
         #expect(try repo.fetch(by: item.id)?.isCompleted == false)
     }
 
-    @Test("registering inside a group the caller opened leaves that group for the caller to close")
-    func registrationKeepsNestingLevel() throws {
-        let item = TodoItem(title: "task")
-        let (service, repo) = makeService(seed: [item])
+    @Test("groups the system leaves open are closed, one undo step per registration")
+    func closesGroupsLeftOpen() async throws {
+        let items = [TodoItem(title: "one"), TodoItem(title: "two")]
+        let ids = items.map(\.id)
+        let (service, repo) = makeService(seed: items)
         let undoManager = UndoManager()
-        undoManager.groupsByEvent = false
 
-        let id = item.id
-        let snapshot = try service.snapshot(todoId: id.uuidString)
-        try service.delete(todoId: id.uuidString)
-        undoManager.beginUndoGrouping()
-        TodoUndoRegistrar.registerRestore([snapshot], undoManager: undoManager, service: service)
-        #expect(undoManager.groupingLevel == 1)
-        undoManager.endUndoGrouping()
+        for id in ids {
+            undoManager.beginUndoGrouping()
+            undoManager.beginUndoGrouping()
+            let snapshot = try service.snapshot(todoId: id.uuidString)
+            try service.delete(todoId: id.uuidString)
+            TodoUndoRegistrar.registerRestore([snapshot], undoManager: undoManager, service: service)
+            for _ in 0..<1000 where undoManager.groupingLevel > 0 {
+                await Task.yield()
+            }
+            #expect(undoManager.groupingLevel == 0)
+        }
 
         undoManager.undo()
+        #expect(try repo.fetchAll().map(\.id) == [ids[1]])
 
-        #expect(try repo.fetchAll().map(\.id) == [id])
+        undoManager.undo()
+        let restoredIDs = try repo.fetchAll().map(\.id)
+        #expect(Set(restoredIDs) == Set(ids))
     }
 }

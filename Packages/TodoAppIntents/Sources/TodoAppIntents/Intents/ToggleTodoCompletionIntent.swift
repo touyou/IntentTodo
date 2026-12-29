@@ -43,12 +43,6 @@ public struct ToggleTodoCompletionIntent: UndoableIntent {
     @MainActor
     public func perform() async throws -> some IntentResult & ReturnsValue<TodoAppEntity> {
         let result = try todoService.toggleCompletion(todoId: todo.id)
-        TodoUndoRegistrar.registerCompletionChange(
-            todoId: todo.id,
-            previousValue: !result.isNowCompleted,
-            undoManager: undoManager,
-            service: todoService
-        )
 
         #if os(iOS)
         if result.isNowCompleted {
@@ -57,6 +51,13 @@ public struct ToggleTodoCompletionIntent: UndoableIntent {
             await endMatchingLiveActivity(for: todo.id)
         }
         #endif
+
+        TodoUndoRegistrar.registerCompletionChange(
+            todoId: todo.id,
+            previousValue: !result.isNowCompleted,
+            undoManager: undoManager,
+            service: todoService
+        )
 
         return .result(value: result.entity)
     }

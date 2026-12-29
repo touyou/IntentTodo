@@ -11,6 +11,9 @@ import Foundation
 /// `undoManager` is provided by the surface that ran the intent; callers that do not have
 /// one (a widget `Button(intent:)`, for instance) leave it `nil` and every registration
 /// becomes a no-op. That is expected, not a failure.
+///
+/// Register as the last step of `perform()`, with nothing awaited afterwards: see
+/// `closeGroupsLeftOpen(on:)`.
 enum TodoUndoRegistrar {
     /// Registers undo for a delete. `snapshots` must have been taken *before* deleting.
     ///
@@ -33,6 +36,7 @@ enum TodoUndoRegistrar {
         undoManager.setActionName(
             String(localized: "Delete ^[\(snapshots.count) Todo](inflect: true)")
         )
+        closeGroupsLeftOpen(on: undoManager)
     }
 
     /// Registers undo for a completion change.
@@ -56,5 +60,20 @@ enum TodoUndoRegistrar {
                 ? String(localized: "Mark Todo Incomplete")
                 : String(localized: "Complete Todo")
         )
+        closeGroupsLeftOpen(on: undoManager)
+    }
+
+    /// App Intents opens undo groups for a run and leaves them open after `perform()` returns
+    /// (measured on iOS 27.3), and `UndoManager.undo()` raises while more than one is open.
+    ///
+    /// Runs in the next main actor job, so after `perform()`. Does nothing when the system has
+    /// closed its own groups.
+    @MainActor
+    private static func closeGroupsLeftOpen(on undoManager: UndoManager) {
+        Task { @MainActor in
+            while undoManager.groupingLevel > 0 {
+                undoManager.endUndoGrouping()
+            }
+        }
     }
 }
