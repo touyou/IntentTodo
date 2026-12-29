@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "“Uncategorized” is not a list that can be edited" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「未分類」は編集できません"
+          }
+        }
+      }
+    },
     "%@" : {
       "extractionState" : "manual",
       "shouldTranslate" : false
@@ -150,6 +161,39 @@
         }
       }
     },
+    "A section has to belong to a list" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "セクションを作るには、リストを選んでください"
+          }
+        }
+      }
+    },
+    "Another list is already called “%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「%@」という名前のリストがすでにあります"
+          }
+        }
+      }
+    },
+    "Couldn't update the todo. Open the app to retry." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "やることを更新できませんでした。アプリを開いて、もう一度お試しください。"
+          }
+        }
+      }
+    },
     "Due tomorrow at %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -161,6 +205,116 @@
         }
       }
     },
+    "Invalid list ID" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リストを特定できません"
+          }
+        }
+      }
+    },
+    "Invalid section ID" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "セクションを特定できません"
+          }
+        }
+      }
+    },
+    "Invalid todo ID" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "やることを特定できません"
+          }
+        }
+      }
+    },
+    "List name cannot be empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リストの名前を入力してください"
+          }
+        }
+      }
+    },
+    "List not found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リストが見つかりません"
+          }
+        }
+      }
+    },
+    "Pick at least one other list to merge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "統合するリストをほかに1つ以上選んでください"
+          }
+        }
+      }
+    },
+    "Section name cannot be empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "セクションの名前を入力してください"
+          }
+        }
+      }
+    },
+    "Section not found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "セクションが見つかりません"
+          }
+        }
+      }
+    },
+    "Tag cannot be empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "タグの名前を入力してください"
+          }
+        }
+      }
+    },
+    "This control isn't set up with a todo yet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このコントロールには、まだやることが設定されていません"
+          }
+        }
+      }
+    },
     "This todo is due now" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -168,6 +322,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "期限になりました"
+          }
+        }
+      }
+    },
+    "Todo Error" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "エラー"
+          }
+        }
+      }
+    },
+    "Todo has no assignee to export" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このやることには担当者が設定されていません"
+          }
+        }
+      }
+    },
+    "Todo has no due date" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このやることには期限がありません"
+          }
+        }
+      }
+    },
+    "Todo has no location to export" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このやることには場所が設定されていません"
+          }
+        }
+      }
+    },
+    "Todo title cannot be empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "やることのタイトルを入力してください"
           }
         }
       }

@@ -199,7 +199,7 @@ struct TodoServiceTests {
     @Test("delete throws when repository cannot find the id")
     func deleteNotFound() {
         let (service, _) = makeService()
-        #expect(throws: (any Error).self) {
+        #expect(throws: IntentError.self) {
             try service.delete(todoId: UUID().uuidString)
         }
     }
