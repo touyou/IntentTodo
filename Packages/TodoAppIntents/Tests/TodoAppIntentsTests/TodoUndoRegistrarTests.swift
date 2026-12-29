@@ -65,6 +65,7 @@ struct TodoUndoRegistrarTests {
 
         for id in ids {
             undoManager.beginUndoGrouping()
+            undoManager.beginUndoGrouping()
             let snapshot = try service.snapshot(todoId: id.uuidString)
             try service.delete(todoId: id.uuidString)
             TodoUndoRegistrar.registerRestore([snapshot], undoManager: undoManager, service: service)

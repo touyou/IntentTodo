@@ -276,11 +276,11 @@ final class IntentTodoUITest: XCTestCase {
         }
 
         app.typeKey("z", modifierFlags: .command)
-        XCTAssertTrue(findTodoCell(title: titles[1]).waitForExistence(timeout: 5), "Undo should bring back the last one")
+        XCTAssertTrue(findTodoCell(title: titles[1]).waitForExistence(timeout: 5), "Undo should restore the last one")
         XCTAssertFalse(findTodoCell(title: titles[0]).exists, "One undo should bring back only one todo")
 
         app.typeKey("z", modifierFlags: .command)
-        XCTAssertTrue(findTodoCell(title: titles[0]).waitForExistence(timeout: 5), "A second undo should bring back the other")
+        XCTAssertTrue(findTodoCell(title: titles[0]).waitForExistence(timeout: 5), "Second undo restores the other")
         XCTAssertEqual(app.state, .runningForeground, "Undo should not take the app down")
     }
 

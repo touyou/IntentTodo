@@ -63,8 +63,9 @@ enum TodoUndoRegistrar {
 
     /// Reading `UndoableIntent.undoManager` opens an undo group that App Intents never closes
     /// (measured on iOS 27.3), and `UndoManager.undo()` raises while more than one is open.
+    /// A single run can leave several, so this closes every open one, not just the last.
     ///
-    /// Drop this once an OS closes that group itself: ending it twice raises as well.
+    /// If an OS starts closing that group itself, ending it twice raises as well.
     @MainActor
     private static func closeOpenGroups(of undoManager: UndoManager) {
         while undoManager.groupingLevel > 0 {
