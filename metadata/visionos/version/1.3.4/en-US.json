@@ -4,5 +4,5 @@
   "marketingUrl": "https://github.com/touyou/IntentTodo",
   "promotionalText": "Say it and it's on the list. Add, complete and snooze from Siri, widgets, Control Center, the Lock Screen, Apple Watch and Spotlight — the app itself is optional.",
   "supportUrl": "https://github.com/touyou/IntentTodo/issues",
-  "whatsNew": "Thanks for using Intento. This update makes todos easier to open and easier to read.\n• With Manual sorting on, selecting a todo now opens its details\n• Text in widgets, and in due date and favorite labels, is easier to read"
+  "whatsNew": "Thanks for using Intento. This update makes todos easier to open, and mistakes safer to undo.\n• With Manual sorting on, selecting a todo now opens its details\n• Undoing a delete or a completion could quit the app or do nothing. It now steps back one todo at a time, starting with the latest\n• A change that failed to save could still show up later. It no longer does\n• Text in widgets, and in due date and favorite labels, is easier to read\n• Drag a todo onto a list to move it there, or onto another app to hand over its title (not while sorting manually)\n• Shortcuts and other apps can now give Intento a place from Maps, and the todo keeps its exact location"
 }
