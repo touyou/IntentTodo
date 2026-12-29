@@ -270,7 +270,7 @@ public struct AddTodoIntent: AppIntent {
         // `Button(intent:)` shows neither.
         return .result(
             value: entity,
-            dialog: IntentDialog("Added \"\(entity.title)\"."),
+            dialog: IntentDialog(LocalizedStringResource("Added \"\(entity.title)\".")),
             snippetIntent: TodoSnippetIntent(todoId: entity.id)
         )
     }

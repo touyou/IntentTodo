@@ -643,6 +643,17 @@ let noun = String(localized: count == 1 ? "todo" : "todos")
 IntentDialog(full: "You have ^[\(pending) pending todo](inflect: true).")
 ```
 
+### 値を差し込む `IntentDialog` は `LocalizedStringResource` を渡す
+
+```swift
+IntentDialog(LocalizedStringResource("Delete “\(todo.title)”?"))
+```
+
+`IntentDialog("Delete “\(todo.title)”?")` と直接書いた削除の確認は、catalog に訳があり Siri も日本語なのに英語で出た
+（27.3 の iPhone シミュレータ）。`LocalizedStringResource` を作って渡せば、`"Delete “%@”?"` というキーと値が分かれたまま
+システムに届く。`full:` / `supporting:` は引数の型が `LocalizedStringResource` なので、そのまま書いてよい。
+直接書くと訳が引かれない理由は推定で、この形で日本語になるかは #30 で見る。
+
 `IntentDialog` は `perform()` の中で作るのでメタデータには現れず、上のスクリプトでも
 見えない。棚卸しが必要なときは `TodoAppIntents` に一時的に `defaultLocalization` +
 `Resources/Localizable.xcstrings` を足してビルドし、Xcode が抽出したキーを読む（読んだら戻す）。
@@ -837,7 +848,7 @@ assistant schema に適合させると、Siri / Apple Intelligence がコンテ�
 ```swift
 let choice = try await requestChoice(
     between: [IntentChoiceOption(title: "30 minutes"), IntentChoiceOption(title: "1 hour"), .cancel],
-    dialog: IntentDialog("Snooze “\(todo.title)” for how long?")
+    dialog: IntentDialog(LocalizedStringResource("Snooze “\(todo.title)” for how long?"))
 )
 ```
 

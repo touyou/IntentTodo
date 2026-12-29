@@ -459,18 +459,14 @@ private struct TodoListSidebar<Banners: View>: View {
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
             if isReorderable {
-                let rows = ForEach(todos, id: \.id) { todo in
+                // Not `reorderable()` and `reorderContainer`: with them a tap or a click does not
+                // select the row.
+                ForEach(todos, id: \.id) { todo in
                     TodoListRow(todo: todo, searchTerm: searchTerm, organize: organize,
                                 showsMenu: showsRowMenu, onRequestDeletion: onRequestDeletion)
                         .tag(todo)
                 }
-                #if os(macOS)
-                // Not `reorderable()` and `reorderContainer`: with them a click on the Mac does
-                // not select the row.
-                rows.onMove(perform: moveRows)
-                #else
-                rows.reorderable()
-                #endif
+                .onMove(perform: moveRows)
             } else {
                 ForEach(todos, id: \.id) { todo in
                     TodoListRow(todo: todo, searchTerm: searchTerm, organize: organize,
@@ -489,7 +485,7 @@ private struct TodoListSidebar<Banners: View>: View {
         .appEntityIdentifier(forSelectionType: TodoAppEntity.self) { todo in
             EntityIdentifier(for: TodoAppEntity.self, identifier: todo.id)
         }
-        .modifier(ListDragBehavior(isReorderable: isReorderable, todos: todos, onReorder: onReorder))
+        .modifier(ListDragBehavior(isReorderable: isReorderable, todos: todos))
         #if os(macOS)
         // ⌫ / ⌦ on the focused list. Routed through the responder chain rather than a
         // plain-key `keyboardShortcut`, which would swallow backspace in the search
@@ -501,13 +497,11 @@ private struct TodoListSidebar<Banners: View>: View {
         #endif
     }
 
-    #if os(macOS)
     private func moveRows(from source: IndexSet, to destination: Int) {
         var orderedIDs = todos.map(\.id)
         orderedIDs.move(fromOffsets: source, toOffset: destination)
         onReorder(orderedIDs)
     }
-    #endif
 
     /// Whether the row offers its actions as a menu.
     ///
@@ -593,28 +587,18 @@ private struct RowMenu<MenuContent: View>: ViewModifier {
     }
 }
 
-// MARK: - Drag wiring (WWDC 2026 reorderable and drag containers)
+// MARK: - Drag wiring
 
-/// What dragging a row does: change the manual order, or carry the todo to a list or
-/// another app.
+/// What dragging a row does outside manual order: carry the todo to a list or another app.
 ///
-/// One or the other. With a `dragContainer` around it, the reorder container reports the
-/// order from before the drag, so the row moves on screen and nothing is saved. On the Mac
-/// the rows' own `onMove` changes the order, so the list needs nothing here.
+/// In manual order the rows' own `onMove` is the drag, so nothing is added here.
 private struct ListDragBehavior: ViewModifier {
     let isReorderable: Bool
     let todos: [TodoAppEntity]
-    let onReorder: ([String]) -> Void
 
     func body(content: Content) -> some View {
         if isReorderable {
-            #if os(macOS)
             content
-            #else
-            content.reorderContainer(for: TodoAppEntity.self, itemID: \.id) { difference in
-                onReorder(difference.newOrder(from: todos))
-            }
-            #endif
         } else {
             content
                 .dragContainer(for: TodoAppEntity.self, itemID: \.id) { (id: TodoAppEntity.ID) in
@@ -625,28 +609,6 @@ private struct ListDragBehavior: ViewModifier {
         }
     }
 }
-
-#if !os(macOS)
-private extension ReorderDifference
-where ItemID == String, CollectionID == ReorderableSingleCollectionIdentifier {
-    /// Applies this single-collection reorder to `current` and returns the new,
-    /// fully-ordered list of ids. The moved ids keep their relative order.
-    func newOrder(from current: [TodoAppEntity]) -> [String] {
-        let moving = Set(sources)
-        var ids = current.map(\.id)
-        let moved = ids.filter { moving.contains($0) }
-        ids.removeAll { moving.contains($0) }
-        switch destination.position {
-        case .before(let anchor):
-            let index = ids.firstIndex(of: anchor) ?? ids.endIndex
-            ids.insert(contentsOf: moved, at: index)
-        case .end:
-            ids.append(contentsOf: moved)
-        }
-        return ids
-    }
-}
-#endif
 
 // MARK: - Toolbar minimize (WWDC 2026)
 

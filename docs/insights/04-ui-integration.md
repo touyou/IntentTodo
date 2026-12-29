@@ -838,10 +838,8 @@ Python から ICU 照合は再現できないので、並べ替えが必要な�
 
 - **`.dragConfiguration` を省くと iOS では他のアプリに落とせない**。Apple の `OperationsOutsideApp` は
   既定を「iOS ではアプリの外へのドラッグを許可しない」としている。アプリ内は既定でコピーだけが許される
-- **手動ソート中は `.draggable` も `.dragContainer` も付けず、ドラッグは並べ替えだけにする**。Apple の記事は
-  `.reorderContainer` の外側に `.dragContainer` を置く形を示しているが、27.3 の `List` では
-  `ReorderDifference` を当てても順番が動かす前と同じになり、画面だけ動いて保存されない。代わりに、手動ソート中は
-  リストや他のアプリへドラッグできない（`ListDragBehavior`）
+- **手動ソート中は `.draggable` も `.dragContainer` も付けず、ドラッグは並べ替え（`.onMove`）だけにする**。
+  代わりに、手動ソート中はリストや他のアプリへドラッグできない（`ListDragBehavior`）
 - **アプリ内の移動は id で決める**。`TodoAppEntity` の `Transferable` は書き出し専用で、ドロップ先が
   entity として受け取る形は無い。`DropSession.localSession?.draggedItemIDs(for:)` から id を取れば、
   独自の UTType を宣言せずに済む。他のアプリから来た文字は id を持たないので `.forbidden` で断る
@@ -862,7 +860,7 @@ Python から ICU 照合は再現できないので、並べ替えが必要な�
 ## 行の長押しは 1 つの意味しか持てない
 
 行のコンテキストメニューは macOS では常に出す（右クリックなので競合しない）。**iOS では
-手動ソート中だけ出さない** — その状態の長押しは `.reorderable()` のドラッグであり、同じ
+手動ソート中だけ出さない** — その状態の長押しは並べ替え（`.onMove`）のドラッグであり、同じ
 ジェスチャに 2 つの意味を持たせられない（手動ソート以外の `.draggable` は、止めればメニュー、動かせば
 ドラッグとシステムが見分けるので両立する）。`contextMenu` は中身が空でも空のメニューを開くので、
 出し分けは modifier を当てるかどうかで決める（`RowMenu`）。
@@ -881,15 +879,14 @@ watch（2）/ ウィジェット（1）/ ライブアクティビティ（2）�
 > 下記のコードに残っている `#available(iOS 27, …)` ガードは 26 世代ベースラインだった時期のもので、
 > 今は常に真になる。**新しく書くときは付けない**（26 へ戻す判断をしたときに必要になる形として残してある）。
 
-### ドラッグ並べ替え（`reorderable()` / `reorderContainer(for:itemID:)`）
+### ドラッグ並べ替えは `.onMove`（`reorderable()` は一覧では使わない）
 
-`List`（や任意コンテナ）の `ForEach` に `.reorderable()`、コンテナに
-`.reorderContainer(for:itemID:)` を付けるとドラッグ並べ替えになる（iOS/macOS/visionOS/
-watchOS 27+、tvOS 不可）。本アプリは **手動ソート時のみ**有効化する。
+一覧の並べ替えは、**手動ソート時のみ** `ForEach` に `.onMove(perform:)` を付ける。`List` の並べ替えの元からある API で、
+iPhone・iPad・Mac・Vision Pro で同じコードになる。
 
-- **Mac だけは `ForEach` の `.onMove(perform:)` を使う**。`.reorderable()` + `.reorderContainer` の `List` は、27.3 の Mac では
-  行を押しても選択されず、詳細が開かない（この組の無い並び順では選べる）。`.onMove` は `List` の
-  並べ替えの元からある API で、`.reorderContainer` も要らない。経緯:
+- **27 で入った `.reorderable()` + `.reorderContainer(for:itemID:)` は、選択のある `List` には使わない**。27.3 の `List(selection:)` では、
+  この組を付けた並び順のあいだだけ、行を押しても選択されず詳細が開かない（iPhone・iPad・Mac）。`List` 以外の
+  コンテナ（格子など）を並べ替えるなら、`.onMove` は使えないのでこちらになる。経緯:
   [docs/devlog/2026-12-29-spotlight-open-and-manual-selection.md](../devlog/2026-12-29-spotlight-open-and-manual-selection.md)
 
 - **永続化**: `TodoItem.sortIndex: Int = 0`（デフォルト値付き＝CloudKit 安全 + SwiftData
@@ -899,13 +896,8 @@ watchOS 27+、tvOS 不可）。本アプリは **手動ソート時のみ**有�
   として定義し、ロジックは `TodoService.reorderTodos(orderedIDs:)` に集約。ただし**ドラッグ確定は
   `Button(intent:)` に載せられない**ため、View 側は同じ `TodoService` を直接呼ぶ（`modelContext.container`
   から生成 → `@Query` と同一 context に書く）。Intent と UI がロジックを共有するので二重実装にならない。
-- **`ReorderDifference` の適用**: 単一コレクションは
-  `ReorderDifference<String, ReorderableSingleCollectionIdentifier>` を受け、`sources` を抜いて
-  `destination.position`（`.before(id)` / `.end`）へ差し込む拡張（Mac 以外）で新 id 順を算出 → 上記 Intent 経路へ。
 - **渡すのは全体の順序**: ドラッグは見えている行しか報告しないので、`manualOrder(applying:to:)`
   で全体の順序に差し込んでから `TodoService` へ渡す（→ 絞り込み中のドラッグは全体の順序に差し込む）
-- **条件分岐の当て方**: `.reorderable()` は `ForEach` の型を変えるので、`List` builder の中で `ForEach` ごと分ける。
-  `.reorderContainer` は `ViewModifier`（`ListDragBehavior`）に切り出し、`body` を読みやすく保つ。
 
 ### ツールバー最小化（`toolbarMinimizeBehavior(_:for:)`）
 
