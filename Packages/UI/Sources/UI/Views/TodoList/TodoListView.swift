@@ -458,6 +458,10 @@ private struct TodoListSidebar<Banners: View>: View {
     /// Rows above the todos. Empty unless the banners scroll with the list.
     @ViewBuilder let banners: Banners
 
+    #if os(macOS)
+    @Environment(NavigationModel.self) private var navigationModel
+    #endif
+
     var body: some View {
         // No explicit `.animation(value:)`: `@Query` delta detection already animates row
         // insertion and removal, and building an id array per body evaluation cost more
@@ -494,6 +498,13 @@ private struct TodoListSidebar<Banners: View>: View {
         }
         .modifier(ListDragBehavior(isReorderable: isReorderable, todos: todos))
         #if os(macOS)
+        // A row added while the sheet stays open is laid out too short and keeps that height, so
+        // it goes in without the insertion animation.
+        .transaction(value: todos.count) { transaction in
+            guard navigationModel.showingAddTodo else { return }
+            transaction.animation = nil
+            transaction.disablesAnimations = true
+        }
         // ⌫ / ⌦ on the focused list. Routed through the responder chain rather than a
         // plain-key `keyboardShortcut`, which would swallow backspace in the search
         // field as well.
