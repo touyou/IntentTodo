@@ -91,6 +91,15 @@ public struct TodoListView: View {
         )
     }
 
+    #if os(macOS)
+    /// The selected todo as the store has it now. `NavigationModel` keeps the values from the
+    /// moment it was selected, and clicking the row again does not refresh them.
+    private var selectedTodo: TodoAppEntity? {
+        guard let selected = navigationModel.selectedTodo else { return nil }
+        return todoItems.first { $0.id.uuidString == selected.id }.map { TodoAppEntity(from: $0) } ?? selected
+    }
+    #endif
+
     /// The title for the list currently being browsed.
     ///
     /// A `Text` rather than a `LocalizedStringResource`: a list's name is the person's own
@@ -320,7 +329,7 @@ public struct TodoListView: View {
         }
         // Published scene-wide so the menu bar commands act on the current selection
         // however focus moves between the sidebar, the detail pane and the search field.
-        .focusedSceneValue(\.selectedTodo, navigationModel.selectedTodo)
+        .focusedSceneValue(\.selectedTodo, selectedTodo)
         .focusedSceneValue(\.todoDeletionRequest, $todoPendingDeletion)
         .focusedSceneValue(
             \.todoSearchFieldFocus,
@@ -455,8 +464,6 @@ private struct TodoListSidebar<Banners: View>: View {
         // than it bought.
         List(selection: selectedID) {
             banners
-                // Their rows carry a `String` id too, which is what the selection is matched by.
-                .selectionDisabled()
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
@@ -492,7 +499,7 @@ private struct TodoListSidebar<Banners: View>: View {
         // field as well.
         .onDeleteCommand {
             guard let selection else { return }
-            onRequestDeletion(selection)
+            onRequestDeletion(todos.first { $0.id == selection.id } ?? selection)
         }
         #endif
     }

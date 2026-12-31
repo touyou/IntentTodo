@@ -13,7 +13,9 @@ struct MissedFeedbackBanner: View {
     let model: MissedFeedbackModel
 
     var body: some View {
-        ForEach(model.channels, id: \.rawValue) { channel in
+        // Not `rawValue`: at accessibility sizes these rows join the todo list, whose selection
+        // matches any row with a `String` id.
+        ForEach(model.channels, id: \.self) { channel in
             MissedFeedbackRow(channel: channel) {
                 model.dismiss(channel)
             }

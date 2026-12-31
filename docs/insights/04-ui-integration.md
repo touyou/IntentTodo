@@ -891,8 +891,8 @@ iPhone・iPad・Mac・Vision Pro で同じコードになる。
 
 - **行の選択は id で持つ**（`List(selection:)` に `ID?` を渡し、行に `.tag` は付けない）。Apple の `List` の説明どおりの形で、
   `ForEach` の id がそのまま行の印になる。`TodoAppEntity` ごと突き合わせると、`==` が `sortIndex` や所属リストまで比べるので、
-  並べ替えや編集のあとに選択とどの行も等しくなくなる。同じ `List` に入れる選べない行は `.selectionDisabled()` を付ける
-  （文字列の id を持つ行も選べてしまうため）。経緯:
+  並べ替えや編集のあとに選択とどの行も等しくなくなる。同じ `List` に入れる別の種類の行には、
+  文字列の id を使わない（todo の行として選べてしまうため）。経緯:
   [docs/devlog/2026-12-31-row-selection-by-id.md](../devlog/2026-12-31-row-selection-by-id.md)
 
 - **永続化**: `TodoItem.sortIndex: Int = 0`（デフォルト値付き＝CloudKit 安全 + SwiftData
