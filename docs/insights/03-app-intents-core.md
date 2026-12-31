@@ -1402,7 +1402,7 @@ Spotlight のセマンティックインデックスのキーへ宣言的にマ�
 
 ### コレクション Onscreen + 通知へのエンティティ付与（#343 / #46）
 
-- **コレクション onscreen**: `List` に `.appEntityIdentifier(forSelectionType: TodoAppEntity.self) { EntityIdentifier(for: TodoAppEntity.self, identifier: $0.id) }`。
+- **コレクション onscreen**: `List` に `.appEntityIdentifier(forSelectionType: TodoAppEntity.ID.self) { EntityIdentifier(for: TodoAppEntity.self, identifier: $0) }`。
   「3 番目のやつ」のような onscreen 参照に対応。`forSelectionType:` 版は大きなリストで id を遅延マップしオーバーヘッドを抑える
   （単一 entity 版 `.appEntityIdentifier(_:)` は既に詳細画面で使用済み）。
 - **通知へのエンティティ付与**: `UNMutableNotificationContent.appEntityIdentifiers = [EntityIdentifier(for:identifier:)]`
@@ -1937,7 +1937,7 @@ CosmoTunes `TimerView` のコメントが明言している:
 `Canvas` などビュー階層から bounds を推測できない描画は `.appEntityUIElements { context in ... }`
 で `AppEntityUIElement(identifier:bounds:state:)` を明示的に返す。
 
-本アプリの `TodoListView`（iOS / macOS / visionOS 共通）は `List(selection:)` + `.tag(todo)` なので
+本アプリの `TodoListView`（iOS / macOS / visionOS 共通）は `List(selection:)` の選択が todo の id なので
 `forSelectionType:` がそのまま効く形。
 
 **watchOS は行ごとの単一 annotation に落とす**（2026-08-27）。`WatchTodoListView` も `List` だが
