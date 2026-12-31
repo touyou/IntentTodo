@@ -91,6 +91,15 @@ public struct TodoListView: View {
         )
     }
 
+    #if os(macOS)
+    /// The selected todo as the store has it now. `NavigationModel` keeps the values from the
+    /// moment it was selected, and clicking the row again does not refresh them.
+    private var selectedTodo: TodoAppEntity? {
+        guard let selected = navigationModel.selectedTodo else { return nil }
+        return todoItems.first { $0.id.uuidString == selected.id }.map { TodoAppEntity(from: $0) } ?? selected
+    }
+    #endif
+
     /// The title for the list currently being browsed.
     ///
     /// A `Text` rather than a `LocalizedStringResource`: a list's name is the person's own
@@ -320,7 +329,7 @@ public struct TodoListView: View {
         }
         // Published scene-wide so the menu bar commands act on the current selection
         // however focus moves between the sidebar, the detail pane and the search field.
-        .focusedSceneValue(\.selectedTodo, navigationModel.selectedTodo)
+        .focusedSceneValue(\.selectedTodo, selectedTodo)
         .focusedSceneValue(\.todoDeletionRequest, $todoPendingDeletion)
         .focusedSceneValue(
             \.todoSearchFieldFocus,
@@ -453,7 +462,7 @@ private struct TodoListSidebar<Banners: View>: View {
         // No explicit `.animation(value:)`: `@Query` delta detection already animates row
         // insertion and removal, and building an id array per body evaluation cost more
         // than it bought.
-        List(selection: $selection) {
+        List(selection: selectedID) {
             banners
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
@@ -464,7 +473,6 @@ private struct TodoListSidebar<Banners: View>: View {
                 ForEach(todos, id: \.id) { todo in
                     TodoListRow(todo: todo, searchTerm: searchTerm, organize: organize,
                                 showsMenu: showsRowMenu, onRequestDeletion: onRequestDeletion)
-                        .tag(todo)
                 }
                 .onMove(perform: moveRows)
             } else {
@@ -474,7 +482,6 @@ private struct TodoListSidebar<Banners: View>: View {
                         // Not on the reorderable rows above, whose drag changes the order.
                         // `draggable(_:)` keeps the id for in-app drops only from 27.3.
                         .draggable(containerItemID: todo.id)
-                        .tag(todo)
                 }
             }
         }
@@ -482,8 +489,8 @@ private struct TodoListSidebar<Banners: View>: View {
         // entity so Siri / Apple Intelligence can resolve references like "the
         // third one" while the list is on screen. The selection-type variant
         // keeps overhead low for large lists by mapping ids lazily.
-        .appEntityIdentifier(forSelectionType: TodoAppEntity.self) { todo in
-            EntityIdentifier(for: TodoAppEntity.self, identifier: todo.id)
+        .appEntityIdentifier(forSelectionType: TodoAppEntity.ID.self) { id in
+            EntityIdentifier(for: TodoAppEntity.self, identifier: id)
         }
         .modifier(ListDragBehavior(isReorderable: isReorderable, todos: todos))
         #if os(macOS)
@@ -492,9 +499,20 @@ private struct TodoListSidebar<Banners: View>: View {
         // field as well.
         .onDeleteCommand {
             guard let selection else { return }
-            onRequestDeletion(selection)
+            onRequestDeletion(todos.first { $0.id == selection.id } ?? selection)
         }
         #endif
+    }
+
+    /// Matched by id, not by the entity: `==` compares the contents, so a new position or any
+    /// other edit would leave the selection equal to no row.
+    private var selectedID: Binding<TodoAppEntity.ID?> {
+        Binding(
+            get: { @MainActor in selection?.id },
+            set: { @MainActor id, transaction in
+                $selection.transaction(transaction).wrappedValue = todos.first { $0.id == id }
+            }
+        )
     }
 
     private func moveRows(from source: IndexSet, to destination: Int) {

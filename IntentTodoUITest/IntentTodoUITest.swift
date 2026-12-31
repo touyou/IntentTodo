@@ -428,6 +428,32 @@ final class IntentTodoUITest: XCTestCase {
         )
     }
 
+    /// Completing the open todo takes its row off the list a few seconds later. The row is the
+    /// selected one, so the detail must not go with it.
+    @MainActor
+    func testDetailStaysOpenAfterCompletedRowLeavesList() throws {
+        let todoTitle = "Stay Open Test \(Date().timeIntervalSince1970)"
+        addTodo(title: todoTitle)
+
+        let todoCell = findTodoCell(title: todoTitle)
+        XCTAssertTrue(todoCell.waitForExistence(timeout: 5), "Todo should exist")
+        todoCell.tap()
+
+        let favoriteButton = app.buttons["toggleFavoriteButton"]
+        XCTAssertTrue(favoriteButton.waitForExistence(timeout: 5), "Detail should open")
+
+        app.buttons["Mark as complete"].firstMatch.tap()
+        XCTAssertTrue(
+            app.buttons["Mark as incomplete"].firstMatch.waitForExistence(timeout: 5),
+            "Todo should be marked as complete"
+        )
+        // Longer than the grace period the row stays listed for.
+        XCTAssertFalse(
+            favoriteButton.waitForNonExistence(timeout: 8),
+            "Detail should stay open after the row leaves the list"
+        )
+    }
+
     // MARK: - Test: Editing Attributes
 
     /// Adding a tag from the detail view's edit sheet.
