@@ -208,6 +208,9 @@ macOS の `TextField` は、日本語入力で変換中の文字を binding に�
 フォーカスも動かないので、binding から保存するボタンは、入力欄に見えている文字の一部を落とす。
 `UnfinishedTextInput.finishOnClick()`（`MacAppDelegate` で 1 回呼ぶ）が、入力欄の外を押した時点で変換中の文字を
 そのまま確定する。入力欄ごとの対応は要らない。Return は変換を確定するキーなので手を入れない。
+VoiceOver など、マウスを使わない押し方では確定しない。
+
+経緯: [docs/devlog/2026-12-31-mac-unfinished-input.md](../devlog/2026-12-31-mac-unfinished-input.md)
 
 ### リンクは、開いているウィンドウで受ける
 

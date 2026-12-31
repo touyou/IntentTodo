@@ -4,32 +4,33 @@ import AppKit
 /// Finishes a text conversion when the person clicks somewhere else.
 ///
 /// SwiftUI's text fields leave text that an input method is still converting out of their
-/// binding, and clicking a button neither finishes the conversion nor moves the focus. A
-/// button that saves the binding would drop text that is visible in the field.
+/// binding, and clicking a button does not finish the conversion. A button that saves the
+/// binding would drop text that is visible in the field.
 @MainActor
 public enum UnfinishedTextInput {
     private static var monitor: Any?
 
-    /// Watches the app's clicks. The conversion is finished on the way down, so the button is
-    /// drawn again with the whole text before the click ends and its intent runs.
+    /// Watches the app's clicks, and finishes the conversion before the button sees them.
     public static func finishOnClick() {
         guard monitor == nil else { return }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
-            if let textView = event.window?.firstResponder as? NSTextView,
+            if let window = event.window,
+               let textView = window.firstResponder as? NSTextView,
+               textView.hasMarkedText(),
                !isInside(textView, event: event) {
                 finish(in: textView)
+                // A button keeps the intent and the disabled state it was last drawn with.
+                window.layoutIfNeeded()
             }
             return event
         }
     }
 
-    /// Accepts the text being converted as it stands, and tells the field about it.
+    /// Inserts the text being converted as it stands, the way an input method does.
     static func finish(in textView: NSTextView) {
-        guard textView.hasMarkedText() else { return }
-        textView.unmarkText()
+        guard let text = textView.textStorage?.attributedSubstring(from: textView.markedRange()).string else { return }
+        textView.insertText(text, replacementRange: textView.markedRange())
         textView.inputContext?.discardMarkedText()
-        // Unmarking changes no characters, so nothing else reports that the text is final.
-        textView.didChangeText()
     }
 
     /// A click in the text itself belongs to the input method, which may move its selection.
