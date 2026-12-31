@@ -460,6 +460,7 @@ private struct TodoListSidebar<Banners: View>: View {
 
     #if os(macOS)
     @Environment(NavigationModel.self) private var navigationModel
+    @State private var listGeneration = 0
     #endif
 
     var body: some View {
@@ -498,19 +499,18 @@ private struct TodoListSidebar<Banners: View>: View {
         }
         .modifier(ListDragBehavior(isReorderable: isReorderable, todos: todos))
         #if os(macOS)
-        // A row added while the sheet stays open is laid out too short and keeps that height, so
-        // it goes in without the insertion animation.
-        .transaction(value: todos.count) { transaction in
-            guard navigationModel.showingAddTodo else { return }
-            transaction.animation = nil
-            transaction.disablesAnimations = true
-        }
         // ⌫ / ⌦ on the focused list. Routed through the responder chain rather than a
         // plain-key `keyboardShortcut`, which would swallow backspace in the search
         // field as well.
         .onDeleteCommand {
             guard let selection else { return }
             onRequestDeletion(todos.first { $0.id == selection.id } ?? selection)
+        }
+        // A row added while the add sheet stays open is laid out too short and keeps that
+        // height. Only a new list measures it again.
+        .id(listGeneration)
+        .onChange(of: todos.count) {
+            if navigationModel.showingAddTodo { listGeneration += 1 }
         }
         #endif
     }
