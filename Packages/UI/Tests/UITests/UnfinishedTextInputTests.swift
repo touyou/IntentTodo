@@ -7,6 +7,7 @@ import Testing
 @MainActor
 @Suite("UnfinishedTextInput Tests")
 struct UnfinishedTextInputTests {
+    @MainActor
     private final class Draft {
         var title = "牛乳"
     }
