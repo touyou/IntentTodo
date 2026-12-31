@@ -26,7 +26,9 @@ final class IntentTodoUITest: XCTestCase {
         app.launchArguments = [
             "-uitest-ephemeral-store",
             "-AppleLanguages", "(en)",
-            "-AppleLocale", "en_US"
+            "-AppleLocale", "en_US",
+            // Outlives the store: left on, the add sheet stays open after saving.
+            "-navigation.keepsAddingTodos", "NO"
         ]
         app.launch()
     }
