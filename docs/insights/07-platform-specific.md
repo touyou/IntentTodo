@@ -202,6 +202,13 @@ Button(intent: ToggleTodoCompletionIntent(todo: selectedTodo)) { … }
 | やること ▸ 詳細を編集 | ⌘E | `NavigationModel.showAttributeEditor()` |
 | やること ▸ やることを削除 | ⌘⌫ | 確認ダイアログ → `DeleteTodoImmediatelyIntent` |
 
+### 変換中の文字は、クリックで確定させる
+
+macOS の `TextField` は、日本語入力で変換中の文字を binding に入れない。ボタンをクリックしても変換は確定せず、
+フォーカスも動かないので、binding から保存するボタンは、入力欄に見えている文字の一部を落とす。
+`UnfinishedTextInput.finishOnClick()`（`MacAppDelegate` で 1 回呼ぶ）が、入力欄の外を押した時点で変換中の文字を
+そのまま確定する。入力欄ごとの対応は要らない。Return は変換を確定するキーなので手を入れない。
+
 ### リンクは、開いているウィンドウで受ける
 
 ウィジェットやほかのアプリから `intenttodo://` で開くと、macOS の `WindowGroup` は、受け取ると宣言したシーンが
