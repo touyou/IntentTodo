@@ -56,6 +56,8 @@ public struct TodoListView: View {
     /// Written by the Delete key, the row's context menu and the Todo menu; all three
     /// confirm here and then run the non-confirming intent.
     @State private var todoPendingDeletion: TodoAppEntity?
+    /// The list's identity; see `rebuildListAfterAdding`.
+    @State private var listGeneration = 0
     @FocusState private var isSearchFieldFocused: Bool
     #endif
     #if os(iOS)
@@ -178,6 +180,9 @@ public struct TodoListView: View {
                             }
                         }
                     )
+                    #if os(macOS)
+                    .id(listGeneration)
+                    #endif
                 }
             }
             // The list being browsed, not a fixed "Todos": the list filter is the one bit of
@@ -293,7 +298,7 @@ public struct TodoListView: View {
         // Lets the Find command put the caret in the toolbar's search field.
         .searchFocused($isSearchFieldFocused)
         #endif
-        .sheet(isPresented: $navigationModel.showingAddTodo) {
+        .sheet(isPresented: $navigationModel.showingAddTodo, onDismiss: rebuildListAfterAdding) {
             AddTodoSheet()
         }
         #if os(iOS)
@@ -338,6 +343,14 @@ public struct TodoListView: View {
         #endif
         #if os(iOS)
         .monitorLiveActivities(for: todoItems)
+        #endif
+    }
+
+    /// On the Mac, a row added while the sheet stays open is laid out too short and keeps that
+    /// height. The count only moves for those adds, so any other close leaves the list as it is.
+    private func rebuildListAfterAdding() {
+        #if os(macOS)
+        listGeneration = navigationModel.addTodoResetCount
         #endif
     }
 
@@ -458,11 +471,6 @@ private struct TodoListSidebar<Banners: View>: View {
     /// Rows above the todos. Empty unless the banners scroll with the list.
     @ViewBuilder let banners: Banners
 
-    #if os(macOS)
-    @Environment(NavigationModel.self) private var navigationModel
-    @State private var listGeneration = 0
-    #endif
-
     var body: some View {
         // No explicit `.animation(value:)`: `@Query` delta detection already animates row
         // insertion and removal, and building an id array per body evaluation cost more
@@ -505,12 +513,6 @@ private struct TodoListSidebar<Banners: View>: View {
         .onDeleteCommand {
             guard let selection else { return }
             onRequestDeletion(todos.first { $0.id == selection.id } ?? selection)
-        }
-        // A row added while the add sheet stays open is laid out too short and keeps that
-        // height. Only a new list measures it again.
-        .id(listGeneration)
-        .onChange(of: todos.count) {
-            if navigationModel.showingAddTodo { listGeneration += 1 }
         }
         #endif
     }
