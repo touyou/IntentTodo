@@ -202,6 +202,14 @@ Button(intent: ToggleTodoCompletionIntent(todo: selectedTodo)) { … }
 | やること ▸ 詳細を編集 | ⌘E | `NavigationModel.showAttributeEditor()` |
 | やること ▸ やることを削除 | ⌘⌫ | 確認ダイアログ → `DeleteTodoImmediatelyIntent` |
 
+### 3 列の真ん中の一覧は、行を `Section` で包む
+
+macOS の 3 列の `NavigationSplitView` では、真ん中の列の `List` の先頭（表の 0 行目）に足した行の高さが測られず、
+既定の低さのまま残る。`Section` で包むと、空の見出しが 0 行目になり、足した行は正しく測られる。2 列のときや、途中・末尾に
+足した行では起きない（macOS 27 で実測、2027-01-01）。
+
+経緯: [docs/devlog/2026-12-31-mac-added-row-height.md](../devlog/2026-12-31-mac-added-row-height.md)
+
 ### 変換中の文字は、クリックで確定させる
 
 macOS の `TextField` は、日本語入力で変換中の文字を binding に入れない。ボタンをクリックしても変換は確定せず、

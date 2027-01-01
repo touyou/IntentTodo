@@ -20,6 +20,7 @@
 
 ## 目次
 
+- [2026-12-31-mac-added-row-height.md](2026-12-31-mac-added-row-height.md) — Mac で足した行が低いまま下の行に重なる件を追った記録（**3 列の真ん中の `List` では、先頭に足した行の高さが測られない**件 / 画面を触らずに行の高さを比べるテストで絞った件）
 - [2026-12-31-row-selection-by-id.md](2026-12-31-row-selection-by-id.md) — Mac で行をドラッグすると選択の色が消える件を追った記録（**選択を entity ごと突き合わせると、並べ替えや編集のあとにどの行とも等しくならない**件）
 - [2026-12-31-mac-unfinished-input.md](2026-12-31-mac-unfinished-input.md) — Mac で、見えている名前が欠けて保存される件を追った記録（変換中の文字がクリックでは確定しない件 / **Return は、保存ボタンが登録されたときの古い Intent を実行する**件）
 - [2026-12-29-spotlight-open-and-manual-selection.md](2026-12-29-spotlight-open-and-manual-selection.md) — Spotlight から todo を選ぶとスヌーズが始まる件と、手動ソートで行を選べない件を直した記録（**todo を取る App Shortcut の中に、開くものが無かった**件 / **`.reorderable()` + `.reorderContainer` の行は `List(selection:)` で選択されない**件 / シミュレータの Spotlight で、質問がシステムのボタンごと英語で出た件）

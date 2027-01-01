@@ -467,21 +467,23 @@ private struct TodoListSidebar<Banners: View>: View {
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
-            if isReorderable {
-                // Not `reorderable()` and `reorderContainer`: with them a tap or a click does not
-                // select the row.
-                ForEach(todos, id: \.id) { todo in
-                    TodoListRow(todo: todo, searchTerm: searchTerm, organize: organize,
-                                showsMenu: showsRowMenu, onRequestDeletion: onRequestDeletion)
-                }
-                .onMove(perform: moveRows)
-            } else {
-                ForEach(todos, id: \.id) { todo in
-                    TodoListRow(todo: todo, searchTerm: searchTerm, organize: organize,
-                                showsMenu: showsRowMenu, onRequestDeletion: onRequestDeletion)
-                        // Not on the reorderable rows above, whose drag changes the order.
-                        // `draggable(_:)` keeps the id for in-app drops only from 27.3.
-                        .draggable(containerItemID: todo.id)
+            TodoListRows {
+                if isReorderable {
+                    // Not `reorderable()` and `reorderContainer`: with them a tap or a click does not
+                    // select the row.
+                    ForEach(todos, id: \.id) { todo in
+                        TodoListRow(todo: todo, searchTerm: searchTerm, organize: organize,
+                                    showsMenu: showsRowMenu, onRequestDeletion: onRequestDeletion)
+                    }
+                    .onMove(perform: moveRows)
+                } else {
+                    ForEach(todos, id: \.id) { todo in
+                        TodoListRow(todo: todo, searchTerm: searchTerm, organize: organize,
+                                    showsMenu: showsRowMenu, onRequestDeletion: onRequestDeletion)
+                            // Not on the reorderable rows above, whose drag changes the order.
+                            // `draggable(_:)` keeps the id for in-app drops only from 27.3.
+                            .draggable(containerItemID: todo.id)
+                    }
                 }
             }
         }
@@ -532,6 +534,21 @@ private struct TodoListSidebar<Banners: View>: View {
         true
         #else
         !isReorderable
+        #endif
+    }
+}
+
+/// On the Mac, a row inserted as the very first row of the list in a three-column split view's
+/// middle column keeps the default height, whatever it holds. A section's header row, empty
+/// here, takes that place.
+private struct TodoListRows<Rows: View>: View {
+    @ViewBuilder let rows: Rows
+
+    var body: some View {
+        #if os(macOS)
+        Section { rows }
+        #else
+        rows
         #endif
     }
 }
