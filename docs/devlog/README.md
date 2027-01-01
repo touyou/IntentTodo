@@ -21,6 +21,7 @@
 ## 目次
 
 - [2026-12-31-row-selection-by-id.md](2026-12-31-row-selection-by-id.md) — Mac で行をドラッグすると選択の色が消える件を追った記録（**選択を entity ごと突き合わせると、並べ替えや編集のあとにどの行とも等しくならない**件）
+- [2026-12-31-mac-unfinished-input.md](2026-12-31-mac-unfinished-input.md) — Mac で、見えている名前が欠けて保存される件を追った記録（変換中の文字がクリックでは確定しない件 / **Return は、保存ボタンが登録されたときの古い Intent を実行する**件）
 - [2026-12-29-spotlight-open-and-manual-selection.md](2026-12-29-spotlight-open-and-manual-selection.md) — Spotlight から todo を選ぶとスヌーズが始まる件と、手動ソートで行を選べない件を直した記録（**todo を取る App Shortcut の中に、開くものが無かった**件 / **`.reorderable()` + `.reorderContainer` の行は `List(selection:)` で選択されない**件 / シミュレータの Spotlight で、質問がシステムのボタンごと英語で出た件）
 - [2026-12-29-mac-lists-sidebar.md](2026-12-29-mac-lists-sidebar.md) — Mac のリストを、押して開く画面からいちばん左の列に変えた記録
 - [2026-12-29-undo-crash.md](2026-12-29-undo-crash.md) — 削除のあとに ⌘Z を押すと落ちる件を追った記録（取り消しのまとまりが 2 つ以上開いたままだと `undo()` が例外を投げる件 / **`UndoableIntent.undoManager` を読むたびに、閉じられないまとまりが 1 つ開く**件 / **渡されるものが画面のものと違う起動があり、登録しても戻らない**ので画面のものへ登録した件 / 「片付けを待つ間だけ」という推定が外れた件）

@@ -26,7 +26,9 @@ final class IntentTodoUITest: XCTestCase {
         app.launchArguments = [
             "-uitest-ephemeral-store",
             "-AppleLanguages", "(en)",
-            "-AppleLocale", "en_US"
+            "-AppleLocale", "en_US",
+            // Outlives the store: left on, the add sheet stays open after saving.
+            "-navigation.keepsAddingTodos", "NO"
         ]
         app.launch()
     }
@@ -145,6 +147,27 @@ final class IntentTodoUITest: XCTestCase {
 
         XCTAssertTrue(confirmButton.isEnabled, "Add button should be enabled with title")
     }
+
+    #if os(macOS)
+    /// Return has to save what the field shows, not what it held when Add became available.
+    @MainActor
+    func testReturnSavesWholeTitle() throws {
+        let todoTitle = "Return Todo \(Date().timeIntervalSince1970)"
+        app.buttons["addTodoButton"].tap()
+
+        let titleField = app.textFields["todoTitleField"]
+        XCTAssertTrue(titleField.waitForExistence(timeout: 5), "Title field should exist")
+        titleField.tap()
+        titleField.typeText(todoTitle)
+        app.typeKey(.return, modifierFlags: [])
+
+        XCTAssertTrue(titleField.waitForNonExistence(timeout: 5), "Return should save and close the sheet")
+        XCTAssertTrue(
+            findTodoCell(title: todoTitle).waitForExistence(timeout: 5),
+            "The whole title should be saved"
+        )
+    }
+    #endif
 
     // MARK: - Test: Toggle Completion
 

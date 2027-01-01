@@ -103,6 +103,7 @@ public struct AddTodoView: View {
                 .accessibilityIdentifier("addButton")
                 .accessibilityLabel(.copy("Add"))
                 .disabled(!draft.isValid)
+                .savesWithReturn(draft)
             }
         }
         .confirmDiscardingForm(
