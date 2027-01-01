@@ -98,6 +98,7 @@ struct TodoEditView: View {
                     .accessibilityIdentifier("saveAttributesButton")
                     .accessibilityLabel(.copy("Save"))
                     .disabled(!draft.isValid)
+                    .savesWithReturn(draft)
                 }
             }
         }

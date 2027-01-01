@@ -353,6 +353,7 @@ private struct ListDetailView: View {
                 .disabled(trimmedName.isEmpty || !hasChanges)
                 .accessibilityIdentifier("saveListButton")
                 .accessibilityLabel(.copy("Save"))
+                .savesWithReturn([trimmedName, colorHex])
             }
         }
     }
