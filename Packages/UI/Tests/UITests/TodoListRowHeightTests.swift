@@ -35,22 +35,33 @@ struct TodoListRowHeightTests {
         )
         window.orderFrontRegardless()
         defer { window.close() }
-        await settle()
-        let before = try #require(rowHeights(in: window))
+        let before = await rowHeights(in: window, rowCount: { $0 >= 3 })
         let fullHeight = try #require(before.last)
+        // The height a row has before it is measured.
+        #expect(fullHeight > 24)
 
         context.insert(TodoItem(title: "Added"))
         try context.save()
-        await settle()
+        let after = await rowHeights(in: window, rowCount: { $0 > before.count })
 
-        #expect(rowHeights(in: window) == before + [fullHeight])
+        #expect(after == before + [fullHeight])
     }
 
-    private func settle() async {
-        for _ in 0..<25 {
-            spinRunLoop()
-            try? await Task.sleep(for: .milliseconds(20))
+    /// Waits for the rows to arrive, then a little longer for the table to measure them.
+    private func rowHeights(in window: NSWindow, rowCount isReady: (Int) -> Bool) async -> [CGFloat] {
+        for _ in 0..<100 where !isReady(rowHeights(in: window).count) {
+            await runLoopTurn()
         }
+        for _ in 0..<10 {
+            await runLoopTurn()
+        }
+        return rowHeights(in: window)
+    }
+
+    /// The table needs the run loop and SwiftUI's tasks need the main actor, so each gets a turn.
+    private func runLoopTurn() async {
+        spinRunLoop()
+        try? await Task.sleep(for: .milliseconds(10))
     }
 
     private func spinRunLoop() {
@@ -58,14 +69,17 @@ struct TodoListRowHeightTests {
     }
 
     /// The todo list is the first table in the window; the lists column holds the other one.
-    private func rowHeights(in window: NSWindow) -> [CGFloat]? {
-        guard let root = window.contentView, let table = firstTable(in: root) else { return nil }
+    private func rowHeights(in window: NSWindow) -> [CGFloat] {
+        guard let root = window.contentView, let table = firstTable(in: root) else { return [] }
         return (0..<table.numberOfRows).map { table.rect(ofRow: $0).height }
     }
 
     private func firstTable(in view: NSView) -> NSTableView? {
         if let table = view as? NSTableView { return table }
-        return view.subviews.lazy.compactMap { firstTable(in: $0) }.first
+        for subview in view.subviews {
+            if let table = firstTable(in: subview) { return table }
+        }
+        return nil
     }
 }
 #endif
