@@ -26,7 +26,9 @@ final class IntentTodoUITest: XCTestCase {
         app.launchArguments = [
             "-uitest-ephemeral-store",
             "-AppleLanguages", "(en)",
-            "-AppleLocale", "en_US"
+            "-AppleLocale", "en_US",
+            // Outlives the store: left on, the add sheet stays open after saving.
+            "-navigation.keepsAddingTodos", "NO"
         ]
         app.launch()
     }
@@ -145,6 +147,27 @@ final class IntentTodoUITest: XCTestCase {
 
         XCTAssertTrue(confirmButton.isEnabled, "Add button should be enabled with title")
     }
+
+    #if os(macOS)
+    /// Return has to save what the field shows, not what it held when Add became available.
+    @MainActor
+    func testReturnSavesWholeTitle() throws {
+        let todoTitle = "Return Todo \(Date().timeIntervalSince1970)"
+        app.buttons["addTodoButton"].tap()
+
+        let titleField = app.textFields["todoTitleField"]
+        XCTAssertTrue(titleField.waitForExistence(timeout: 5), "Title field should exist")
+        titleField.tap()
+        titleField.typeText(todoTitle)
+        app.typeKey(.return, modifierFlags: [])
+
+        XCTAssertTrue(titleField.waitForNonExistence(timeout: 5), "Return should save and close the sheet")
+        XCTAssertTrue(
+            findTodoCell(title: todoTitle).waitForExistence(timeout: 5),
+            "The whole title should be saved"
+        )
+    }
+    #endif
 
     // MARK: - Test: Toggle Completion
 
@@ -425,6 +448,32 @@ final class IntentTodoUITest: XCTestCase {
         XCTAssertTrue(
             app.buttons["toggleFavoriteButton"].waitForExistence(timeout: 5),
             "Tapping a row should open the detail screen in manual order too"
+        )
+    }
+
+    /// Completing the open todo takes its row off the list a few seconds later. The row is the
+    /// selected one, so the detail must not go with it.
+    @MainActor
+    func testDetailStaysOpenAfterCompletedRowLeavesList() throws {
+        let todoTitle = "Stay Open Test \(Date().timeIntervalSince1970)"
+        addTodo(title: todoTitle)
+
+        let todoCell = findTodoCell(title: todoTitle)
+        XCTAssertTrue(todoCell.waitForExistence(timeout: 5), "Todo should exist")
+        todoCell.tap()
+
+        let favoriteButton = app.buttons["toggleFavoriteButton"]
+        XCTAssertTrue(favoriteButton.waitForExistence(timeout: 5), "Detail should open")
+
+        app.buttons["Mark as complete"].firstMatch.tap()
+        XCTAssertTrue(
+            app.buttons["Mark as incomplete"].firstMatch.waitForExistence(timeout: 5),
+            "Todo should be marked as complete"
+        )
+        // Longer than the grace period the row stays listed for.
+        XCTAssertFalse(
+            favoriteButton.waitForNonExistence(timeout: 8),
+            "Detail should stay open after the row leaves the list"
         )
     }
 

@@ -71,7 +71,7 @@ public final class TodoAttachment {
 ///
 /// The write paths (intents, the form) and the undo snapshot all deal in this rather than
 /// in `TodoAttachment`: a `@Model` is not `Sendable` and is meaningless once deleted.
-public struct TodoAttachmentValue: Sendable, Equatable, Identifiable {
+public struct TodoAttachmentValue: Sendable, Hashable, Identifiable {
     public let id: UUID
     public let filename: String
     public let typeIdentifier: String?

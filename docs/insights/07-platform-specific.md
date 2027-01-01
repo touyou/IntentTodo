@@ -202,6 +202,30 @@ Button(intent: ToggleTodoCompletionIntent(todo: selectedTodo)) { … }
 | やること ▸ 詳細を編集 | ⌘E | `NavigationModel.showAttributeEditor()` |
 | やること ▸ やることを削除 | ⌘⌫ | 確認ダイアログ → `DeleteTodoImmediatelyIntent` |
 
+### 3 列の真ん中の一覧は、行を `Section` で包む
+
+macOS の 3 列の `NavigationSplitView` では、真ん中の列の `List` の先頭（表の 0 行目）に足した行の高さが測られず、
+既定の低さのまま残る。`Section` で包むと、空の見出しが 0 行目になり、足した行は正しく測られる。2 列のときや、途中・末尾に
+足した行では起きない（macOS 27 で実測、2027-01-01）。
+
+経緯: [docs/devlog/2026-12-31-mac-added-row-height.md](../devlog/2026-12-31-mac-added-row-height.md)
+
+### 変換中の文字は、クリックで確定させる
+
+macOS の `TextField` は、日本語入力で変換中の文字を binding に入れない。ボタンをクリックしても変換は確定せず、
+フォーカスも動かないので、binding から保存するボタンは、入力欄に見えている文字の一部を落とす。
+`UnfinishedTextInput.finishOnClick()`（`MacAppDelegate` で 1 回呼ぶ）が、入力欄の外を押した時点で変換中の文字を
+そのまま確定する。入力欄ごとの対応は要らない。VoiceOver など、マウスを使わない押し方では確定しない。
+
+### Return で保存するボタンは、内容が変わるたびに登録し直す
+
+macOS では、ショートカット（保存ボタンの Return も）が、登録したときのアクションを実行し続けることがある。
+Intent が新しくなってもクリックしか追いつかず、Return では「追加」が押せるようになった瞬間の名前が保存される。
+シートの保存ボタンには `.savesWithReturn(_:)` を付け、Intent に渡す値をまるごと渡す（名前だけだと、後から変えた日付などが
+古いまま保存される）。
+
+経緯: [docs/devlog/2026-12-31-mac-unfinished-input.md](../devlog/2026-12-31-mac-unfinished-input.md)
+
 ### リンクは、開いているウィンドウで受ける
 
 ウィジェットやほかのアプリから `intenttodo://` で開くと、macOS の `WindowGroup` は、受け取ると宣言したシーンが

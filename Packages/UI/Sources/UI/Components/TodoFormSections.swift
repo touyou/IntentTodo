@@ -14,7 +14,7 @@ import TodoAppIntents
 ///
 /// Not a mutable `TodoAppEntity`: its `tags` and `urls` are deferred properties and so are
 /// absent from the snapshot, which makes it useless as a starting point.
-struct TodoFormDraft: Equatable {
+struct TodoFormDraft: Hashable {
     var title = ""
     var todoDescription = ""
     var hasDueDate = false
@@ -157,6 +157,22 @@ struct ToolbarActionLabel: View {
         #else
         Label(text, systemImage: systemImage)
             .labelStyle(.iconOnly)
+        #endif
+    }
+}
+
+// MARK: - Return key
+
+extension View {
+    /// Keeps Return in step with a sheet's save button. `value` is what the button's intent saves.
+    ///
+    /// On macOS, Return runs the action the button had when its shortcut was registered, and a
+    /// new intent does not register it again. A click always runs the current one.
+    func savesWithReturn<Value: Hashable>(_ value: Value) -> some View {
+        #if os(macOS)
+        id(value)
+        #else
+        self
         #endif
     }
 }

@@ -52,7 +52,7 @@ public struct LockScreenLiveActivityView: View {
                 .tint(.green)
 
                 Button(intent: QuickSnoozeTodoIntent(todo: todoEntity)) {
-                    Label(.copy("Snooze 30m"), systemImage: "clock.arrow.circlepath")
+                    Label(.copy("Snooze 30m"), systemImage: "zzz")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
