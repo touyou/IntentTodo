@@ -24,6 +24,6 @@ jobs:
         with:
           # Reaches HEAD^1, the base a pull request is compared with
           fetch-depth: 2
-      - uses: touyou/skills/skills/store-pipeline@feature/store-pipeline
+      - uses: touyou/skills/skills/store-pipeline@main
         with:
           base: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
