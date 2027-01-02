@@ -173,13 +173,13 @@ final class IntentTodoWatchAppUITest: XCTestCase {
     func testListHasSections() throws {
         // "Sections exist OR the empty state is shown" was true either way, so the section
         // header was never actually verified. The fixture makes the expected branch
-        // deterministic: one todo with no due date lands in "Upcoming".
+        // deterministic: one todo with no due date lands in "Other".
         relaunchWithSeededTodo()
 
-        let upcomingSection = app.staticTexts["Upcoming"]
+        let otherSection = app.staticTexts["Other"]
         XCTAssertTrue(
-            upcomingSection.waitForExistence(timeout: 5),
-            "A todo with no due date should appear under 'Upcoming'"
+            otherSection.waitForExistence(timeout: 5),
+            "A todo with no due date should appear under 'Other'"
         )
     }
 
