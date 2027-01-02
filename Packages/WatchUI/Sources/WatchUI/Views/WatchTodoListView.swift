@@ -101,7 +101,7 @@ private struct WatchTodoSections: View {
                 }
             }
             if !others.isEmpty {
-                Section(.copy("Upcoming")) {
+                Section(.copy("Other")) {
                     ForEach(others.prefix(10)) { todo in
                         WatchTodoRow(todo: todo)
                     }

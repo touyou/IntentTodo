@@ -33,14 +33,14 @@ watchOS は iOS アプリに埋め込み、macOS と visionOS はネイティブ
 
 ---
 
-## 2. 文言（ja / en）
+## 2. 文言（ja / en / es-MX / ko / pt-BR / zh-Hant）
 
 **`metadata/` が正**。App 名 / サブタイトル / 説明 / キーワード / プロモーションテキスト /
 各種 URL は `asc` で ASC と同期する。ここに同じ文章を二重に置かない。
 
 ```
 metadata/
-  ios/       app-info/{en-US,ja}.json  version/1.1.0/{en-US,ja}.json
+  ios/       app-info/<locale>.json  version/<version>/<locale>.json
   macos/     同じ
   visionos/  同じ
 ```

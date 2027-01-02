@@ -77,6 +77,10 @@ wanted() {
 region_for() {
   case "$1" in
     ja) echo JP ;;
+    es) echo MX ;;
+    ko) echo KR ;;
+    pt-BR) echo BR ;;
+    zh-Hant) echo TW ;;
     *)  echo US ;;
   esac
 }
@@ -353,7 +357,7 @@ capture_vision() {
     xcrun simctl launch "$udid" "$BUNDLE_ID" \
       -uitest-ephemeral-store -uitest-screenshot-fixture \
       -uitest-screenshot-screen "$screen" \
-      -AppleLanguages "($locale)" -AppleLocale "${locale}_$(region_for "$locale")" > /dev/null
+      -AppleLanguages "($locale)" -AppleLocale "${locale%-BR}_$(region_for "$locale")" > /dev/null
     sleep 12
     xcrun simctl io "$udid" screenshot "$dest/$name.png" > /dev/null 2>&1
   done
