@@ -639,7 +639,7 @@ xcodebuild -exportLocalizations -project IntentTodo.xcodeproj -scheme IntentTodo
 
 ## ja を入れて分かった catalog の配置
 
-ソース言語は **en のまま**、`ja` を訳として足す構成（`knownRegions = en, Base, ja`）。
+ソース言語は **en のまま**、訳（`ja` / `es` / `ko` / `pt-BR` / `zh-Hant`）を足す構成。
 catalog は 12 本あり、**どのターゲットに何が入るかは「誰がその文言をリンクしているか」で決まる**。
 
 ### 抽出はターゲット単位。ただし Intent コピーは `parameterSummary` しか自動で載らない

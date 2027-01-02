@@ -191,7 +191,14 @@ public enum ScreenshotFixture {
 
         /// The set matching the process's current language, falling back to English.
         static var current: Copy {
-            Locale.current.language.languageCode?.identifier == "ja" ? japanese : english
+            switch Locale.current.language.languageCode {
+            case .japanese: japanese
+            case .spanish: spanish
+            case .portuguese: portuguese
+            case .korean: korean
+            case .chinese: traditionalChinese
+            default: english
+            }
         }
 
         static let english = Copy(
@@ -253,6 +260,130 @@ public enum ScreenshotFixture {
                 Item(title: "オーツミルクを買う", dueInDays: 3, categoryIndex: 1, tags: ["食品"]),
                 Item(title: "会場からのメールに返信する", categoryIndex: 0),
                 Item(title: "観葉植物に水をやる", isCompleted: true, categoryIndex: 2)
+            ]
+        )
+
+        static let spanish = Copy(
+            categoryNames: [
+                (name: "Trabajo", colorHex: "#4C6EF5"),
+                (name: "Compras", colorHex: "#12B886"),
+                (name: "Personal", colorHex: "#F76707")
+            ],
+            todos: [
+                Item(
+                    title: "Ensayar la presentación",
+                    detail: "Repasar la demo completa, con las frases de Siri.",
+                    isFavorite: true,
+                    dueInDays: 0,
+                    categoryIndex: 0,
+                    tags: ["charla"],
+                    subTasks: ["Revisar el orden de las diapositivas", "Cronometrar la demo"]
+                ),
+                Item(
+                    title: "Enviar la versión 1.0",
+                    detail: "Subirla desde Xcode Cloud y escribir las notas.",
+                    isFavorite: true,
+                    dueInDays: 1,
+                    categoryIndex: 0,
+                    tags: ["lanzamiento"]
+                ),
+                Item(title: "Agendar cita con el dentista", dueInDays: 2, categoryIndex: 2),
+                Item(title: "Comprar leche de avena", dueInDays: 3, categoryIndex: 1, tags: ["súper"]),
+                Item(title: "Responder el correo del lugar del evento", categoryIndex: 0),
+                Item(title: "Regar las plantas", isCompleted: true, categoryIndex: 2)
+            ]
+        )
+
+        static let portuguese = Copy(
+            categoryNames: [
+                (name: "Trabalho", colorHex: "#4C6EF5"),
+                (name: "Compras", colorHex: "#12B886"),
+                (name: "Pessoal", colorHex: "#F76707")
+            ],
+            todos: [
+                Item(
+                    title: "Ensaiar a apresentação",
+                    detail: "Fazer a demo do início ao fim, com as frases da Siri.",
+                    isFavorite: true,
+                    dueInDays: 0,
+                    categoryIndex: 0,
+                    tags: ["palestra"],
+                    subTasks: ["Conferir a ordem dos slides", "Cronometrar a demo"]
+                ),
+                Item(
+                    title: "Enviar a versão 1.0",
+                    detail: "Subir pelo Xcode Cloud e escrever as notas.",
+                    isFavorite: true,
+                    dueInDays: 1,
+                    categoryIndex: 0,
+                    tags: ["lançamento"]
+                ),
+                Item(title: "Marcar o dentista", dueInDays: 2, categoryIndex: 2),
+                Item(title: "Comprar leite de aveia", dueInDays: 3, categoryIndex: 1, tags: ["mercado"]),
+                Item(title: "Responder o e-mail do local do evento", categoryIndex: 0),
+                Item(title: "Regar as plantas", isCompleted: true, categoryIndex: 2)
+            ]
+        )
+
+        static let korean = Copy(
+            categoryNames: [
+                (name: "업무", colorHex: "#4C6EF5"),
+                (name: "장보기", colorHex: "#12B886"),
+                (name: "개인", colorHex: "#F76707")
+            ],
+            todos: [
+                Item(
+                    title: "발표 리허설 하기",
+                    detail: "Siri 문장까지 포함해 데모를 처음부터 끝까지 해 보기.",
+                    isFavorite: true,
+                    dueInDays: 0,
+                    categoryIndex: 0,
+                    tags: ["발표"],
+                    subTasks: ["슬라이드 순서 확인", "데모 시간 재기"]
+                ),
+                Item(
+                    title: "1.0 빌드 제출하기",
+                    detail: "Xcode Cloud에서 업로드하고 릴리스 노트 쓰기.",
+                    isFavorite: true,
+                    dueInDays: 1,
+                    categoryIndex: 0,
+                    tags: ["릴리스"]
+                ),
+                Item(title: "치과 예약하기", dueInDays: 2, categoryIndex: 2),
+                Item(title: "귀리 우유 사기", dueInDays: 3, categoryIndex: 1, tags: ["식료품"]),
+                Item(title: "행사장 메일에 답장하기", categoryIndex: 0),
+                Item(title: "화분에 물 주기", isCompleted: true, categoryIndex: 2)
+            ]
+        )
+
+        static let traditionalChinese = Copy(
+            categoryNames: [
+                (name: "工作", colorHex: "#4C6EF5"),
+                (name: "購物", colorHex: "#12B886"),
+                (name: "個人", colorHex: "#F76707")
+            ],
+            todos: [
+                Item(
+                    title: "排練簡報",
+                    detail: "把示範從頭到尾跑一遍，包括對 Siri 說的話。",
+                    isFavorite: true,
+                    dueInDays: 0,
+                    categoryIndex: 0,
+                    tags: ["演講"],
+                    subTasks: ["確認投影片順序", "計算示範時間"]
+                ),
+                Item(
+                    title: "提交 1.0 版本",
+                    detail: "從 Xcode Cloud 上傳，並寫好版本說明。",
+                    isFavorite: true,
+                    dueInDays: 1,
+                    categoryIndex: 0,
+                    tags: ["發佈"]
+                ),
+                Item(title: "預約牙醫", dueInDays: 2, categoryIndex: 2),
+                Item(title: "買燕麥奶", dueInDays: 3, categoryIndex: 1, tags: ["食品"]),
+                Item(title: "回覆場地的電子郵件", categoryIndex: 0),
+                Item(title: "幫植物澆水", isCompleted: true, categoryIndex: 2)
             ]
         )
     }

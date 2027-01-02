@@ -1,0 +1,8 @@
+{
+  "description": "Intento 是一款不必打開也能用的待辦清單。\n\n新增、完成或延後待辦事項，只要跟 Siri 說一聲就行。在主畫面小工具、控制中心、鎖定畫面、Apple Watch 錶面和 Spotlight 搜尋結果裡，也能做同樣的操作。想坐下來好好看看清單時，再打開 App 就好。\n\n■ 用說的\n「在 Intento 新增待辦事項」、「在 Intento 完成○○」。待辦事項的名稱可以直接說進句子裡，不必事後再挑選。\n\n■ 不必打開 App\n· 各種大小的小工具，每一列都能直接勾選\n· 控制中心：點一下就能新增、查看還剩幾項、完成最急的一項\n· 鎖定畫面的即時動態，顯示正在進行的事\n· Apple Watch 複雜功能，顯示剩餘數量和下一個到期日\n\n■ 找得到\n在 Spotlight 搜尋待辦事項，也可以從相機畫面或螢幕上的內容來尋找。\n\n■ 專注模式\n每個專注模式都能分別設定：只顯示某個類別、只顯示緊急事項，或隱藏已完成的項目。清單和小工具會跟著一起切換。\n\n■ 自動化\n在「捷徑」中提供 25 個動作：取得待辦清單、尋找符合條件的待辦事項、一次完成多項，也能和其他 App 的動作搭配使用。\n\n■ 每部裝置都同步\niPhone、iPad、Mac、Apple Watch 和 Apple Vision Pro，透過 iCloud 保持同步。\n\n待辦事項只存放在你自己的 iCloud。不需註冊帳號，沒有廣告，也沒有追蹤。",
+  "keywords": "代辦事項,提醒事項,任務,行程,計畫,備忘錄,記事,時間管理,工作,效率,生產力,專注,捷徑,siri,手錶,todo,task,checklist,gtd",
+  "marketingUrl": "https://github.com/touyou/IntentTodo",
+  "promotionalText": "說一聲，就加進清單。從 Siri、小工具、控制中心、鎖定畫面、Apple Watch 和 Spotlight 新增、完成或延後待辦事項，不必打開 App。",
+  "supportUrl": "https://github.com/touyou/IntentTodo/issues",
+  "whatsNew": "感謝你使用 Intento。從這個版本開始，Intento 支援繁體中文了。\n• App、小工具、Apple Watch 和「捷徑」的動作都會以繁體中文顯示\n• 也可以用中文跟 Siri 說：「在 Intento 新增待辦事項」"
+}

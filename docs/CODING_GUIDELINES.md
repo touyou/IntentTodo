@@ -50,7 +50,7 @@ verbatim 初期化子を選ぶため、リテラルが String Catalog に**抽�
   `Text("...", bundle: .module)` 形で書く。数値だけの表示は `Text(value, format: .number)`
 - **`TodoAppIntents` は catalog を持たない**（持たせても引かれない）。Intent のコピーはリンク先
   ターゲットの main bundle から引かれるので `.copy(_:)` を使わない
-- **文言を足したら 12 catalog 全部を埋める**（ソース言語 en / 訳 ja）。共有 Intent コピーは
+- **文言を足したら 12 catalog 全部を、全言語で埋める**（ソース言語 en / 訳 ja・es・ko・pt-BR・zh-Hant）。共有 Intent コピーは
   6 catalog に重複して現れるので、1 箇所だけ直すと呼出元によって言い回しが変わる形で壊れる
 - プロジェクトファイル（`project.xcproj`）を直接編集しない。言語追加や catalog のターゲット追加は
   `xcode-integration:translation-coordinator` スキル経由の `LocalizationPlanner` にやらせる

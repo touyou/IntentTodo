@@ -77,6 +77,10 @@ wanted() {
 region_for() {
   case "$1" in
     ja) echo JP ;;
+    es) echo MX ;;
+    ko) echo KR ;;
+    pt-BR) echo BR ;;
+    zh-Hant) echo TW ;;
     *)  echo US ;;
   esac
 }

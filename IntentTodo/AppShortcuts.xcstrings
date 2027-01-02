@@ -14,6 +14,18 @@
             ]
           }
         },
+        "es" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Agrega una tarea en ${applicationName}",
+              "Crea un pendiente nuevo en ${applicationName}",
+              "Anota un pendiente en ${applicationName}",
+              "Nueva tarea en ${applicationName}",
+              "Añade una tarea a ${applicationName}"
+            ]
+          }
+        },
         "ja" : {
           "stringSet" : {
             "state" : "machine_translated",
@@ -21,6 +33,40 @@
               "${applicationName}でやることを追加",
               "${applicationName}に新しいやることを作成",
               "${applicationName}でやることを登録"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName}에서 할 일 추가해 줘",
+              "${applicationName}에 새로운 할 일 만들어 줘",
+              "${applicationName}에 할 일 적어 줘",
+              "${applicationName}에 할 일 등록"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Adicionar uma tarefa no ${applicationName}",
+              "Crie uma nova tarefa no ${applicationName}",
+              "Nova tarefa no ${applicationName}",
+              "Anote uma tarefa no ${applicationName}",
+              "Coloque uma tarefa no ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "在 ${applicationName} 新增待辦事項",
+              "用 ${applicationName} 記下待辦事項",
+              "在 ${applicationName} 加一個待辦",
+              "在 ${applicationName} 建立新任務"
             ]
           }
         }
@@ -40,6 +86,18 @@
             ]
           }
         },
+        "es" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Completa ${todo} en ${applicationName}",
+              "Marca ${todo} como hecha en ${applicationName}",
+              "Ya terminé ${todo} en ${applicationName}",
+              "Tacha ${todo} de ${applicationName}",
+              "Completa una tarea en ${applicationName}"
+            ]
+          }
+        },
         "ja" : {
           "stringSet" : {
             "state" : "machine_translated",
@@ -48,6 +106,42 @@
               "${applicationName}の${todo}を終わらせる",
               "${applicationName}の${todo}を済みにする",
               "${applicationName}でやることの完了を切り替え"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName}에서 ${todo} 완료해 줘",
+              "${applicationName}에서 ${todo} 끝냈어",
+              "${applicationName}에서 ${todo} 체크해 줘",
+              "${applicationName}에서 ${todo} 다 했다고 표시해 줘",
+              "${applicationName}에서 할 일 완료 처리해 줘"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Concluir ${todo} no ${applicationName}",
+              "Marque ${todo} como feita no ${applicationName}",
+              "Conclua ${todo} no ${applicationName}",
+              "Dê baixa em ${todo} no ${applicationName}",
+              "Concluir uma tarefa no ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "在 ${applicationName} 完成${todo}",
+              "將 ${applicationName} 的${todo}標示為已完成",
+              "${applicationName} 的${todo}做完了",
+              "在 ${applicationName} 勾選${todo}",
+              "在 ${applicationName} 完成待辦事項"
             ]
           }
         }
@@ -66,6 +160,17 @@
             ]
           }
         },
+        "es" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Elimina ${todo} en ${applicationName}",
+              "Borra ${todo} de ${applicationName}",
+              "Quita ${todo} de ${applicationName}",
+              "Borra una tarea de ${applicationName}"
+            ]
+          }
+        },
         "ja" : {
           "stringSet" : {
             "state" : "machine_translated",
@@ -73,6 +178,40 @@
               "${applicationName}の${todo}を削除",
               "${applicationName}の${todo}を消す",
               "${applicationName}でやることを削除"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName}에서 ${todo} 삭제해 줘",
+              "${applicationName}에서 ${todo} 지워 줘",
+              "${applicationName}에서 ${todo} 없애 줘",
+              "${applicationName}에서 할 일 삭제해 줘"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Apagar ${todo} no ${applicationName}",
+              "Exclua ${todo} do ${applicationName}",
+              "Remova ${todo} do ${applicationName}",
+              "Tire ${todo} do ${applicationName}",
+              "Apagar uma tarefa no ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "在 ${applicationName} 刪除${todo}",
+              "移除 ${applicationName} 的${todo}",
+              "把 ${applicationName} 的${todo}刪掉",
+              "在 ${applicationName} 刪除待辦事項"
             ]
           }
         }
@@ -90,12 +229,56 @@
             ]
           }
         },
+        "es" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Abre ${target} en ${applicationName}",
+              "Muéstrame ${target} en ${applicationName}",
+              "Ver ${target} en ${applicationName}",
+              "Abre una tarea en ${applicationName}"
+            ]
+          }
+        },
         "ja" : {
           "stringSet" : {
             "state" : "machine_translated",
             "values" : [
               "${applicationName}で${target}を開く",
               "${applicationName}でやることを開く"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName}에서 ${target} 열어 줘",
+              "${applicationName}에서 ${target} 자세히 보여 줘",
+              "${applicationName}에서 ${target} 띄워 줘",
+              "${applicationName}에서 할 일 열어 줘"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Abrir ${target} no ${applicationName}",
+              "Mostre ${target} no ${applicationName}",
+              "Quero ver ${target} no ${applicationName}",
+              "Abrir uma tarefa no ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "在 ${applicationName} 打開${target}",
+              "在 ${applicationName} 查看${target}",
+              "給我看 ${applicationName} 的${target}",
+              "在 ${applicationName} 打開待辦事項"
             ]
           }
         }
@@ -116,6 +299,18 @@
             ]
           }
         },
+        "es" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Muéstrame mis tareas ${filter} en ${applicationName}",
+              "Dime mis tareas ${filter} en ${applicationName}",
+              "Muéstrame mis pendientes en ${applicationName}",
+              "Lee mi lista de tareas de ${applicationName}",
+              "Qué tengo que hacer en ${applicationName}"
+            ]
+          }
+        },
         "ja" : {
           "stringSet" : {
             "state" : "machine_translated",
@@ -125,6 +320,42 @@
               "${applicationName}のやることを表示",
               "${applicationName}のやることを教えて",
               "${applicationName}のやることは何"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName}에서 ${filter} 할 일 보여 줘",
+              "${applicationName}에서 ${filter} 할 일 알려 줘",
+              "${applicationName}에서 내 할 일 보여 줘",
+              "${applicationName} 할 일 목록 읽어 줘",
+              "${applicationName}에 할 일 뭐 있어"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Mostrar minhas tarefas ${filter} no ${applicationName}",
+              "Quais são minhas tarefas ${filter} no ${applicationName}",
+              "Mostre minhas tarefas no ${applicationName}",
+              "Liste minhas tarefas no ${applicationName}",
+              "O que eu tenho para fazer no ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "顯示我在 ${applicationName} ${filter}的待辦事項",
+              "在 ${applicationName} 查看${filter}的待辦",
+              "顯示 ${applicationName} 的待辦事項",
+              "${applicationName} 有哪些待辦事項",
+              "我在 ${applicationName} 還有什麼要做"
             ]
           }
         }
@@ -142,12 +373,54 @@
             ]
           }
         },
+        "es" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Cuántas tareas tengo en ${applicationName}",
+              "Cuántos pendientes me quedan en ${applicationName}",
+              "Dime cuánto me falta por hacer en ${applicationName}",
+              "Número de tareas en ${applicationName}"
+            ]
+          }
+        },
         "ja" : {
           "stringSet" : {
             "state" : "machine_translated",
             "values" : [
               "${applicationName}でやることの件数を表示",
               "${applicationName}のやることは何件"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName}에서 할 일 개수 보여 줘",
+              "${applicationName}에 할 일 몇 개 있어",
+              "${applicationName}에 할 일 얼마나 남았어"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Mostrar o número de tarefas no ${applicationName}",
+              "Quantas tarefas eu tenho no ${applicationName}",
+              "Conte minhas tarefas no ${applicationName}",
+              "Quantas tarefas faltam no ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "顯示 ${applicationName} 的待辦事項數量",
+              "${applicationName} 有多少個待辦事項",
+              "我在 ${applicationName} 還有幾件事要做"
             ]
           }
         }
@@ -166,6 +439,17 @@
             ]
           }
         },
+        "es" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Pospón ${todo} en ${applicationName}",
+              "Aplaza ${todo} en ${applicationName}",
+              "Deja ${todo} para después en ${applicationName}",
+              "Pospón una tarea en ${applicationName}"
+            ]
+          }
+        },
         "ja" : {
           "stringSet" : {
             "state" : "machine_translated",
@@ -173,6 +457,39 @@
               "${applicationName}の${todo}をスヌーズ",
               "${applicationName}の${todo}を後回しにする",
               "${applicationName}でやることを先送り"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName}에서 ${todo} 미뤄 줘",
+              "${applicationName}에서 ${todo} 나중에 할게",
+              "${applicationName}에서 ${todo} 연기해 줘",
+              "${applicationName}에서 할 일 미뤄 줘"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Adiar ${todo} no ${applicationName}",
+              "Deixe ${todo} para depois no ${applicationName}",
+              "Adie ${todo} no ${applicationName}",
+              "Adiar uma tarefa no ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "在 ${applicationName} 延後${todo}",
+              "把 ${applicationName} 的${todo}往後延",
+              "${applicationName} 的${todo}晚點再做",
+              "在 ${applicationName} 延後待辦事項"
             ]
           }
         }
@@ -191,6 +508,17 @@
             ]
           }
         },
+        "es" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Marca ${todo} como favorita en ${applicationName}",
+              "Ponle una estrella a ${todo} en ${applicationName}",
+              "Agrega ${todo} a las favoritas de ${applicationName}",
+              "Marca una tarea como favorita en ${applicationName}"
+            ]
+          }
+        },
         "ja" : {
           "stringSet" : {
             "state" : "machine_translated",
@@ -198,6 +526,39 @@
               "${applicationName}の${todo}をお気に入りに追加",
               "${applicationName}の${todo}にスターを付ける",
               "${applicationName}でお気に入りを切り替え"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName}에서 ${todo} 즐겨찾기에 추가해 줘",
+              "${applicationName}에서 ${todo} 별표 표시해 줘",
+              "${applicationName}에서 ${todo} 즐겨찾기 해 줘",
+              "${applicationName}에서 할 일 즐겨찾기에 추가해 줘"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Favoritar ${todo} no ${applicationName}",
+              "Marque ${todo} como favorita no ${applicationName}",
+              "Coloque uma estrela em ${todo} no ${applicationName}",
+              "Marcar uma tarefa como favorita no ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "在 ${applicationName} 將${todo}加入喜好項目",
+              "為 ${applicationName} 的${todo}加上星號",
+              "收藏 ${applicationName} 的${todo}",
+              "在 ${applicationName} 加入喜好項目"
             ]
           }
         }
@@ -215,12 +576,53 @@
             ]
           }
         },
+        "es" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Completa mi tarea más urgente en ${applicationName}",
+              "Ya hice lo más urgente en ${applicationName}",
+              "Marca como hecho mi pendiente más urgente en ${applicationName}",
+              "Termina la tarea urgente de ${applicationName}"
+            ]
+          }
+        },
         "ja" : {
           "stringSet" : {
             "state" : "machine_translated",
             "values" : [
               "${applicationName}で急ぎのやることの完了を切り替え",
               "${applicationName}で一番急ぎのやることを完了"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "${applicationName}에서 급한 할 일 완료해 줘",
+              "${applicationName}에서 가장 급한 할 일 완료해 줘",
+              "${applicationName}에서 제일 급한 일 끝냈어"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "Concluir a tarefa urgente no ${applicationName}",
+              "Marque minha tarefa mais urgente como feita no ${applicationName}",
+              "Conclua a tarefa com o prazo mais próximo no ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "machine_translated",
+            "values" : [
+              "在 ${applicationName} 完成緊急待辦事項",
+              "在 ${applicationName} 完成最緊急的待辦事項",
+              "${applicationName} 最急的事做完了"
             ]
           }
         }
