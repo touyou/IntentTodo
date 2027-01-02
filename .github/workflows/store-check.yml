@@ -1,0 +1,29 @@
+name: Store check
+
+# Store text limits, missing translations and broken placeholders. The checks live in touyou/skills (store-pipeline).
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "**/*.xcstrings"
+      - "metadata/**"
+      - "scripts/store*.json"
+      - ".github/workflows/store-check.yml"
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  store-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # Reaches HEAD^1, the base a pull request is compared with
+          fetch-depth: 2
+      - uses: touyou/skills/skills/store-pipeline@feature/store-pipeline
+        with:
+          base: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
