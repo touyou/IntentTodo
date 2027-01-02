@@ -8,7 +8,11 @@
     "development": "en",
     "supported": [
       "Base",
+      "es",
       "ja",
+      "ko",
+      "pt-BR",
+      "zh-Hant",
     ],
   },
   "files": [
